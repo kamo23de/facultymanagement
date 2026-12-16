@@ -2,14 +2,14 @@
 import {$, $$, esc, nf0} from '../util.js';
 import {S} from '../state.js';
 import {ERM_FIELDS, FIELDS, LEHRE_FIELDS, OPTIONAL_COLS} from '../parse.js';
-import {used} from '../model.js';
+import {usedBase} from '../model.js';
 
 export function renderCheck() {
   const I = S.issues, n = s => I.filter(i => i.sev === s).length;
   const rowsWithErr = new Set(I.filter(i => i.sev === 'E' && i.row && i.sheet === 'Personal').map(i => i.row)).size;
   $('#errBadge').textContent = n('E') || ''; $('#errBadge').style.display = n('E') ? '' : 'none';
   $('#checkKpis').innerHTML = [
-    ['Datensätze Personal', nf0.format(S.recs.length), `${nf0.format(used().length)} ausgewertet`],
+    ['Datensätze Personal', nf0.format(S.recs.length), `${nf0.format(usedBase().length)} ausgewertet`],
     ['Studiengänge', nf0.format(S.students.length), `${nf0.format(S.students.reduce((a, s) => a + (s.n || 0), 0))} Studierende`],
     ['⛔ Fehler', nf0.format(n('E')), `in ${rowsWithErr} Personalzeilen`],
     ['⚠ Warnungen', nf0.format(n('W')), 'bitte prüfen'],

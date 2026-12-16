@@ -203,7 +203,11 @@ tr.vt-child td:nth-child(2){padding-left:22px}
 tr.flash td{animation:flash 2.2s ease-out}
 @keyframes flash{0%,40%{background:color-mix(in srgb, var(--accent) 22%, transparent)}100%{background:transparent}}
 .plan-tab:not(:empty){display:inline-block;margin-left:6px;padding:0 6px;font-size:10px;font-weight:800;border-radius:4px;background:var(--s7);color:#fff}
-.plan-badge{background:var(--s7);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px}
+.plan-badge{background:var(--s7);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;border:1px solid var(--s7)}
+.plan-badge input{margin:0;accent-color:#fff}
+.plan-badge.off{background:transparent;color:var(--s7)}
+.plan-badge.off input{accent-color:var(--s7)}
+.plan-pill{border-color:var(--s7);color:var(--s7);font-weight:600}
 body.plan-on header{border-bottom:3px solid var(--s7)}
 .btnlike{font-size:13px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;background:var(--card)}
 input.num{width:70px;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary)}
@@ -297,7 +301,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="ctl hidden" data-loaded title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen.">
     <input type="checkbox" id="refill"><label for="refill">Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label></div>
   <div class="ctl hidden" data-loaded style="margin-left:auto">
-    <span id="planBadge" class="plan-badge hidden" title="Das Szenario ist in allen Ansichten eingerechnet">PLAN</span>
+    <label id="planBadge" class="plan-badge hidden" title="Planmaßnahmen in allen Ansichten einrechnen (aus = nur Ist-Daten)"><input type="checkbox" id="plApply" checked> <span id="planBadgeTxt">PLAN</span></label>
     <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
     <button id="demoUnload" class="demo hidden">Demodaten entladen</button>
     <button id="reload">Andere Datei laden</button></div>
@@ -306,12 +310,11 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <button data-t="check" class="on">Datenprüfung<span class="badge" id="errBadge"></span></button>
   <button data-t="overview">Mitarbeiterkreise</button>
   <button data-t="semester">Semesterverlauf</button>
-  <button data-t="forecast">Forecast</button>
+  <button data-t="forecast">Forecast &amp; Planung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
   <button data-t="ratio">Betreuung &amp; WiMi</button>
   <button data-t="detail">Detailansicht</button>
   <button data-t="cap" data-wip>Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
   <button data-t="lvvo" data-wip>Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
-  <button data-t="plan" data-wip>Planung<span class="wip-tab" title="Work in Progress">WIP</span><span class="plan-tab" id="planTabBadge"></span></button>
 </nav>
 
 <div id="start">
@@ -471,33 +474,103 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="card"><h2>Tabelle: Semester × Mitarbeiterkreis</h2><div class="scroll" id="semTable"></div></div>
 </section>
 
-<!-- ================= Forecast ================= -->
+<!-- ================= Forecast & Planung ================= -->
 <section class="view" id="v-forecast">
-  <div class="card">
-    <div class="row">
-      <div class="seg" id="fcMode"><button data-v="sem" class="on">Semester wählen</button><button data-v="date">Datum eingeben</button></div>
-      <select id="fcSem"></select>
-      <input type="date" id="fcDate" class="hidden">
-      <label class="ctl">Cluster <select id="fcCluster"></select></label>
+  <div class="card plan-head">
+    <div class="row" style="margin-bottom:6px">
+      <div class="seg" id="plSub"><button data-v="fc" class="on">Prognose</button><button data-v="tl">Stellenplan (Zeitstrahl)</button><button data-v="goal" data-wip>Zielwerte (Ampel)</button></div>
+      <label class="ctl">Planung <input id="plName" type="text" value="Planung 1" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);width:180px"></label>
+      <span class="note" id="plCount"></span>
+      <span class="pill hidden" id="plDirty" style="border-color:var(--s2)" title="Die Planung wurde seit dem letzten Speichern geändert">nicht gespeichert</span>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button id="plNew">+ Neue Stelle</button>
+        <button id="plSave" title="Planung als Datei speichern (bleibt lokal auf diesem Gerät)">Planung speichern</button>
+        <label class="btnlike" title="Gespeicherte Planung laden">Planung laden<input type="file" id="plLoad" accept=".json,application/json" hidden></label>
+        <button id="plClear">Planung leeren</button>
+      </span>
     </div>
-    <p class="sub" id="fcInfo" style="margin:0"></p>
+    <p class="sub" id="plInfo" style="margin:0"></p>
   </div>
-  <div class="kpis" id="fcKpis"></div>
-  <div class="grid2 mb">
+
+  <!-- ---------- Prognose ---------- -->
+  <div id="plFc">
     <div class="card">
-      <h2>Heute vs. Prognose je Mitarbeiterkreis</h2>
-      <div class="legend" id="lgFc"></div>
-      <div class="chartbox" style="height:300px"><canvas id="cFc"></canvas></div>
+      <div class="row">
+        <div class="seg" id="fcMode"><button data-v="sem" class="on">Semester wählen</button><button data-v="date">Datum eingeben</button></div>
+        <select id="fcSem"></select>
+        <input type="date" id="fcDate" class="hidden">
+        <label class="ctl">Cluster <select id="fcCluster"></select></label>
+      </div>
+      <p class="sub" id="fcInfo" style="margin:0"></p>
     </div>
-    <div class="card">
-      <h2>Veränderung je Cluster und Mitarbeiterkreis</h2>
-      <p class="sub">Saldo Prognose − heute (Blau = mehr, Rot = weniger). Darunter getrennt: Zugänge inkl. Rückkehr nach Ruhen (+ zu) und Abgänge (− ab) bis zum Zielzeitpunkt – ein Zugang bleibt so auch sichtbar, wenn ihm ein Abgang gegenübersteht.</p>
-      <div class="scroll" id="fcDelta"></div>
+    <div class="kpis" id="fcKpis"></div>
+    <div class="grid2 mb">
+      <div class="card">
+        <h2>Heute vs. Prognose je Mitarbeiterkreis</h2>
+        <div class="legend" id="lgFc"></div>
+        <div class="chartbox" style="height:300px"><canvas id="cFc"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Veränderung je Cluster und Mitarbeiterkreis</h2>
+        <p class="sub">Saldo Prognose − heute (Blau = mehr, Rot = weniger). Darunter getrennt: Zugänge inkl. Rückkehr nach Ruhen (+ zu) und Abgänge (− ab) bis zum Zielzeitpunkt – ein Zugang bleibt so auch sichtbar, wenn ihm ein Abgang gegenübersteht.</p>
+        <div class="scroll" id="fcDelta"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Abgänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsende (Zeitverträge) oder Ruhestand (unbefristete Verträge) zwischen heute und Zielzeitpunkt. Auslaufende Vertretungen werden nicht nachbesetzt – die Stelle fällt an die vertretene Person zurück.</p><div class="scroll" id="fcOut"></div></div>
+      <div class="card"><h2>Zugänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsbeginn nach heute bis zum Zielzeitpunkt sowie Rückkehr aus ruhenden Verträgen.</p><div class="scroll" id="fcIn"></div></div>
     </div>
   </div>
-  <div class="grid2">
-    <div class="card"><h2>Abgänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsende (Zeitverträge) oder Ruhestand (unbefristete Verträge) zwischen heute und Zielzeitpunkt. Auslaufende Vertretungen werden nicht nachbesetzt – die Stelle fällt an die vertretene Person zurück.</p><div class="scroll" id="fcOut"></div></div>
-    <div class="card"><h2>Zugänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsbeginn nach heute bis zum Zielzeitpunkt sowie Rückkehr aus ruhenden Verträgen.</p><div class="scroll" id="fcIn"></div></div>
+
+  <!-- ---------- Stellenplan (Zeitstrahl) ---------- -->
+  <div id="plTl" class="hidden">
+    <div class="card">
+      <div class="row">
+        <label class="ctl">Cluster <select id="tlCluster"></select></label>
+        <label class="ctl">Gliedern nach <select id="tlGroup"><option value="oe">Organisationseinheit</option><option value="labor">Laborbereich</option><option value="kreis">Mitarbeiterkreis</option></select></label>
+        <label class="ctl">Mitarbeiterkreis <select id="tlKreis"></select></label>
+        <label class="ctl">Zeitraum bis <select id="tlRange"><option value="10">10 Semester</option><option value="20" selected>20 Semester</option></select></label>
+        <label class="ctl" title="Nur Stellen, die im Zeitraum enden und noch keine Nachfolge haben, sowie Planmaßnahmen"><input type="checkbox" id="tlNeed"> nur Handlungsbedarf</label>
+      </div>
+      <div class="legend" id="tlLegend"></div>
+      <p class="sub" style="margin:0">Klick auf einen Balken: Nachbesetzen, Vertragsende ändern oder Person anzeigen. Rot gestrichelt = Stelle nach Vertragsende unbesetzt (ohne kw). Gestrichelte Balken = Planmaßnahmen.</p>
+    </div>
+    <div class="card tl-card"><div id="tlBox"></div></div>
+    <div class="grid2 mb">
+      <div class="card">
+        <h2>Wirkung: Ist und Plan</h2>
+        <p class="sub" id="tlEffSub"></p>
+        <div class="legend" id="tlEffLg"></div>
+        <div class="chartbox" style="height:260px"><canvas id="cPlanEff"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Planmaßnahmen</h2>
+        <div class="scroll" id="plList" style="max-height:330px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- Zielwerte (Ampel) ---------- -->
+  <div id="plGoal" class="hidden">
+    <div class="card">
+      <h2>Zielwerte</h2>
+      <div class="row">
+        <label class="ctl">höchstens <input type="number" id="gStud" min="1" step="1" value="40" class="num"> Studierende je Professur (inkl. LfbA)</label>
+        <label class="ctl">mindestens <input type="number" id="gWimi" min="0" step="0.05" value="0.75" class="num"> WiMi je Professur (ohne LfbA)</label>
+        <label class="ctl">Toleranz (gelb) <input type="number" id="gTol" min="0" max="50" step="1" value="10" class="num"> %</label>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <label class="ctl">Kennzahl <select id="gKpi"><option value="both">beide (schlechterer Wert)</option><option value="stud">Studierende je Professur</option><option value="wimi">WiMi je Professur</option></select></label>
+        <label class="ctl"><input type="checkbox" id="gWithPlan" checked> mit Planmaßnahmen</label>
+        <span class="note">Basis: VZÄ mit aktivem, nicht ruhendem Anteil zu Semesterbeginn; Studierendenzahlen unverändert.</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ampel je Cluster und Semester</h2>
+      <p class="sub">✓ Ziel erreicht · ! knapp (innerhalb der Toleranz) · ✕ verfehlt. Klick auf ein Feld zeigt den Fehlbedarf.</p>
+      <div class="scroll" id="gMatrix" style="max-height:none"></div>
+    </div>
+    <div class="card" id="gDetailCard"><h2 id="gDetailTitle">Fehlbedarf</h2><div id="gDetail" class="note">Bitte ein Feld in der Ampel wählen.</div></div>
   </div>
 </section>
 
@@ -537,86 +610,6 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="card"><h2>Studierende je Studiengang</h2><div class="scroll" id="stTable"></div></div>
   </div>
 </section>
-<!-- ================= Planung ================= -->
-<section class="view" id="v-plan">
-  <div class="wip-banner" role="note" aria-label="Work in Progress">
-    <div class="wip-logo" aria-hidden="true">
-      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
-        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
-    </div>
-    <div class="wip-text">
-      <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Diese Ansicht ist ein Entwurf und befindet sich noch im Aufbau. Planmaßnahmen werden nur im Arbeitsspeicher gehalten; das Speichern von Szenarien ist noch nicht verlässlich. Ergebnisse sind vorläufig und nicht für Entscheidungen bestimmt.</div>
-    </div>
-  </div>
-  <div class="card plan-head">
-    <div class="row" style="margin-bottom:6px">
-      <div class="seg" id="plSub"><button data-v="tl" class="on">Stellenplan (Zeitstrahl)</button><button data-v="goal">Zielwerte (Ampel)</button></div>
-      <label class="ctl">Szenario <input id="plName" type="text" value="Szenario 1" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);width:180px"></label>
-      <span class="note" id="plCount"></span>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
-        <button id="plNew">+ Neue Stelle</button>
-        <button id="plSave" title="Szenario als Datei speichern (bleibt lokal)">Szenario speichern</button>
-        <label class="btnlike" title="Gespeichertes Szenario laden">Szenario laden<input type="file" id="plLoad" accept=".json,application/json" hidden></label>
-        <button id="plClear">Szenario leeren</button>
-      </span>
-    </div>
-    <label class="ctl"><input type="checkbox" id="plApply"> Szenario in <b>allen</b> Ansichten einrechnen (Mitarbeiterkreise, Semesterverlauf, Forecast, Betreuung, Detailansicht)</label>
-  </div>
-
-  <!-- ---------- Variante B: Zeitstrahl ---------- -->
-  <div id="plTl">
-    <div class="card">
-      <div class="row">
-        <label class="ctl">Cluster <select id="tlCluster"></select></label>
-        <label class="ctl">Gliedern nach <select id="tlGroup"><option value="oe">Organisationseinheit</option><option value="labor">Laborbereich</option><option value="kreis">Mitarbeiterkreis</option></select></label>
-        <label class="ctl">Mitarbeiterkreis <select id="tlKreis"></select></label>
-        <label class="ctl">Zeitraum bis <select id="tlRange"><option value="10">10 Semester</option><option value="20" selected>20 Semester</option></select></label>
-        <label class="ctl" title="Nur Stellen, die im Zeitraum enden und noch keine Nachfolge haben, sowie Planmaßnahmen"><input type="checkbox" id="tlNeed"> nur Handlungsbedarf</label>
-      </div>
-      <div class="legend" id="tlLegend"></div>
-      <p class="sub" style="margin:0">Klick auf einen Balken: Nachbesetzen, Vertragsende ändern oder Person anzeigen. Rot gestrichelt = Stelle nach Vertragsende unbesetzt (ohne kw). Gestrichelte Balken = Planmaßnahmen.</p>
-    </div>
-    <div class="card tl-card"><div id="tlBox"></div></div>
-    <div class="grid2 mb">
-      <div class="card">
-        <h2>Wirkung: Ist und Plan</h2>
-        <p class="sub" id="tlEffSub"></p>
-        <div class="legend" id="tlEffLg"></div>
-        <div class="chartbox" style="height:260px"><canvas id="cPlanEff"></canvas></div>
-      </div>
-      <div class="card">
-        <h2>Planmaßnahmen</h2>
-        <div class="scroll" id="plList" style="max-height:330px"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ---------- Variante C: Zielwerte ---------- -->
-  <div id="plGoal" class="hidden">
-    <div class="card">
-      <h2>Zielwerte</h2>
-      <div class="row">
-        <label class="ctl">höchstens <input type="number" id="gStud" min="1" step="1" value="40" class="num"> Studierende je Professur (inkl. LfbA)</label>
-        <label class="ctl">mindestens <input type="number" id="gWimi" min="0" step="0.05" value="0.75" class="num"> WiMi je Professur (ohne LfbA)</label>
-        <label class="ctl">Toleranz (gelb) <input type="number" id="gTol" min="0" max="50" step="1" value="10" class="num"> %</label>
-      </div>
-      <div class="row" style="margin-bottom:0">
-        <label class="ctl">Kennzahl <select id="gKpi"><option value="both">beide (schlechterer Wert)</option><option value="stud">Studierende je Professur</option><option value="wimi">WiMi je Professur</option></select></label>
-        <label class="ctl"><input type="checkbox" id="gWithPlan" checked> mit Planmaßnahmen</label>
-        <span class="note">Basis: VZÄ mit aktivem, nicht ruhendem Anteil zu Semesterbeginn; Studierendenzahlen unverändert.</span>
-      </div>
-    </div>
-    <div class="card">
-      <h2>Ampel je Cluster und Semester</h2>
-      <p class="sub">✓ Ziel erreicht · ! knapp (innerhalb der Toleranz) · ✕ verfehlt. Klick auf ein Feld zeigt den Fehlbedarf.</p>
-      <div class="scroll" id="gMatrix" style="max-height:none"></div>
-    </div>
-    <div class="card" id="gDetailCard"><h2 id="gDetailTitle">Fehlbedarf</h2><div id="gDetail" class="note">Bitte ein Feld in der Ampel wählen.</div></div>
-  </div>
-</section>
-
-<!-- Formular für Planmaßnahmen -->
 <div id="plOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="plFormTitle">
   <div class="pd-box" style="max-width:620px">
     <div class="pd-head"><h2 id="plFormTitle"></h2><button id="plFormClose" aria-label="Schließen">✕</button></div>
@@ -945,8 +938,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     sevFilter: "all",
     checkFilter: null,
     tab: "check",
-    showWip: false
-    // Bereiche in Arbeit (Kapazität, Lehrverpflichtung, Planung) anzeigen
+    showWip: false,
+    // Bereiche in Arbeit (Kapazität, Lehrverpflichtung, Zielwerte der Planung) anzeigen
+    applyPlan: true
+    // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Kopfzeile)
   };
   var CATS = ["Professor/in", "LfbA", "WiMi", "Sonstige"];
 
@@ -1675,7 +1670,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var returnsBetween = (r, T, D) => inRestPeriod(r, T) && !inRestPeriod(r, D) && inContract(r, D);
   function status(r, D) {
     if (isActive(r, D)) return "b";
-    if (S.refill && D > S.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= S.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende)) return "v";
+    if (S.refill && D > S.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= S.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende) && !(r.nachAb != null && r.nachAb <= D)) return "v";
     return null;
   }
   function snapshot(D, clusterFilter) {
@@ -1704,7 +1699,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   };
 
   // src/js/plan/scenario.js
-  var PLAN = { name: "Szenario 1", items: [], seq: 1, ver: 0, cache: null, cacheVer: -1 };
+  var PLAN = { name: "Planung 1", items: [], seq: 1, ver: 0, cache: null, cacheVer: -1, saved: null };
   var GOALS = { stud: 40, wimi: 0.75, tol: 10 };
   var planRow = (it) => -1e3 - it.id;
   function planTouch() {
@@ -1715,10 +1710,14 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (PLAN.cache && PLAN.cacheVer === PLAN.ver + ":" + S.issues.length) return PLAN.cache;
     const base = usedBase(), byRow = new Map(base.map((r) => [r.row, r]));
     const mods = new Map(PLAN.items.filter((i) => i.type === "ende").map((i) => [i.row, i]));
+    const nachAb = /* @__PURE__ */ new Map();
+    for (const i of PLAN.items) if (i.type === "nach" && i.beginn != null) nachAb.set(i.row, Math.min(nachAb.get(i.row) ?? Infinity, i.beginn));
     const out = base.map((r) => {
-      const m = mods.get(r.row);
-      if (!m) return r;
+      const m = mods.get(r.row), n = nachAb.get(r.row);
+      if (!m && n == null) return r;
       const c = Object.assign(Object.create(Object.getPrototypeOf(r)), r);
+      if (n != null) c.nachAb = n;
+      if (!m) return c;
       c.ende = m.ende;
       c.endType = m.ende == null ? null : r.endType === "Ruhestand" && m.ende === r.ruhestand ? "Ruhestand" : "Vertragsende";
       c.fixedTerm = m.ende != null;
@@ -1773,13 +1772,23 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var planFind = (row) => planRecords().find((r) => r.row === row);
   var nachFor = (r) => PLAN.items.filter((i) => i.type === "nach" && i.row === r.row);
   var modFor = (r) => PLAN.items.find((i) => i.type === "ende" && i.row === r.row);
+  var planSig = () => JSON.stringify({ name: PLAN.name, items: PLAN.items });
+  var planDirty = () => PLAN.items.length > 0 && planSig() !== PLAN.saved;
+  function markPlanSaved() {
+    PLAN.saved = planSig();
+    renderPlanBadge();
+  }
   function renderPlanBadge() {
-    const n = PLAN.items.length;
+    const n = PLAN.items.length, on = S.applyPlan && n > 0;
     $("#planTabBadge").textContent = n ? String(n) : "";
-    const on = S.applyPlan && n > 0;
     document.body.classList.toggle("plan-on", on);
-    $("#planBadge").classList.toggle("hidden", !on);
-    $("#planBadge").textContent = "PLAN · " + PLAN.name;
+    const b = $("#planBadge");
+    b.classList.toggle("hidden", !n);
+    b.classList.toggle("off", !on);
+    $("#plApply").checked = !!S.applyPlan;
+    $("#planBadgeTxt").textContent = on ? `PLAN · ${PLAN.name}` : "PLAN aus – nur Ist-Daten";
+    const d = $("#plDirty");
+    if (d) d.classList.toggle("hidden", !planDirty());
   }
   function planDesc(it) {
     const p = it.type !== "neu" ? usedBase().find((r) => r.row === it.row) : null, nm = p ? [p.name, p.vorname].filter(Boolean).join(", ") : "";
@@ -2686,6 +2695,330 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     $("#semDetailTable").innerHTML = personTable(list, [cum ? "Ausscheiden (Semester)" : "Ausscheiden", (r) => r.ende, stelleTxt], cum ? ((r) => semLabel(semIdx(r.ende))) : null);
   }
 
+  // src/js/views/forecast.js
+  var fcMode = "sem";
+  var setFcMode = (v) => {
+    fcMode = v;
+  };
+  function renderForecast() {
+    fillClusterSelect($("#fcCluster"));
+    const cur = semIdx(S.today), fs = $("#fcSem"), prev = fs.value;
+    fs.innerHTML = Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)} (Beginn ${fmtD(semStart(i))})</option>`).join("");
+    fs.value = prev && [...fs.options].some((o) => o.value === prev) ? prev : String(cur + 2);
+    if (!$("#fcDate").value) $("#fcDate").value = isoD(S.today + 365);
+    $("#fcDate").min = isoD(S.today + 1);
+    $("#fcDate").max = isoD(semEnd(cur + 20));
+    let D = fcMode === "sem" ? semStart(+fs.value) : parseIso($("#fcDate").value);
+    if (D == null) D = S.today + 365;
+    const cf = $("#fcCluster").value || null, T = S.today;
+    const a = snapshot(T, cf), b = snapshot(D, cf);
+    const past = D <= T;
+    $("#fcInfo").innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === "sem" ? " = Beginn " + semLabel(+fs.value) : " (" + semLabel(semIdx(D)) + ")"}${cf ? " · Cluster " + esc(cf) : ""}. ` + (past ? '<span class="sev-W">Zielzeitpunkt liegt nicht in der Zukunft.</span> ' : "") + (PLAN.items.length ? S.applyPlan ? `<b>Planung „${esc(PLAN.name)}“ eingerechnet</b> (${PLAN.items.length} Planmaßnahme${PLAN.items.length === 1 ? "" : "n"}). ` : "Planung nicht eingerechnet – nur Ist-Daten. " : "") + (S.refill ? "Szenario: Stellen ohne kw werden nach Vertragsende als offene Stellen mitgezählt; auslaufende Vertretungen nicht, da die Stelle an die vertretene Person zurückfällt." : S.applyPlan && PLAN.items.length ? "Stellen ohne Planmaßnahme werden nach Vertragsende nicht nachbesetzt." : "Szenario: nur bestehende Verträge, keine Nachbesetzung.");
+    const rs = used().filter((r) => !cf || clusterOf(r) === cf);
+    const outs = rs.filter((r) => isActive(r, T) && !isActive(r, D) && r.ende != null && r.ende < D).sort((x, y) => x.ende - y.ende);
+    const insNew = rs.filter((r) => !isActive(r, T) && !inRestPeriod(r, T) && r.beginn != null && r.beginn > T && r.beginn <= D && isActive(r, D));
+    const rets = rs.filter((r) => returnsBetween(r, T, D));
+    const zDate = (r) => rets.includes(r) ? r.ruht + 1 : r.beginn;
+    const ins = [...insNew, ...rets].sort((x, y) => zDate(x) - zDate(y));
+    const insIst = insNew.filter((r) => !r.plan), insPlan = insNew.filter((r) => r.plan);
+    const fv = (r) => rets.includes(r) ? r2(valAt(r, D) - valAt(r, T)) : outs.includes(r) ? valAt(r, T) : valAt(r, D);
+    const s = (l) => sumBy(l, fv);
+    const delta = (x, y) => {
+      const d = r2(y - x);
+      return `<span class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "▲ +" : d < 0 ? "▼ −" : "± "}${fmtV(Math.abs(d))}</span>`;
+    };
+    const kpis = [
+      [S.refill ? "Stellen gesamt" : "Besetzte Verträge", fmtV(b.total), `heute ${fmtV(a.total)} · ${delta(a.total, b.total)}`],
+      ["davon besetzt", fmtV(b.b), `heute ${fmtV(a.b)} · ${delta(a.b, b.b)}`]
+    ];
+    if (S.refill) kpis.push(["Offene Stellen (ohne kw)", fmtV(b.v), "nach Vertragsende nachzubesetzen"]);
+    const outVtL = outs.filter(isVertretung);
+    kpis.push(["Abgänge", fmtV(s(outs)), `${outs.length} Verträge · ${outs.filter((r) => r.endType === "Ruhestand" && !isVertretung(r)).length} Ruhestand · mit kw (Stelle entfällt): ${outs.filter((r) => r.kw && !isVertretung(r)).length}` + (outVtL.length ? ` · ${outVtL.length} ${outVtL.length === 1 ? "Vertretung endet" : "Vertretungen enden"} (keine Nachbesetzung)` : "")]);
+    kpis.push(["Zugänge", fmtV(s(ins)), `${insIst.length} ${insIst.length === 1 ? "neuer Vertrag" : "neue Verträge"}` + (insPlan.length ? ` · ${insPlan.length} geplant` : "") + (rets.length ? ` · ${rets.length} Rückkehr nach Ruhen` : "")]);
+    $("#fcKpis").innerHTML = kpis.map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    const ks = S.kreisOrder.filter((k) => a.byKreis[k] || b.byKreis[k]);
+    const flow = (list, c, k) => sumBy(list.filter((r) => (!c || clusterOf(r) === c) && (!k || kreisOf(r) === k)), fv);
+    const inK = (k) => flow(insIst, null, k), planK = (k) => flow(insPlan, null, k), retK = (k) => flow(rets, null, k), outK = (k) => flow(outs.filter((r) => !isVertretung(r)), null, k), outVtK = (k) => flow(outs.filter(isVertretung), null, k);
+    const bOf = (o) => o ? o.b : 0, vOf = (o) => o ? o.v : 0;
+    const stayK = (k) => r2(bOf(b.byKreis[k]) - inK(k) - planK(k) - retK(k));
+    const P = { maxBarThickness: 14, stack: "p", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card") };
+    const dsF = [
+      barDs("heute", ks.map((k) => tot(a.byKreis[k])), css("--muted"), { maxBarThickness: 14, stack: "h" }),
+      barDs("Prognose: aus heutigem Bestand", ks.map(stayK), css("--s1"), P),
+      barDs("Prognose: Zugänge bis Zieldatum", ks.map(inK), css("--s3"), P),
+      barDs("Prognose: Rückkehr nach Ruhen", ks.map(retK), css("--s4"), P)
+    ];
+    if (insPlan.length) dsF.push(barDs("Prognose: geplante Stellen (Planung)", ks.map(planK), css("--s7"), P));
+    if (S.refill) dsF.push(barDs("Prognose: offene Stellen (ohne kw)", ks.map((k) => vOf(b.byKreis[k])), css("--vacant"), P));
+    dsF.push(barDs("Abgänge bis Zieldatum", ks.map(outK), css("--s2"), { maxBarThickness: 14, stack: "o", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card") }));
+    dsF.push(barDs("Abgänge: Vertretung endet (keine Nachbesetzung)", ks.map(outVtK), css("--s8"), { maxBarThickness: 14, stack: "o", borderRadius: 0 }));
+    $("#lgFc").innerHTML = legendHtml(dsF.map((d) => [d.backgroundColor, d.label]));
+    $("#cFc").parentElement.style.height = Math.max(240, ks.length * 66 + 40) + "px";
+    mkChart("cFc", {
+      type: "bar",
+      data: { labels: ks, datasets: dsF },
+      options: {
+        indexAxis: "y",
+        scales: { x: axis({ beginAtZero: true, stacked: true }), y: axis({ stacked: true, grid: { display: false } }) },
+        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: {
+          label: (c) => ` ${c.dataset.label}: ${fmtV(c.raw)}`,
+          footer: (it) => {
+            const k = ks[it[0].dataIndex];
+            const d = r2(tot(b.byKreis[k]) - tot(a.byKreis[k]));
+            return [`Prognose gesamt: ${fmtV(tot(b.byKreis[k]))}`, `Zugänge +${fmtV(r2(inK(k) + planK(k) + retK(k)))} · Abgänge −${fmtV(r2(outK(k) + outVtK(k)))}` + (outVtK(k) ? ` (davon Vertretungen −${fmtV(outVtK(k))})` : ""), "Saldo: " + (d >= 0 ? "+" : "−") + fmtV(Math.abs(d))];
+          }
+        } } }
+      }
+    });
+    const cl = clusterList().filter((c) => !cf || c === cf).filter((c) => a.byCluster[c] || b.byCluster[c]);
+    const netOf = (c, k) => r2((k ? tot(b.cell[c + "\0" + k]) : tot(b.byCluster[c])) - (k ? tot(a.cell[c + "\0" + k]) : tot(a.byCluster[c])));
+    const maxAbs = Math.max(1e-4, ...cl.flatMap((c) => ks.map((k) => Math.abs(netOf(c, k)))));
+    const cell = (d, zin, zout) => {
+      const al = Math.round(Math.min(1, Math.abs(d) / maxAbs) * 45 + (d ? 10 : 0)), col = d > 0 ? css("--pos") : css("--neg");
+      const fl = zin || zout ? `<div class="flow">${zin ? `<span class="fin">+${fmtV(zin)} zu</span>` : ""}${zin && zout ? " " : ""}${zout ? `<span class="fout">−${fmtV(zout)} ab</span>` : ""}</div>` : "";
+      return `<td class="n" style="background:${d ? `color-mix(in srgb, ${col} ${al}%, transparent)` : "transparent"}">${d ? (d > 0 ? "+" : "−") + fmtV(Math.abs(d)) : zin || zout ? "±0" : "·"}${fl}</td>`;
+    };
+    $("#fcDelta").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n">${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${esc(c)}<div class="note">${fmtV(tot(a.byCluster[c]))} → ${fmtV(tot(b.byCluster[c]))}</div></td>${ks.map((k) => cell(netOf(c, k), flow(ins, c, k), flow(outs, c, k))).join("")}${cell(netOf(c, null), flow(ins, c, null), flow(outs, c, null))}</tr>`).join("") + `<tr class="tot"><td>Gesamt</td>${ks.map((k) => cell(r2(tot(b.byKreis[k]) - tot(a.byKreis[k])), r2(inK(k) + planK(k) + retK(k)), r2(outK(k) + outVtK(k)))).join("")}${cell(r2(b.total - a.total), s(ins), s(outs))}</tr></table>`;
+    const planPill = (t) => `<span class="pill plan-pill">${t}</span>`;
+    const outTxt = (r) => {
+      const n = nachFor(r).filter((i) => i.beginn != null).sort((x, y) => x.beginn - y.beginn)[0];
+      return (r.planMod ? planPill(`Plan: Ende geändert (bisher ${r.origEnde == null ? "unbefristet" : fmtD(r.origEnde)})`) + " " : "") + (n && !isVertretung(r) && !r.kw ? planPill(`Plan: Nachbesetzung ab ${fmtD(n.beginn)}`) : stelleTxt(r));
+    };
+    $("#fcOut").innerHTML = personTable(outs, ["Ausscheiden", (r) => r.ende, outTxt]);
+    $("#fcIn").innerHTML = personTable(ins, ["Beginn / Rückkehr", zDate, (r) => [r.plan ? planPill(r.plan.type === "nach" ? "Plan: Nachbesetzung" : "Plan: neue Stelle") : "", rets.includes(r) ? `<span class="pill" style="border-color:var(--s4)">Rückkehr nach Ruhen${isPartlyResting(r, T) ? ` (+${nf1.format(r2(effVz(r, D) - effVz(r, T)))} VZÄ)` : ""}</span>` : "", r.kw ? "kw" : ""].filter(Boolean).join(" ")]);
+  }
+
+  // src/js/plan/goals.js
+  var G_SEL = null;
+  var setGSel = (v) => {
+    G_SEL = v;
+  };
+  function goalEval(cl, D) {
+    const stud = S.students.filter((s) => s.n > 0 && s.cluster === cl).reduce((t, s) => t + s.n, 0);
+    let P = 0, L = 0, W = 0;
+    for (const r of used()) {
+      if (clusterOf(r) !== cl || !isActive(r, D)) continue;
+      const g = grpOf(r), v = effVz(r, D);
+      if (g === "P") P = r2(P + v);
+      else if (g === "L") L = r2(L + v);
+      else if (g === "W") W = r2(W + v);
+    }
+    const PL = r2(P + L);
+    const studRatio = stud && PL ? r2(stud / PL) : null, wimiRatio = P ? r2(W / P) : null;
+    const needProf = stud ? Math.max(0, r2(stud / GOALS.stud - PL)) : 0;
+    const needWimi = Math.max(0, r2(GOALS.wimi * P - W));
+    const tol = GOALS.tol / 100;
+    const lvlStud = !stud ? "na" : studRatio == null ? "bad" : studRatio <= GOALS.stud ? "ok" : studRatio <= GOALS.stud * (1 + tol) ? "warn" : "bad";
+    const lvlWimi = !P ? "na" : wimiRatio >= GOALS.wimi ? "ok" : wimiRatio >= GOALS.wimi * (1 - tol) ? "warn" : "bad";
+    return { stud, P, L, PL, W, studRatio, wimiRatio, needProf, needWimi, lvlStud, lvlWimi };
+  }
+  function renderGoals() {
+    GOALS.stud = Math.max(1, +$("#gStud").value || 40);
+    GOALS.wimi = Math.max(0, +$("#gWimi").value || 0);
+    GOALS.tol = Math.max(0, +$("#gTol").value || 0);
+    const kpi = $("#gKpi").value, withP = $("#gWithPlan").checked;
+    const cur = semIdx(S.today), sems = [];
+    for (let i = cur; i <= cur + 20; i++) sems.push(i);
+    const cls = clusterList().filter((c) => c !== "(ohne Cluster)" && S.students.some((s) => s.cluster === c && s.n > 0));
+    const ord = { ok: 0, na: 0, warn: 1, bad: 2 }, ic = { ok: "✓", warn: "!", bad: "✕", na: "–" };
+    const res = withPlan(withP, () => Object.fromEntries(cls.map((c) => [c, sems.map((i) => goalEval(c, semStart(i)))])));
+    const cell = (c, j) => {
+      const e = res[c][j];
+      const lv = kpi === "stud" ? e.lvlStud : kpi === "wimi" ? e.lvlWimi : ord[e.lvlStud] >= ord[e.lvlWimi] ? e.lvlStud : e.lvlWimi;
+      const txt = kpi === "wimi" ? e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio) : kpi === "stud" ? e.studRatio == null ? "–" : nf0.format(e.studRatio) : "";
+      const sel = G_SEL && G_SEL.c === c && G_SEL.j === j;
+      return `<td class="c g-${lv}${sel ? " sel" : ""}" data-c="${esc(c)}" data-j="${j}" title="${semLabel(sems[j])}: ${e.studRatio == null ? "–" : nf1.format(e.studRatio)} Stud./Prof. · ${e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio)} WiMi/Prof."><span class="ic">${ic[lv]}</span>${txt}</td>`;
+    };
+    const firstMiss = (c) => {
+      const j = res[c].findIndex((e) => kpi !== "wimi" && e.lvlStud === "bad" || kpi !== "stud" && e.lvlWimi === "bad");
+      return j < 0 ? '<span class="note">–</span>' : semLabel(sems[j]);
+    };
+    $("#gMatrix").innerHTML = `<table class="gm"><tr><th>Cluster</th>${sems.map((i) => `<th${i === cur ? ' style="color:var(--text-primary)"' : ""}>${semLabel(i).replace(" ", "<br>")}</th>`).join("")}<th>erstmals verfehlt</th></tr>` + cls.map((c) => `<tr><td><b>${esc(c)}</b></td>${sems.map((_, j) => cell(c, j)).join("")}<td>${firstMiss(c)}</td></tr>`).join("") + "</table>" + (cls.length ? "" : '<p class="note">Keine Cluster mit Studierenden – im Studierendenblatt fehlen Daten.</p>');
+    $$("#gMatrix td.c").forEach((td) => td.onclick = () => {
+      G_SEL = { c: td.dataset.c, j: +td.dataset.j };
+      renderGoals();
+    });
+    if (G_SEL && res[G_SEL.c]) {
+      const e = res[G_SEL.c][G_SEL.j], sem = sems[G_SEL.j];
+      $("#gDetailTitle").textContent = `Fehlbedarf – ${G_SEL.c}, ${semLabel(sem)} (Stand ${fmtD(semStart(sem))})${withP ? " · mit Planmaßnahmen" : ""}`;
+      const profK = S.kreisOrder.find((k) => S.catMap[k] === "Professor/in"), wimiK = S.kreisOrder.find((k) => S.catMap[k] === "WiMi");
+      const rnd = (v) => Math.ceil(v * 2 - 1e-9) / 2;
+      $("#gDetail").innerHTML = `<table><tr><th></th><th class="n">Ist-Wert</th><th class="n">Ziel</th><th>Bewertung</th><th class="n">Fehlbedarf</th><th></th></tr>
+      <tr><td>Studierende je Professur (inkl. LfbA)</td><td class="n">${e.studRatio == null ? "–" : nf1.format(e.studRatio)}<div class="note">${nf0.format(e.stud)} Stud. / ${nf1.format(e.PL)} VZÄ</div></td><td class="n">≤ ${nf0.format(GOALS.stud)}</td><td>${ic[e.lvlStud]} ${{ ok: "erreicht", warn: "knapp", bad: "verfehlt", na: "–" }[e.lvlStud]}</td>
+        <td class="n">${e.needProf > 0 ? `<b>${nf1.format(e.needProf)} VZÄ Professur</b>` : "–"}</td><td>${e.needProf > 0 && profK ? `<button data-take="prof">Als Planmaßnahme übernehmen …</button>` : ""}</td></tr>
+      <tr><td>WiMi je Professur (ohne LfbA)</td><td class="n">${e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio)}<div class="note">${nf1.format(e.W)} / ${nf1.format(e.P)} VZÄ</div></td><td class="n">≥ ${nf1.format(GOALS.wimi)}</td><td>${ic[e.lvlWimi]} ${{ ok: "erreicht", warn: "knapp", bad: "verfehlt", na: "–" }[e.lvlWimi]}</td>
+        <td class="n">${e.needWimi > 0 ? `<b>${nf1.format(e.needWimi)} VZÄ WiMi</b>` : "–"}</td><td>${e.needWimi > 0 && wimiK ? `<button data-take="wimi">Als Planmaßnahme übernehmen …</button>` : ""}</td></tr></table>
+      <p class="note">Der Fehlbedarf ist die Menge an VZÄ, die zu Semesterbeginn zusätzlich nötig wäre, um den Zielwert genau zu erreichen. Beim Übernehmen wird er auf halbe Stellen aufgerundet; Sie können Umfang, Beginn und Ende im Formular anpassen.</p>`;
+      $$("#gDetail [data-take]").forEach((b) => b.onclick = () => {
+        const prof = b.dataset.take === "prof", need = prof ? e.needProf : e.needWimi;
+        const beg = Math.max(semStart(sem), S.today + 1);
+        openPlanForm("neu", { pre: {
+          kreis: prof ? profK : wimiK,
+          cluster: G_SEL.c,
+          beginn: beg,
+          ende: prof ? null : beg + 3 * 365 - 1,
+          vz: Math.min(1, rnd(need)),
+          label: prof ? "Neue Professur" : "Neue WiMi-Stelle",
+          hint: `Fehlbedarf ${nf1.format(need)} VZÄ${rnd(need) > 1 ? " – für mehr als eine Stelle bitte mehrfach übernehmen" : ""}.`
+        } });
+      });
+    }
+  }
+
+  // src/js/plan/timeline.js
+  function renderTimeline() {
+    const sel = $("#tlCluster"), cur0 = sel.value;
+    const cls = clusterList();
+    sel.innerHTML = '<option value="">Alle Cluster</option>' + cls.map((c) => `<option>${esc(c)}</option>`).join("");
+    sel.value = cls.includes(cur0) ? cur0 : cur0 === "" && sel.dataset.init ? "" : cls[0] || "";
+    sel.dataset.init = "1";
+    const ks = $("#tlKreis"), k0 = ks.value;
+    ks.innerHTML = '<option value="">Alle</option>' + S.kreisOrder.map((k) => `<option>${esc(k)}</option>`).join("");
+    ks.value = S.kreisOrder.includes(k0) ? k0 : "";
+    const cf = sel.value || null, kf = ks.value || null, grp = $("#tlGroup").value, need = $("#tlNeed").checked;
+    const cur = semIdx(S.today), s0 = cur - 2, s1 = cur + +$("#tlRange").value, A = semStart(s0), B = semEnd(s1);
+    const X = (d) => Math.max(0, Math.min(100, (d - A) / (B - A + 1) * 100));
+    const recs = withPlan(true, () => used());
+    const inRange = (r) => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
+    const openEnd = (r) => !r.plan && r.ende != null && r.ende >= S.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
+    let rows = recs.filter((r) => inRange(r) && (!cf || clusterOf(r) === cf) && (!kf || kreisOf(r) === kf));
+    const isChildRow = (r) => r.vertretene && rows.includes(r.vertretene) || r.plan && r.plan.type === "nach" && r.planOf && rows.some((x) => x.row === r.planOf.row);
+    if (need) rows = rows.filter((r) => openEnd(r) || r.plan || r.planMod || nachFor(r).length);
+    const top = rows.filter((r) => !isChildRow(r));
+    const kids = (r) => rows.filter((x) => x.vertretene === r || x.plan && x.plan.type === "nach" && x.planOf && x.planOf.row === r.row).sort((a, b) => (a.beginn ?? 0) - (b.beginn ?? 0));
+    const gKey = (r) => grp === "oe" ? r.oe || "(ohne Organisationseinheit)" : grp === "labor" ? r.labor || "(ohne Laborbereich)" : kreisOf(r);
+    const gk = [...new Set(top.map((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r)))].sort((a, b) => a.includes("(ohne") - b.includes("(ohne") || a.localeCompare(b, "de"));
+    const sems = [];
+    for (let i = s0; i <= s1; i++) sems.push(i);
+    const head = `<div class="tl-head"><div class="tl-lbl"><b>${rows.length} Verträge/Stellen</b></div><div class="tl-track">${sems.map((i) => `<div class="tl-sem${i === cur ? " cur" : ""}" style="left:${X(semStart(i))}%;width:${X(semEnd(i) + 1) - X(semStart(i))}%" title="${semLabel(i)}: ${fmtD(semStart(i))} – ${fmtD(semEnd(i))}">${(i % 2 ? "WS " : "SS ") + pad(Math.floor(i / 2) % 100)}</div>`).join("")}<div class="tl-today" style="left:${X(S.today)}%" title="heute"></div></div></div>`;
+    const gridLines = sems.map((i) => `<div class="tl-grid" style="left:${X(semStart(i))}%"></div>`).join("") + `<div class="tl-today" style="left:${X(S.today)}%"></div>`;
+    const bar = (r) => {
+      const b = r.beginn == null ? A : Math.max(A, r.beginn), e = r.ende == null ? B : Math.min(B, r.ende);
+      if (e < A || b > B) return "";
+      const col = kreisColor(kreisOf(r)), L = X(b), W = Math.max(0.6, X(e + 1) - L);
+      const cls2 = ["tl-bar", r.plan ? "plan" : "", r.beginn == null || r.beginn < A ? "open-l" : "", r.ende == null || r.ende > B ? "open-r" : ""].join(" ");
+      const lab = r.plan ? "PLAN" : "";
+      let h = "";
+      if (r.planMod && r.origEnde != null && r.ende != null && r.ende > r.origEnde) {
+        const m = Math.min(B, r.origEnde);
+        h += `<div class="${cls2} open-r" data-row="${r.row}" style="left:${L}%;width:${Math.max(0.6, X(m + 1) - L)}%;background:${col}" title="${esc(tipOf(r))}"></div>`;
+        h += `<div class="tl-bar ext ${r.ende > B ? "open-r" : ""}" data-row="${r.row}" style="left:${X(m + 1)}%;width:${Math.max(0.6, X(e + 1) - X(m + 1))}%" title="Plan: verlängert bis ${fmtD(r.ende)}"></div>`;
+      } else if (r.planMod && r.origEnde != null && r.ende == null) {
+        const m = Math.min(B, r.origEnde);
+        h += `<div class="${cls2} open-r" data-row="${r.row}" style="left:${L}%;width:${Math.max(0.6, X(m + 1) - L)}%;background:${col}" title="${esc(tipOf(r))}"></div>`;
+        if (m < B) h += `<div class="tl-bar ext open-r" data-row="${r.row}" style="left:${X(m + 1)}%;width:${100 - X(m + 1)}%" title="Plan: entfristet"></div>`;
+      } else h += `<div class="${cls2}" data-row="${r.row}" style="left:${L}%;width:${W}%;${r.plan ? "" : "background:" + col}" title="${esc(tipOf(r))}">${lab}</div>`;
+      if (r.ruht != null && r.ruht >= A) {
+        const rb = b, re = Math.min(e, r.ruht);
+        if (re >= rb) h += `<div class="tl-rest${restShare(r) < 0.9999 ? " part" : ""}" style="left:${X(rb)}%;width:${X(re + 1) - X(rb)}%" title="ruht${restShare(r) < 0.9999 ? " teilweise (" + nf1.format(restVz(r, S.today)) + " VZÄ)" : ""} bis ${fmtD(r.ruht)}"></div>`;
+      }
+      if (r.ende != null && r.ende <= B && r.ende >= A) {
+        if (r.kw) h += `<span class="tl-mark kw" style="left:calc(${X(r.ende + 1)}% + 2px)">kw</span>`;
+        else if (r.endType === "Ruhestand") h += `<span class="tl-mark rs" style="left:calc(${X(r.ende + 1)}% + 2px)">RS</span>`;
+      }
+      if (!r.plan && r.ende != null && r.ende < B && r.ende >= S.today - 1 && !r.kw && !isVertretung(r)) {
+        const nf = nachFor(r).map((i) => i.beginn).sort((a, b2) => a - b2)[0];
+        const ge = nf != null ? Math.min(B, nf - 1) : B;
+        if (ge > r.ende) h += `<div class="tl-gap" data-gap="${r.row}" style="padding-left:${r.kw || r.endType === "Ruhestand" ? 22 : 4}px;left:${X(r.ende + 1)}%;width:${Math.max(0.8, X(ge + 1) - X(r.ende + 1))}%" title="${nf != null ? "Lücke bis zur geplanten Nachbesetzung" : "Stelle unbesetzt – Klick zum Nachbesetzen"}">${nf != null ? "Lücke" : "offen"}</div>`;
+      }
+      return h;
+    };
+    const lbl = (r) => `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${r.plan ? "<b>PLAN</b> " : ""}${esc([r.name, r.vorname].filter(Boolean).join(", "))} <span class="note">${nf1.format(r.vz || 0)}</span>`;
+    const rowHtml = (r, child) => `<div class="tl-row${child ? " child" : ""}"><div class="tl-lbl${r.plan ? "" : " click"}" data-person="${r.plan ? "" : r.row}" title="${esc(kreisOf(r) + " · " + clusterOf(r) + (r.oe ? " · " + r.oe : "") + (r.labor ? " · " + r.labor : ""))}">${child ? "↳ " : ""}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
+    $("#tlBox").innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map((g) => {
+      const list = top.filter((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r) === g).sort((a, b) => S.kreisOrder.indexOf(kreisOf(a)) - S.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, "de"));
+      return `<div class="tl-grp"><div class="tl-lbl">${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map((r) => rowHtml(r, false) + kids(r).map((k) => rowHtml(k, true)).join("")).join("");
+    }).join("") : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + "</div>";
+    $("#tlLegend").innerHTML = legendHtml(S.kreisOrder.filter((k) => rows.some((r) => kreisOf(r) === k)).map((k) => [kreisColor(k), k])) + '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
+    $$("#tlBox .tl-lbl[data-person]").forEach((el) => {
+      if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person);
+    });
+    $$("#tlBox .tl-bar, #tlBox .tl-gap").forEach((el) => el.onclick = (e) => tlMenu(e, el.dataset.row ? +el.dataset.row : +el.dataset.gap));
+    renderPlanEffect(cf);
+    renderPlanList();
+  }
+  function tipOf(r) {
+    return `${[r.vorname, r.name].filter(Boolean).join(" ")} · ${kreisOf(r)} · ${nf1.format(r.vz || 0)} VZÄ · ${r.beginn != null ? fmtD(r.beginn) : "…"} – ${r.ende != null ? fmtD(r.ende) + (r.endType === "Ruhestand" ? " (Ruhestand)" : "") : "unbefristet"}${r.kw ? " · kw" : ""}${r.vertretene ? " · Vertretung für " + r.vertretene.name : ""}${r.ruht != null ? " · ruht bis " + fmtD(r.ruht) : ""}`;
+  }
+  function tlMenu(e, row) {
+    e.stopPropagation();
+    const r = withPlan(true, () => planFind(row)) || usedBase().find((x2) => x2.row === row);
+    if (!r) return;
+    const m = $("#tlMenu"), btn = (act, txt) => `<button data-act="${act}">${txt}</button>`;
+    let h = `<div class="mh">${esc(tipOf(r))}</div>`;
+    if (r.plan) h += btn("edit", "Planmaßnahme bearbeiten …") + btn("del", "Planmaßnahme löschen");
+    else {
+      h += btn("person", "Person anzeigen");
+      if (r.ende != null && !r.kw && !isVertretung(r)) h += btn("nach", nachFor(r).length ? "Weitere Nachbesetzung planen …" : "Nachbesetzen …");
+      h += btn("ende", modFor(r) ? "Geplantes Vertragsende bearbeiten …" : "Vertragsende ändern (Verlängerung/Entfristung) …");
+      if (modFor(r)) h += btn("delmod", "Geplante Änderung des Vertragsendes löschen");
+    }
+    m.innerHTML = h;
+    m.classList.remove("hidden");
+    const W = m.offsetWidth, x = Math.max(8, Math.min(e.clientX, innerWidth - W - 12)), y = Math.max(8, Math.min(e.clientY + 6, innerHeight - m.offsetHeight - 8));
+    m.style.left = x + "px";
+    m.style.top = y + "px";
+    $$("#tlMenu button").forEach((b) => b.onclick = () => {
+      m.classList.add("hidden");
+      const base = usedBase().find((x2) => x2.row === (r.planMod ? r.row : row));
+      if (b.dataset.act === "person") showPerson(row);
+      if (b.dataset.act === "nach") openPlanForm("nach", { prev: base });
+      if (b.dataset.act === "ende") openPlanForm("ende", { prev: base, item: modFor(base) });
+      if (b.dataset.act === "delmod") deletePlanItem(modFor(base).id);
+      if (b.dataset.act === "edit") editPlanItem(r.plan.id);
+      if (b.dataset.act === "del") deletePlanItem(r.plan.id);
+    });
+  }
+  function renderPlanEffect(cf) {
+    const cur = semIdx(S.today), sems = [];
+    for (let i = cur; i <= cur + 20; i++) sems.push(i);
+    const v = (on) => withPlan(on, () => sems.map((i) => snapshot(semStart(i), cf).b));
+    const ist = v(false), pl = v(true);
+    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · Cluster " + cf : " · Fakultät"}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
+    $("#tlEffLg").innerHTML = legendHtml([[css("--muted"), "Ist"], [css("--s7"), "Plan"]]);
+    mkChart("cPlanEff", {
+      type: "line",
+      data: { labels: sems.map(semLabel), datasets: [
+        { label: "Ist", data: ist, borderColor: css("--muted"), backgroundColor: css("--muted"), borderWidth: 2, pointRadius: 2, tension: 0 },
+        { label: "Plan", data: pl, borderColor: css("--s7"), backgroundColor: css("--s7"), borderWidth: 2, borderDash: [6, 4], pointRadius: 3, tension: 0 }
+      ] },
+      options: {
+        interaction: { mode: "index", intersect: false },
+        scales: { x: axis({ grid: { display: false }, ticks: { maxRotation: 60, autoSkip: true } }), y: axis({ beginAtZero: false, title: { display: true, text: unit() } }) },
+        plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtV(c.raw)}`, footer: (it) => {
+          const d = r2(it[1].raw - it[0].raw);
+          return d ? `Plan − Ist: ${d > 0 ? "+" : "−"}${fmtV(Math.abs(d))}` : "";
+        } } } }
+      }
+    });
+  }
+  function renderPlanList() {
+    $("#plList").innerHTML = PLAN.items.length ? `<table>${[...PLAN.items].sort((a, b) => (a.beginn ?? a.ende ?? 0) - (b.beginn ?? b.ende ?? 0)).map((it) => `<tr><td><span class="pill" style="border-color:var(--s7)">${it.type === "nach" ? "Nachbesetzung" : it.type === "neu" ? "Neue Stelle" : "Vertragsende"}</span></td><td>${esc(planDesc(it))}</td><td style="white-space:nowrap"><button data-edit="${it.id}">Bearbeiten</button> <button data-del="${it.id}" title="Löschen">✕</button></td></tr>`).join("")}</table>` : '<p class="note">Noch keine Planmaßnahmen. Klicken Sie im Zeitstrahl auf einen Balken oder eine rot gestrichelte offene Stelle, nutzen Sie „+ Neue Stelle“ oder übernehmen Sie einen Fehlbedarf aus der Ampel.</p>';
+    $$("#plList [data-edit]").forEach((b) => b.onclick = () => editPlanItem(+b.dataset.edit));
+    $$("#plList [data-del]").forEach((b) => b.onclick = () => deletePlanItem(+b.dataset.del));
+  }
+
+  // src/js/plan/view.js
+  var PL_SUB = "fc";
+  function setPlSub(v) {
+    PL_SUB = v;
+    $$("#plSub button").forEach((x) => x.classList.toggle("on", x.dataset.v === v));
+  }
+  function renderPlan() {
+    if (PL_SUB === "goal" && !S.showWip) setPlSub("fc");
+    const n = PLAN.items.length;
+    $("#plName").value = PLAN.name;
+    $("#plCount").textContent = n ? `${n} Planmaßnahme${n === 1 ? "" : "n"}` : "noch keine Planmaßnahmen";
+    $("#plInfo").innerHTML = !n ? "Planmaßnahmen entstehen im <b>Stellenplan</b>: Klick auf einen Balken (Nachbesetzen, Vertragsende ändern) oder „+ Neue Stelle“. Sie gelten danach in allen Ansichten." : S.applyPlan ? "Die Planung ist in <b>allen Ansichten</b> eingerechnet (Mitarbeiterkreise, Semesterverlauf, Prognose, Betreuung, Detailansicht, Kapazität, Lehrverpflichtung). Der Schalter <b>PLAN</b> in der Kopfzeile zeigt wieder nur die Ist-Daten." : "Die Planung ist derzeit <b>nicht eingerechnet</b>: alle Ansichten zeigen nur die Ist-Daten. Einschalten mit <b>PLAN</b> in der Kopfzeile.";
+    renderPlanBadge();
+    $("#plFc").classList.toggle("hidden", PL_SUB !== "fc");
+    $("#plTl").classList.toggle("hidden", PL_SUB !== "tl");
+    $("#plGoal").classList.toggle("hidden", PL_SUB !== "goal");
+    if (PL_SUB === "fc") renderForecast();
+    else if (PL_SUB === "tl") renderTimeline();
+    else renderGoals();
+  }
+
   // src/js/search.js
   var GS = { items: [], sel: -1, completion: "" };
   var GS_GROUPS = [["person", "Personen", 8], ["labor", "Laborbereiche", 5], ["oe", "Organisationseinheiten", 5]];
@@ -2907,7 +3240,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (!r) return;
     if (r.plan) {
       closePerson();
-      showTab("plan");
+      setPlSub("tl");
+      showTab("forecast");
       editPlanItem(r.plan.id);
       return;
     }
@@ -2961,10 +3295,16 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       ["Excel-Zeile", String(r.row)],
       ...extra.map(([h, i]) => [esc(h), esc(r.rawRow[i])])
     ])}</section>
-    </div>` + (S.showWip ? kontoHtml(r) : "") + (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("")}</table></section>` : "") + (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map((o) => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(", "))}</td><td>${esc(kreisOf(o))}</td><td>${esc(clusterOf(o))}</td><td class="n">${o.vz == null ? "–" : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? "unbefristet" : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join("")}</table></section>` : "");
+    </div>` + planHtml(r) + (S.showWip ? kontoHtml(r) : "") + (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("")}</table></section>` : "") + (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map((o) => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(", "))}</td><td>${esc(kreisOf(o))}</td><td>${esc(clusterOf(o))}</td><td class="n">${o.vz == null ? "–" : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? "unbefristet" : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join("")}</table></section>` : "");
     $$("#pdBody [data-row]").forEach((el) => el.onclick = (e) => {
       e.preventDefault();
       showPerson(+el.dataset.row);
+    });
+    $$("#pdBody [data-plan-edit]").forEach((el) => el.onclick = () => {
+      closePerson();
+      setPlSub("tl");
+      showTab("forecast");
+      editPlanItem(+el.dataset.planEdit);
     });
     $("#pdOverlay").classList.remove("hidden");
     document.body.style.overflow = "hidden";
@@ -2978,6 +3318,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       GS.fromSearch = false;
       gsClear();
     }
+  }
+  function planHtml(r) {
+    const list = [modFor(r), ...nachFor(r)].filter(Boolean);
+    if (!list.length) return "";
+    return `<section><h3>Planung${S.applyPlan ? "" : ' <span class="note">(derzeit nicht eingerechnet)</span>'}</h3><table>` + list.map((it) => `<tr><td><span class="pill plan-pill">${it.type === "ende" ? "Vertragsende" : "Nachbesetzung"}</span></td><td>${esc(planDesc(it))}</td><td><button data-plan-edit="${it.id}">Bearbeiten …</button></td></tr>`).join("") + '</table><p class="note">Die Angaben oben zeigen die Ist-Daten aus der Tabelle.</p></section>';
   }
   function kontoHtml(r) {
     const k = zeitkonto(r);
@@ -3218,7 +3563,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         case "cluster":
           return esc(clusterOf(r));
         case "name":
-          return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : "") + esc(r.name) + (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + " " + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : "") + (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : "");
+          return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : "") + esc(r.name) + (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + " " + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : "") + (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : "") + (r.plan ? ' <span class="pill plan-pill" title="Planmaßnahme – Klick öffnet das Formular">PLAN</span>' : r.planMod ? ' <span class="pill plan-pill" title="Vertragsende durch die Planung geändert">Ende geplant</span>' : "");
         case "kreis":
           return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`;
         default:
@@ -3522,7 +3867,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     $("#errBadge").textContent = n("E") || "";
     $("#errBadge").style.display = n("E") ? "" : "none";
     $("#checkKpis").innerHTML = [
-      ["Datensätze Personal", nf0.format(S.recs.length), `${nf0.format(used().length)} ausgewertet`],
+      ["Datensätze Personal", nf0.format(S.recs.length), `${nf0.format(usedBase().length)} ausgewertet`],
       ["Studiengänge", nf0.format(S.students.length), `${nf0.format(S.students.reduce((a, s) => a + (s.n || 0), 0))} Studierende`],
       ["⛔ Fehler", nf0.format(n("E")), `in ${rowsWithErr} Personalzeilen`],
       ["⚠ Warnungen", nf0.format(n("W")), "bitte prüfen"],
@@ -3550,92 +3895,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     $("#issueFilterLbl").textContent = `(${F.length}${S.checkFilter ? " · " + S.checkFilter : ""})`;
     $("#clearIssueFilter").classList.toggle("hidden", !S.checkFilter);
     $("#issueTable").innerHTML = '<tr><th>Schwere</th><th>Blatt</th><th class="n">Zeile</th><th>Pers.-Nr.</th><th>Person / Studiengang</th><th>Feld</th><th>Befund</th></tr>' + F.slice(0, 2e3).map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${i.row ? esc(i.sheet) : ""}</td><td class="n">${i.row ?? ""}</td><td>${esc(i.pnr)}</td><td>${esc(i.person)}</td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("");
-  }
-
-  // src/js/views/forecast.js
-  var fcMode = "sem";
-  var setFcMode = (v) => {
-    fcMode = v;
-  };
-  function renderForecast() {
-    fillClusterSelect($("#fcCluster"));
-    const cur = semIdx(S.today), fs = $("#fcSem"), prev = fs.value;
-    fs.innerHTML = Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)} (Beginn ${fmtD(semStart(i))})</option>`).join("");
-    fs.value = prev && [...fs.options].some((o) => o.value === prev) ? prev : String(cur + 2);
-    if (!$("#fcDate").value) $("#fcDate").value = isoD(S.today + 365);
-    $("#fcDate").min = isoD(S.today + 1);
-    $("#fcDate").max = isoD(semEnd(cur + 20));
-    let D = fcMode === "sem" ? semStart(+fs.value) : parseIso($("#fcDate").value);
-    if (D == null) D = S.today + 365;
-    const cf = $("#fcCluster").value || null, T = S.today;
-    const a = snapshot(T, cf), b = snapshot(D, cf);
-    const past = D <= T;
-    $("#fcInfo").innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === "sem" ? " = Beginn " + semLabel(+fs.value) : " (" + semLabel(semIdx(D)) + ")"}${cf ? " · Cluster " + esc(cf) : ""}. ` + (past ? '<span class="sev-W">Zielzeitpunkt liegt nicht in der Zukunft.</span> ' : "") + (S.refill ? "Szenario: Stellen ohne kw werden nach Vertragsende als offene Stellen mitgezählt; auslaufende Vertretungen nicht, da die Stelle an die vertretene Person zurückfällt." : "Szenario: nur bestehende Verträge, keine Nachbesetzung.");
-    const rs = used().filter((r) => !cf || clusterOf(r) === cf);
-    const outs = rs.filter((r) => isActive(r, T) && !isActive(r, D) && r.ende != null && r.ende < D).sort((x, y) => x.ende - y.ende);
-    const insNew = rs.filter((r) => !isActive(r, T) && !inRestPeriod(r, T) && r.beginn != null && r.beginn > T && r.beginn <= D && isActive(r, D));
-    const rets = rs.filter((r) => returnsBetween(r, T, D));
-    const zDate = (r) => rets.includes(r) ? r.ruht + 1 : r.beginn;
-    const ins = [...insNew, ...rets].sort((x, y) => zDate(x) - zDate(y));
-    const fv = (r) => rets.includes(r) ? r2(valAt(r, D) - valAt(r, T)) : outs.includes(r) ? valAt(r, T) : valAt(r, D);
-    const s = (l) => sumBy(l, fv);
-    const delta = (x, y) => {
-      const d = r2(y - x);
-      return `<span class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d > 0 ? "▲ +" : d < 0 ? "▼ −" : "± "}${fmtV(Math.abs(d))}</span>`;
-    };
-    const kpis = [
-      [S.refill ? "Stellen gesamt" : "Besetzte Verträge", fmtV(b.total), `heute ${fmtV(a.total)} · ${delta(a.total, b.total)}`],
-      ["davon besetzt", fmtV(b.b), `heute ${fmtV(a.b)} · ${delta(a.b, b.b)}`]
-    ];
-    if (S.refill) kpis.push(["Offene Stellen (ohne kw)", fmtV(b.v), "nach Vertragsende nachzubesetzen"]);
-    const outVtL = outs.filter(isVertretung);
-    kpis.push(["Abgänge", fmtV(s(outs)), `${outs.length} Verträge · ${outs.filter((r) => r.endType === "Ruhestand" && !isVertretung(r)).length} Ruhestand · mit kw (Stelle entfällt): ${outs.filter((r) => r.kw && !isVertretung(r)).length}` + (outVtL.length ? ` · ${outVtL.length} ${outVtL.length === 1 ? "Vertretung endet" : "Vertretungen enden"} (keine Nachbesetzung)` : "")]);
-    kpis.push(["Zugänge", fmtV(s(ins)), `${insNew.length} ${insNew.length === 1 ? "neuer Vertrag" : "neue Verträge"}` + (rets.length ? ` · ${rets.length} Rückkehr nach Ruhen` : "")]);
-    $("#fcKpis").innerHTML = kpis.map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    const ks = S.kreisOrder.filter((k) => a.byKreis[k] || b.byKreis[k]);
-    const flow = (list, c, k) => sumBy(list.filter((r) => (!c || clusterOf(r) === c) && (!k || kreisOf(r) === k)), fv);
-    const inK = (k) => flow(insNew, null, k), retK = (k) => flow(rets, null, k), outK = (k) => flow(outs.filter((r) => !isVertretung(r)), null, k), outVtK = (k) => flow(outs.filter(isVertretung), null, k);
-    const bOf = (o) => o ? o.b : 0, vOf = (o) => o ? o.v : 0;
-    const stayK = (k) => r2(bOf(b.byKreis[k]) - inK(k) - retK(k));
-    const P = { maxBarThickness: 14, stack: "p", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card") };
-    const dsF = [
-      barDs("heute", ks.map((k) => tot(a.byKreis[k])), css("--muted"), { maxBarThickness: 14, stack: "h" }),
-      barDs("Prognose: aus heutigem Bestand", ks.map(stayK), css("--s1"), P),
-      barDs("Prognose: Zugänge bis Zieldatum", ks.map(inK), css("--s3"), P),
-      barDs("Prognose: Rückkehr nach Ruhen", ks.map(retK), css("--s4"), P)
-    ];
-    if (S.refill) dsF.push(barDs("Prognose: offene Stellen (ohne kw)", ks.map((k) => vOf(b.byKreis[k])), css("--vacant"), P));
-    dsF.push(barDs("Abgänge bis Zieldatum", ks.map(outK), css("--s2"), { maxBarThickness: 14, stack: "o", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card") }));
-    dsF.push(barDs("Abgänge: Vertretung endet (keine Nachbesetzung)", ks.map(outVtK), css("--s8"), { maxBarThickness: 14, stack: "o", borderRadius: 0 }));
-    $("#lgFc").innerHTML = legendHtml(dsF.map((d) => [d.backgroundColor, d.label]));
-    $("#cFc").parentElement.style.height = Math.max(240, ks.length * 66 + 40) + "px";
-    mkChart("cFc", {
-      type: "bar",
-      data: { labels: ks, datasets: dsF },
-      options: {
-        indexAxis: "y",
-        scales: { x: axis({ beginAtZero: true, stacked: true }), y: axis({ stacked: true, grid: { display: false } }) },
-        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: {
-          label: (c) => ` ${c.dataset.label}: ${fmtV(c.raw)}`,
-          footer: (it) => {
-            const k = ks[it[0].dataIndex];
-            const d = r2(tot(b.byKreis[k]) - tot(a.byKreis[k]));
-            return [`Prognose gesamt: ${fmtV(tot(b.byKreis[k]))}`, `Zugänge +${fmtV(r2(inK(k) + retK(k)))} · Abgänge −${fmtV(r2(outK(k) + outVtK(k)))}` + (outVtK(k) ? ` (davon Vertretungen −${fmtV(outVtK(k))})` : ""), "Saldo: " + (d >= 0 ? "+" : "−") + fmtV(Math.abs(d))];
-          }
-        } } }
-      }
-    });
-    const cl = clusterList().filter((c) => !cf || c === cf).filter((c) => a.byCluster[c] || b.byCluster[c]);
-    const netOf = (c, k) => r2((k ? tot(b.cell[c + "\0" + k]) : tot(b.byCluster[c])) - (k ? tot(a.cell[c + "\0" + k]) : tot(a.byCluster[c])));
-    const maxAbs = Math.max(1e-4, ...cl.flatMap((c) => ks.map((k) => Math.abs(netOf(c, k)))));
-    const cell = (d, zin, zout) => {
-      const al = Math.round(Math.min(1, Math.abs(d) / maxAbs) * 45 + (d ? 10 : 0)), col = d > 0 ? css("--pos") : css("--neg");
-      const fl = zin || zout ? `<div class="flow">${zin ? `<span class="fin">+${fmtV(zin)} zu</span>` : ""}${zin && zout ? " " : ""}${zout ? `<span class="fout">−${fmtV(zout)} ab</span>` : ""}</div>` : "";
-      return `<td class="n" style="background:${d ? `color-mix(in srgb, ${col} ${al}%, transparent)` : "transparent"}">${d ? (d > 0 ? "+" : "−") + fmtV(Math.abs(d)) : zin || zout ? "±0" : "·"}${fl}</td>`;
-    };
-    $("#fcDelta").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n">${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${esc(c)}<div class="note">${fmtV(tot(a.byCluster[c]))} → ${fmtV(tot(b.byCluster[c]))}</div></td>${ks.map((k) => cell(netOf(c, k), flow(ins, c, k), flow(outs, c, k))).join("")}${cell(netOf(c, null), flow(ins, c, null), flow(outs, c, null))}</tr>`).join("") + `<tr class="tot"><td>Gesamt</td>${ks.map((k) => cell(r2(tot(b.byKreis[k]) - tot(a.byKreis[k])), r2(inK(k) + retK(k)), r2(outK(k) + outVtK(k)))).join("")}${cell(r2(b.total - a.total), s(ins), s(outs))}</tr></table>`;
-    $("#fcOut").innerHTML = personTable(outs, ["Ausscheiden", (r) => r.ende, stelleTxt]);
-    $("#fcIn").innerHTML = personTable(ins, ["Beginn / Rückkehr", zDate, (r) => [rets.includes(r) ? `<span class="pill" style="border-color:var(--s4)">Rückkehr nach Ruhen${isPartlyResting(r, T) ? ` (+${nf1.format(r2(effVz(r, D) - effVz(r, T)))} VZÄ)` : ""}</span>` : "", r.kw ? "kw" : ""].filter(Boolean).join(" ")]);
   }
 
   // src/js/doku.js
@@ -4337,284 +4596,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     $("#stTable").innerHTML = `<table><tr><th>Studiengang</th><th class="n">Studierende</th><th style="width:40%"></th></tr>` + Object.keys(byC).sort((a, b) => a.localeCompare(b, "de")).map((c) => `<tr class="tot"><td>${esc(c)}</td><td class="n">${nf0.format(byC[c].reduce((t, s) => t + (s.n || 0), 0))}</td><td></td></tr>` + byC[c].map((s) => `<tr><td style="padding-left:18px">${esc(s.sg)}</td><td class="n">${s.n != null ? nf0.format(s.n) : "–"}</td><td><span class="bar-inline" style="width:${(s.n || 0) / maxN * 100}%"></span></td></tr>`).join("")).join("") + "</table>";
   }
 
-  // src/js/plan/goals.js
-  var G_SEL = null;
-  var setGSel = (v) => {
-    G_SEL = v;
-  };
-  function goalEval(cl, D) {
-    const stud = S.students.filter((s) => s.n > 0 && s.cluster === cl).reduce((t, s) => t + s.n, 0);
-    let P = 0, L = 0, W = 0;
-    for (const r of used()) {
-      if (clusterOf(r) !== cl || !isActive(r, D)) continue;
-      const g = grpOf(r), v = effVz(r, D);
-      if (g === "P") P = r2(P + v);
-      else if (g === "L") L = r2(L + v);
-      else if (g === "W") W = r2(W + v);
-    }
-    const PL = r2(P + L);
-    const studRatio = stud && PL ? r2(stud / PL) : null, wimiRatio = P ? r2(W / P) : null;
-    const needProf = stud ? Math.max(0, r2(stud / GOALS.stud - PL)) : 0;
-    const needWimi = Math.max(0, r2(GOALS.wimi * P - W));
-    const tol = GOALS.tol / 100;
-    const lvlStud = !stud ? "na" : studRatio == null ? "bad" : studRatio <= GOALS.stud ? "ok" : studRatio <= GOALS.stud * (1 + tol) ? "warn" : "bad";
-    const lvlWimi = !P ? "na" : wimiRatio >= GOALS.wimi ? "ok" : wimiRatio >= GOALS.wimi * (1 - tol) ? "warn" : "bad";
-    return { stud, P, L, PL, W, studRatio, wimiRatio, needProf, needWimi, lvlStud, lvlWimi };
-  }
-  function renderGoals() {
-    GOALS.stud = Math.max(1, +$("#gStud").value || 40);
-    GOALS.wimi = Math.max(0, +$("#gWimi").value || 0);
-    GOALS.tol = Math.max(0, +$("#gTol").value || 0);
-    const kpi = $("#gKpi").value, withP = $("#gWithPlan").checked;
-    const cur = semIdx(S.today), sems = [];
-    for (let i = cur; i <= cur + 20; i++) sems.push(i);
-    const cls = clusterList().filter((c) => c !== "(ohne Cluster)" && S.students.some((s) => s.cluster === c && s.n > 0));
-    const ord = { ok: 0, na: 0, warn: 1, bad: 2 }, ic = { ok: "✓", warn: "!", bad: "✕", na: "–" };
-    const res = withPlan(withP, () => Object.fromEntries(cls.map((c) => [c, sems.map((i) => goalEval(c, semStart(i)))])));
-    const cell = (c, j) => {
-      const e = res[c][j];
-      const lv = kpi === "stud" ? e.lvlStud : kpi === "wimi" ? e.lvlWimi : ord[e.lvlStud] >= ord[e.lvlWimi] ? e.lvlStud : e.lvlWimi;
-      const txt = kpi === "wimi" ? e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio) : kpi === "stud" ? e.studRatio == null ? "–" : nf0.format(e.studRatio) : "";
-      const sel = G_SEL && G_SEL.c === c && G_SEL.j === j;
-      return `<td class="c g-${lv}${sel ? " sel" : ""}" data-c="${esc(c)}" data-j="${j}" title="${semLabel(sems[j])}: ${e.studRatio == null ? "–" : nf1.format(e.studRatio)} Stud./Prof. · ${e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio)} WiMi/Prof."><span class="ic">${ic[lv]}</span>${txt}</td>`;
-    };
-    const firstMiss = (c) => {
-      const j = res[c].findIndex((e) => kpi !== "wimi" && e.lvlStud === "bad" || kpi !== "stud" && e.lvlWimi === "bad");
-      return j < 0 ? '<span class="note">–</span>' : semLabel(sems[j]);
-    };
-    $("#gMatrix").innerHTML = `<table class="gm"><tr><th>Cluster</th>${sems.map((i) => `<th${i === cur ? ' style="color:var(--text-primary)"' : ""}>${semLabel(i).replace(" ", "<br>")}</th>`).join("")}<th>erstmals verfehlt</th></tr>` + cls.map((c) => `<tr><td><b>${esc(c)}</b></td>${sems.map((_, j) => cell(c, j)).join("")}<td>${firstMiss(c)}</td></tr>`).join("") + "</table>" + (cls.length ? "" : '<p class="note">Keine Cluster mit Studierenden – im Studierendenblatt fehlen Daten.</p>');
-    $$("#gMatrix td.c").forEach((td) => td.onclick = () => {
-      G_SEL = { c: td.dataset.c, j: +td.dataset.j };
-      renderGoals();
-    });
-    if (G_SEL && res[G_SEL.c]) {
-      const e = res[G_SEL.c][G_SEL.j], sem = sems[G_SEL.j];
-      $("#gDetailTitle").textContent = `Fehlbedarf – ${G_SEL.c}, ${semLabel(sem)} (Stand ${fmtD(semStart(sem))})${withP ? " · mit Planmaßnahmen" : ""}`;
-      const profK = S.kreisOrder.find((k) => S.catMap[k] === "Professor/in"), wimiK = S.kreisOrder.find((k) => S.catMap[k] === "WiMi");
-      const rnd = (v) => Math.ceil(v * 2 - 1e-9) / 2;
-      $("#gDetail").innerHTML = `<table><tr><th></th><th class="n">Ist-Wert</th><th class="n">Ziel</th><th>Bewertung</th><th class="n">Fehlbedarf</th><th></th></tr>
-      <tr><td>Studierende je Professur (inkl. LfbA)</td><td class="n">${e.studRatio == null ? "–" : nf1.format(e.studRatio)}<div class="note">${nf0.format(e.stud)} Stud. / ${nf1.format(e.PL)} VZÄ</div></td><td class="n">≤ ${nf0.format(GOALS.stud)}</td><td>${ic[e.lvlStud]} ${{ ok: "erreicht", warn: "knapp", bad: "verfehlt", na: "–" }[e.lvlStud]}</td>
-        <td class="n">${e.needProf > 0 ? `<b>${nf1.format(e.needProf)} VZÄ Professur</b>` : "–"}</td><td>${e.needProf > 0 && profK ? `<button data-take="prof">Als Planmaßnahme übernehmen …</button>` : ""}</td></tr>
-      <tr><td>WiMi je Professur (ohne LfbA)</td><td class="n">${e.wimiRatio == null ? "–" : nf1.format(e.wimiRatio)}<div class="note">${nf1.format(e.W)} / ${nf1.format(e.P)} VZÄ</div></td><td class="n">≥ ${nf1.format(GOALS.wimi)}</td><td>${ic[e.lvlWimi]} ${{ ok: "erreicht", warn: "knapp", bad: "verfehlt", na: "–" }[e.lvlWimi]}</td>
-        <td class="n">${e.needWimi > 0 ? `<b>${nf1.format(e.needWimi)} VZÄ WiMi</b>` : "–"}</td><td>${e.needWimi > 0 && wimiK ? `<button data-take="wimi">Als Planmaßnahme übernehmen …</button>` : ""}</td></tr></table>
-      <p class="note">Der Fehlbedarf ist die Menge an VZÄ, die zu Semesterbeginn zusätzlich nötig wäre, um den Zielwert genau zu erreichen. Beim Übernehmen wird er auf halbe Stellen aufgerundet; Sie können Umfang, Beginn und Ende im Formular anpassen.</p>`;
-      $$("#gDetail [data-take]").forEach((b) => b.onclick = () => {
-        const prof = b.dataset.take === "prof", need = prof ? e.needProf : e.needWimi;
-        const beg = Math.max(semStart(sem), S.today + 1);
-        openPlanForm("neu", { pre: {
-          kreis: prof ? profK : wimiK,
-          cluster: G_SEL.c,
-          beginn: beg,
-          ende: prof ? null : beg + 3 * 365 - 1,
-          vz: Math.min(1, rnd(need)),
-          label: prof ? "Neue Professur" : "Neue WiMi-Stelle",
-          hint: `Fehlbedarf ${nf1.format(need)} VZÄ${rnd(need) > 1 ? " – für mehr als eine Stelle bitte mehrfach übernehmen" : ""}.`
-        } });
-      });
-    }
-  }
-  function savePlan() {
-    const data = {
-      format: "Personalplanung IuI – Szenario",
-      version: 1,
-      name: PLAN.name,
-      created: (/* @__PURE__ */ new Date()).toISOString(),
-      goals: GOALS,
-      items: PLAN.items.map((it) => ({
-        ...it,
-        beginn: it.beginn == null ? null : isoD(it.beginn),
-        ende: it.ende == null ? null : isoD(it.ende),
-        ref: it.row != null ? ((r) => r ? { pnr: r.pnr, name: r.name, vorname: r.vorname } : null)(usedBase().find((x) => x.row === it.row)) : null
-      }))
-    };
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    a.download = (/^szenario/i.test(PLAN.name) ? PLAN.name : "Szenario_" + PLAN.name).replace(/[^\wäöüÄÖÜß-]+/g, "_") + ".json";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
-  }
-  async function loadPlan(file) {
-    try {
-      const d = JSON.parse(await file.text());
-      if (!Array.isArray(d.items)) throw new Error("Keine Planmaßnahmen in der Datei.");
-      const base = usedBase();
-      let missing = 0;
-      const items = d.items.map((it) => {
-        const x = { ...it, beginn: it.beginn ? parseIso(it.beginn) : null, ende: it.ende ? parseIso(it.ende) : null };
-        if (x.type !== "neu") {
-          const r = it.ref && base.find((b) => b.pnr === it.ref.pnr && b.name === it.ref.name) || base.find((b) => b.row === it.row);
-          if (!r) {
-            missing++;
-            return null;
-          }
-          x.row = r.row;
-        }
-        return x;
-      }).filter(Boolean);
-      PLAN.items = items;
-      PLAN.name = d.name || "Szenario";
-      PLAN.seq = Math.max(0, ...items.map((i) => i.id)) + 1;
-      if (d.goals) {
-        Object.assign(GOALS, d.goals);
-        $("#gStud").value = GOALS.stud;
-        $("#gWimi").value = GOALS.wimi;
-        $("#gTol").value = GOALS.tol;
-      }
-      planTouch();
-      renderAll();
-      if (missing) alert(`${missing} Planmaßnahme(n) bezogen sich auf Verträge, die in der geladenen Tabelle nicht mehr vorkommen, und wurden übersprungen.`);
-    } catch (e) {
-      alert("Das Szenario konnte nicht geladen werden:\n" + e.message);
-    }
-  }
-
-  // src/js/plan/timeline.js
-  function renderTimeline() {
-    const sel = $("#tlCluster"), cur0 = sel.value;
-    const cls = clusterList();
-    sel.innerHTML = '<option value="">Alle Cluster</option>' + cls.map((c) => `<option>${esc(c)}</option>`).join("");
-    sel.value = cls.includes(cur0) ? cur0 : cur0 === "" && sel.dataset.init ? "" : cls[0] || "";
-    sel.dataset.init = "1";
-    const ks = $("#tlKreis"), k0 = ks.value;
-    ks.innerHTML = '<option value="">Alle</option>' + S.kreisOrder.map((k) => `<option>${esc(k)}</option>`).join("");
-    ks.value = S.kreisOrder.includes(k0) ? k0 : "";
-    const cf = sel.value || null, kf = ks.value || null, grp = $("#tlGroup").value, need = $("#tlNeed").checked;
-    const cur = semIdx(S.today), s0 = cur - 2, s1 = cur + +$("#tlRange").value, A = semStart(s0), B = semEnd(s1);
-    const X = (d) => Math.max(0, Math.min(100, (d - A) / (B - A + 1) * 100));
-    const recs = withPlan(true, () => used());
-    const inRange = (r) => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
-    const openEnd = (r) => !r.plan && r.ende != null && r.ende >= S.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
-    let rows = recs.filter((r) => inRange(r) && (!cf || clusterOf(r) === cf) && (!kf || kreisOf(r) === kf));
-    const isChildRow = (r) => r.vertretene && rows.includes(r.vertretene) || r.plan && r.plan.type === "nach" && r.planOf && rows.some((x) => x.row === r.planOf.row);
-    if (need) rows = rows.filter((r) => openEnd(r) || r.plan || r.planMod || nachFor(r).length);
-    const top = rows.filter((r) => !isChildRow(r));
-    const kids = (r) => rows.filter((x) => x.vertretene === r || x.plan && x.plan.type === "nach" && x.planOf && x.planOf.row === r.row).sort((a, b) => (a.beginn ?? 0) - (b.beginn ?? 0));
-    const gKey = (r) => grp === "oe" ? r.oe || "(ohne Organisationseinheit)" : grp === "labor" ? r.labor || "(ohne Laborbereich)" : kreisOf(r);
-    const gk = [...new Set(top.map((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r)))].sort((a, b) => a.includes("(ohne") - b.includes("(ohne") || a.localeCompare(b, "de"));
-    const sems = [];
-    for (let i = s0; i <= s1; i++) sems.push(i);
-    const head = `<div class="tl-head"><div class="tl-lbl"><b>${rows.length} Verträge/Stellen</b></div><div class="tl-track">${sems.map((i) => `<div class="tl-sem${i === cur ? " cur" : ""}" style="left:${X(semStart(i))}%;width:${X(semEnd(i) + 1) - X(semStart(i))}%" title="${semLabel(i)}: ${fmtD(semStart(i))} – ${fmtD(semEnd(i))}">${(i % 2 ? "WS " : "SS ") + pad(Math.floor(i / 2) % 100)}</div>`).join("")}<div class="tl-today" style="left:${X(S.today)}%" title="heute"></div></div></div>`;
-    const gridLines = sems.map((i) => `<div class="tl-grid" style="left:${X(semStart(i))}%"></div>`).join("") + `<div class="tl-today" style="left:${X(S.today)}%"></div>`;
-    const bar = (r) => {
-      const b = r.beginn == null ? A : Math.max(A, r.beginn), e = r.ende == null ? B : Math.min(B, r.ende);
-      if (e < A || b > B) return "";
-      const col = kreisColor(kreisOf(r)), L = X(b), W = Math.max(0.6, X(e + 1) - L);
-      const cls2 = ["tl-bar", r.plan ? "plan" : "", r.beginn == null || r.beginn < A ? "open-l" : "", r.ende == null || r.ende > B ? "open-r" : ""].join(" ");
-      const lab = r.plan ? "PLAN" : "";
-      let h = "";
-      if (r.planMod && r.origEnde != null && r.ende != null && r.ende > r.origEnde) {
-        const m = Math.min(B, r.origEnde);
-        h += `<div class="${cls2} open-r" data-row="${r.row}" style="left:${L}%;width:${Math.max(0.6, X(m + 1) - L)}%;background:${col}" title="${esc(tipOf(r))}"></div>`;
-        h += `<div class="tl-bar ext ${r.ende > B ? "open-r" : ""}" data-row="${r.row}" style="left:${X(m + 1)}%;width:${Math.max(0.6, X(e + 1) - X(m + 1))}%" title="Plan: verlängert bis ${fmtD(r.ende)}"></div>`;
-      } else if (r.planMod && r.origEnde != null && r.ende == null) {
-        const m = Math.min(B, r.origEnde);
-        h += `<div class="${cls2} open-r" data-row="${r.row}" style="left:${L}%;width:${Math.max(0.6, X(m + 1) - L)}%;background:${col}" title="${esc(tipOf(r))}"></div>`;
-        if (m < B) h += `<div class="tl-bar ext open-r" data-row="${r.row}" style="left:${X(m + 1)}%;width:${100 - X(m + 1)}%" title="Plan: entfristet"></div>`;
-      } else h += `<div class="${cls2}" data-row="${r.row}" style="left:${L}%;width:${W}%;${r.plan ? "" : "background:" + col}" title="${esc(tipOf(r))}">${lab}</div>`;
-      if (r.ruht != null && r.ruht >= A) {
-        const rb = b, re = Math.min(e, r.ruht);
-        if (re >= rb) h += `<div class="tl-rest${restShare(r) < 0.9999 ? " part" : ""}" style="left:${X(rb)}%;width:${X(re + 1) - X(rb)}%" title="ruht${restShare(r) < 0.9999 ? " teilweise (" + nf1.format(restVz(r, S.today)) + " VZÄ)" : ""} bis ${fmtD(r.ruht)}"></div>`;
-      }
-      if (r.ende != null && r.ende <= B && r.ende >= A) {
-        if (r.kw) h += `<span class="tl-mark kw" style="left:calc(${X(r.ende + 1)}% + 2px)">kw</span>`;
-        else if (r.endType === "Ruhestand") h += `<span class="tl-mark rs" style="left:calc(${X(r.ende + 1)}% + 2px)">RS</span>`;
-      }
-      if (!r.plan && r.ende != null && r.ende < B && r.ende >= S.today - 1 && !r.kw && !isVertretung(r)) {
-        const nf = nachFor(r).map((i) => i.beginn).sort((a, b2) => a - b2)[0];
-        const ge = nf != null ? Math.min(B, nf - 1) : B;
-        if (ge > r.ende) h += `<div class="tl-gap" data-gap="${r.row}" style="padding-left:${r.kw || r.endType === "Ruhestand" ? 22 : 4}px;left:${X(r.ende + 1)}%;width:${Math.max(0.8, X(ge + 1) - X(r.ende + 1))}%" title="${nf != null ? "Lücke bis zur geplanten Nachbesetzung" : "Stelle unbesetzt – Klick zum Nachbesetzen"}">${nf != null ? "Lücke" : "offen"}</div>`;
-      }
-      return h;
-    };
-    const lbl = (r) => `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${r.plan ? "<b>PLAN</b> " : ""}${esc([r.name, r.vorname].filter(Boolean).join(", "))} <span class="note">${nf1.format(r.vz || 0)}</span>`;
-    const rowHtml = (r, child) => `<div class="tl-row${child ? " child" : ""}"><div class="tl-lbl${r.plan ? "" : " click"}" data-person="${r.plan ? "" : r.row}" title="${esc(kreisOf(r) + " · " + clusterOf(r) + (r.oe ? " · " + r.oe : "") + (r.labor ? " · " + r.labor : ""))}">${child ? "↳ " : ""}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
-    $("#tlBox").innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map((g) => {
-      const list = top.filter((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r) === g).sort((a, b) => S.kreisOrder.indexOf(kreisOf(a)) - S.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, "de"));
-      return `<div class="tl-grp"><div class="tl-lbl">${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map((r) => rowHtml(r, false) + kids(r).map((k) => rowHtml(k, true)).join("")).join("");
-    }).join("") : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + "</div>";
-    $("#tlLegend").innerHTML = legendHtml(S.kreisOrder.filter((k) => rows.some((r) => kreisOf(r) === k)).map((k) => [kreisColor(k), k])) + '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
-    $$("#tlBox .tl-lbl[data-person]").forEach((el) => {
-      if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person);
-    });
-    $$("#tlBox .tl-bar, #tlBox .tl-gap").forEach((el) => el.onclick = (e) => tlMenu(e, el.dataset.row ? +el.dataset.row : +el.dataset.gap));
-    renderPlanEffect(cf);
-    renderPlanList();
-  }
-  function tipOf(r) {
-    return `${[r.vorname, r.name].filter(Boolean).join(" ")} · ${kreisOf(r)} · ${nf1.format(r.vz || 0)} VZÄ · ${r.beginn != null ? fmtD(r.beginn) : "…"} – ${r.ende != null ? fmtD(r.ende) + (r.endType === "Ruhestand" ? " (Ruhestand)" : "") : "unbefristet"}${r.kw ? " · kw" : ""}${r.vertretene ? " · Vertretung für " + r.vertretene.name : ""}${r.ruht != null ? " · ruht bis " + fmtD(r.ruht) : ""}`;
-  }
-  function tlMenu(e, row) {
-    e.stopPropagation();
-    const r = withPlan(true, () => planFind(row)) || usedBase().find((x2) => x2.row === row);
-    if (!r) return;
-    const m = $("#tlMenu"), btn = (act, txt) => `<button data-act="${act}">${txt}</button>`;
-    let h = `<div class="mh">${esc(tipOf(r))}</div>`;
-    if (r.plan) h += btn("edit", "Planmaßnahme bearbeiten …") + btn("del", "Planmaßnahme löschen");
-    else {
-      h += btn("person", "Person anzeigen");
-      if (r.ende != null && !r.kw && !isVertretung(r)) h += btn("nach", nachFor(r).length ? "Weitere Nachbesetzung planen …" : "Nachbesetzen …");
-      h += btn("ende", modFor(r) ? "Geplantes Vertragsende bearbeiten …" : "Vertragsende ändern (Verlängerung/Entfristung) …");
-      if (modFor(r)) h += btn("delmod", "Geplante Änderung des Vertragsendes löschen");
-    }
-    m.innerHTML = h;
-    m.classList.remove("hidden");
-    const W = m.offsetWidth, x = Math.max(8, Math.min(e.clientX, innerWidth - W - 12)), y = Math.max(8, Math.min(e.clientY + 6, innerHeight - m.offsetHeight - 8));
-    m.style.left = x + "px";
-    m.style.top = y + "px";
-    $$("#tlMenu button").forEach((b) => b.onclick = () => {
-      m.classList.add("hidden");
-      const base = usedBase().find((x2) => x2.row === (r.planMod ? r.row : row));
-      if (b.dataset.act === "person") showPerson(row);
-      if (b.dataset.act === "nach") openPlanForm("nach", { prev: base });
-      if (b.dataset.act === "ende") openPlanForm("ende", { prev: base, item: modFor(base) });
-      if (b.dataset.act === "delmod") deletePlanItem(modFor(base).id);
-      if (b.dataset.act === "edit") editPlanItem(r.plan.id);
-      if (b.dataset.act === "del") deletePlanItem(r.plan.id);
-    });
-  }
-  function renderPlanEffect(cf) {
-    const cur = semIdx(S.today), sems = [];
-    for (let i = cur; i <= cur + 20; i++) sems.push(i);
-    const v = (on) => withPlan(on, () => sems.map((i) => snapshot(semStart(i), cf).b));
-    const ist = v(false), pl = v(true);
-    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · Cluster " + cf : " · Fakultät"}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
-    $("#tlEffLg").innerHTML = legendHtml([[css("--muted"), "Ist"], [css("--s7"), "Plan"]]);
-    mkChart("cPlanEff", {
-      type: "line",
-      data: { labels: sems.map(semLabel), datasets: [
-        { label: "Ist", data: ist, borderColor: css("--muted"), backgroundColor: css("--muted"), borderWidth: 2, pointRadius: 2, tension: 0 },
-        { label: "Plan", data: pl, borderColor: css("--s7"), backgroundColor: css("--s7"), borderWidth: 2, borderDash: [6, 4], pointRadius: 3, tension: 0 }
-      ] },
-      options: {
-        interaction: { mode: "index", intersect: false },
-        scales: { x: axis({ grid: { display: false }, ticks: { maxRotation: 60, autoSkip: true } }), y: axis({ beginAtZero: false, title: { display: true, text: unit() } }) },
-        plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtV(c.raw)}`, footer: (it) => {
-          const d = r2(it[1].raw - it[0].raw);
-          return d ? `Plan − Ist: ${d > 0 ? "+" : "−"}${fmtV(Math.abs(d))}` : "";
-        } } } }
-      }
-    });
-  }
-  function renderPlanList() {
-    $("#plList").innerHTML = PLAN.items.length ? `<table>${[...PLAN.items].sort((a, b) => (a.beginn ?? a.ende ?? 0) - (b.beginn ?? b.ende ?? 0)).map((it) => `<tr><td><span class="pill" style="border-color:var(--s7)">${it.type === "nach" ? "Nachbesetzung" : it.type === "neu" ? "Neue Stelle" : "Vertragsende"}</span></td><td>${esc(planDesc(it))}</td><td style="white-space:nowrap"><button data-edit="${it.id}">Bearbeiten</button> <button data-del="${it.id}" title="Löschen">✕</button></td></tr>`).join("")}</table>` : '<p class="note">Noch keine Planmaßnahmen. Klicken Sie im Zeitstrahl auf einen Balken oder eine rot gestrichelte offene Stelle, nutzen Sie „+ Neue Stelle“ oder übernehmen Sie einen Fehlbedarf aus der Ampel.</p>';
-    $$("#plList [data-edit]").forEach((b) => b.onclick = () => editPlanItem(+b.dataset.edit));
-    $$("#plList [data-del]").forEach((b) => b.onclick = () => deletePlanItem(+b.dataset.del));
-  }
-
-  // src/js/plan/view.js
-  var PL_SUB = "tl";
-  var setPlSub = (v) => {
-    PL_SUB = v;
-  };
-  function renderPlan() {
-    $("#plName").value = PLAN.name;
-    $("#plCount").textContent = PLAN.items.length ? `${PLAN.items.length} Planmaßnahme${PLAN.items.length === 1 ? "" : "n"}` : "noch keine Planmaßnahmen";
-    $("#plTl").classList.toggle("hidden", PL_SUB !== "tl");
-    $("#plGoal").classList.toggle("hidden", PL_SUB !== "goal");
-    if (PL_SUB === "tl") renderTimeline();
-    else renderGoals();
-  }
-
   // src/js/render.js
   function renderAll() {
     runChecks();
@@ -4622,12 +4603,142 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const t = S.tab;
     if (t === "overview") renderOverview();
     if (t === "semester") renderSemester();
-    if (t === "forecast") renderForecast();
+    if (t === "forecast") renderPlan();
     if (t === "ratio") renderRatio();
     if (t === "detail") renderDetail();
     if (t === "cap") renderCapacity();
     if (t === "lvvo") renderLvvo();
-    if (t === "plan") renderPlan();
+  }
+
+  // src/js/plan/file.js
+  var PLAN_FORMAT = "Personalplanung IuI – Planung";
+  var FORMATE = [PLAN_FORMAT, "Personalplanung IuI – Szenario"];
+  var TYPEN = ["nach", "neu", "ende"];
+  var refOf = (r) => r ? { pnr: r.pnr, name: r.name, vorname: r.vorname, beginn: r.beginn == null ? null : isoD(r.beginn), ende: r.ende == null ? null : isoD(r.ende) } : null;
+  function planToJson() {
+    const base = usedBase();
+    return {
+      format: PLAN_FORMAT,
+      version: 2,
+      name: PLAN.name,
+      created: (/* @__PURE__ */ new Date()).toISOString(),
+      goals: { ...GOALS },
+      items: PLAN.items.map((it) => ({
+        ...it,
+        beginn: it.beginn == null ? null : isoD(it.beginn),
+        ende: it.ende == null ? null : isoD(it.ende),
+        ref: it.row != null ? refOf(base.find((x) => x.row === it.row)) : null
+      }))
+    };
+  }
+  function findRef(ref, base, row) {
+    if (!ref) return row != null ? base.find((b) => b.row === row) || null : null;
+    const pk = pnrKey(ref.pnr);
+    let c = pk ? base.filter((b) => b.pk === pk) : [];
+    if (c.length > 1 && ref.beginn) {
+      const d = parseIso(ref.beginn), x = c.filter((b) => b.beginn === d);
+      if (x.length) c = x;
+    }
+    if (c.length > 1 && ref.name) {
+      const x = c.filter((b) => b.name === ref.name);
+      if (x.length) c = x;
+    }
+    if (c.length) return c[0];
+    if (ref.name) {
+      const x = base.filter((b) => b.name === ref.name && (b.vorname || "") === (ref.vorname || ""));
+      if (x.length === 1) return x[0];
+    }
+    return null;
+  }
+  var datum = (v) => {
+    if (v == null || v === "") return { ok: true, v: null };
+    const d = parseIso(String(v));
+    return d == null ? { ok: false } : { ok: true, v: d };
+  };
+  function planFromJson(d, base = usedBase()) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.items)) throw new Error("Die Datei enthält keine Planmaßnahmen.");
+    if (d.format && !FORMATE.includes(d.format)) throw new Error(`Unbekanntes Dateiformat „${d.format}“.`);
+    const items = [], skipped = [];
+    const wer = (it) => it.ref ? [it.ref.vorname, it.ref.name].filter(Boolean).join(" ") + (it.ref.pnr ? ` (${it.ref.pnr})` : "") : it.label || "Neue Stelle";
+    const art = { nach: "Nachbesetzung", neu: "Neue Stelle", ende: "Vertragsende" };
+    for (const it of d.items) {
+      if (!it || !TYPEN.includes(it.type)) {
+        skipped.push("unbekannte Planmaßnahme");
+        continue;
+      }
+      const b = datum(it.beginn), e = datum(it.ende);
+      if (!b.ok || !e.ok) {
+        skipped.push(`${art[it.type]} ${wer(it)}: ungültiges Datum`);
+        continue;
+      }
+      const x = { ...it, id: items.length + 1, beginn: b.v, ende: e.v };
+      delete x.ref;
+      if (it.type === "ende") delete x.beginn;
+      if (it.type !== "ende" && x.beginn == null) {
+        skipped.push(`${art[it.type]} ${wer(it)}: Beginn fehlt`);
+        continue;
+      }
+      if (x.beginn != null && x.ende != null && x.ende < x.beginn) {
+        skipped.push(`${art[it.type]} ${wer(it)}: Ende vor Beginn`);
+        continue;
+      }
+      if (it.type !== "ende") x.vz = r2(Math.min(1, Math.max(0.05, +it.vz || 1)));
+      if (it.type === "neu") {
+        if (!it.kreis || !it.cluster) {
+          skipped.push(`Neue Stelle ${wer(it)}: Mitarbeiterkreis oder Cluster fehlt`);
+          continue;
+        }
+      } else {
+        const r = findRef(it.ref, base, it.row);
+        if (!r) {
+          skipped.push(`${art[it.type]} für ${wer(it)}: Vertrag nicht in der geladenen Tabelle`);
+          continue;
+        }
+        x.row = r.row;
+      }
+      items.push(x);
+    }
+    const ende = /* @__PURE__ */ new Map();
+    items.filter((i) => i.type === "ende").forEach((i) => ende.set(i.row, i));
+    const out = items.filter((i) => i.type !== "ende" || ende.get(i.row) === i).map((i, k) => ({ ...i, id: k + 1 }));
+    const goals = d.goals && typeof d.goals === "object" ? Object.fromEntries(Object.entries(d.goals).filter(([k, v]) => k in GOALS && isFinite(+v)).map(([k, v]) => [k, +v])) : {};
+    return { name: String(d.name || "Planung").slice(0, 80), goals, items: out, skipped };
+  }
+  var dateiname = () => {
+    const n = (PLAN.name || "").replace(/^planung[ _-]*/i, "").replace(/[^\wäöüÄÖÜß-]+/g, "_").replace(/^_+|_+$/g, "");
+    return ["Planung", n, isoD(S.today)].filter(Boolean).join("_") + ".json";
+  };
+  function savePlan() {
+    if (!PLAN.items.length && !confirm("Die Planung enthält noch keine Planmaßnahmen. Trotzdem speichern?")) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(planToJson(), null, 2)], { type: "application/json" }));
+    a.download = dateiname();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
+    markPlanSaved();
+  }
+  async function loadPlan(file) {
+    try {
+      if (planDirty() && !confirm("Die aktuelle Planung wurde nicht gespeichert und wird durch die geladene ersetzt. Fortfahren?")) return;
+      const res = planFromJson(JSON.parse(await file.text()));
+      PLAN.items = res.items;
+      PLAN.name = res.name;
+      PLAN.seq = res.items.length + 1;
+      Object.assign(GOALS, res.goals);
+      $("#gStud").value = GOALS.stud;
+      $("#gWimi").value = GOALS.wimi;
+      $("#gTol").value = GOALS.tol;
+      S.applyPlan = true;
+      planTouch();
+      markPlanSaved();
+      renderAll();
+      const n = res.items.length;
+      if (res.skipped.length) alert(`${n} Planmaßnahme${n === 1 ? "" : "n"} geladen, ${res.skipped.length} übersprungen:
+
+• ${res.skipped.join("\n• ")}`);
+    } catch (e) {
+      alert("Die Planung konnte nicht geladen werden:\n" + e.message);
+    }
   }
 
   // src/js/feedback.js
@@ -4813,11 +4924,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       localStorage.setItem(WIP_KEY, on ? "1" : "0");
     } catch (e) {
     }
-    if (!on && S.applyPlan) {
-      S.applyPlan = false;
-      $("#plApply").checked = false;
-      planTouch();
-    }
     if (!S.raw) return;
     if (!on && document.querySelector(`#tabs button[data-t="${S.tab}"][data-wip]`)) showTab("check");
     else renderAll();
@@ -4849,15 +4955,15 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
   }
   function unloadData() {
+    if (planDirty() && !confirm("Die Planung wurde seit dem letzten Speichern geändert. Beim Entladen geht sie verloren.\n\nTrotzdem entladen? (Abbrechen: zurück, dann „Planung speichern“)")) return;
     closeDoku();
     Object.keys(charts).forEach((id) => {
       charts[id].destroy();
       delete charts[id];
     });
-    Object.assign(S, { raw: null, recs: [], students: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: false });
-    Object.assign(PLAN, { name: "Szenario 1", items: [], seq: 1, cache: null });
+    Object.assign(S, { raw: null, recs: [], students: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true });
+    Object.assign(PLAN, { name: "Planung 1", items: [], seq: 1, cache: null, saved: null });
     setGSel(null);
-    $("#plApply").checked = false;
     planTouch();
     ["#issueTable", "#issueSummary", "#dtLists", "#fcOut", "#fcIn", "#semDetailTable", "#ovTable", "#semTable", "#raTable", "#wmTable", "#stTable", "#dtRatioTable", "#dtLabTable", "#fcDelta", "#multiples"].forEach((x) => {
       const el = $(x);
@@ -4996,13 +5102,12 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     $("#pdClose").onclick = closePerson;
     $$("#plSub button").forEach((b) => b.onclick = () => {
       setPlSub(b.dataset.v);
-      $$("#plSub button").forEach((x) => x.classList.toggle("on", x === b));
       renderPlan();
     });
     ["#tlCluster", "#tlGroup", "#tlKreis", "#tlRange", "#tlNeed"].forEach((x) => $(x).onchange = renderTimeline);
     ["#gStud", "#gWimi", "#gTol", "#gKpi", "#gWithPlan"].forEach((x) => $(x).onchange = renderGoals);
     $("#plName").onchange = () => {
-      PLAN.name = $("#plName").value.trim() || "Szenario";
+      PLAN.name = $("#plName").value.trim() || "Planung";
       renderPlanBadge();
     };
     $("#plNew").onclick = () => openPlanForm("neu", {});
@@ -5012,7 +5117,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       e.target.value = "";
     };
     $("#plClear").onclick = () => {
-      if (!PLAN.items.length || confirm("Alle Planmaßnahmen dieses Szenarios löschen?")) {
+      if (!PLAN.items.length || confirm("Alle Planmaßnahmen dieser Planung löschen?" + (planDirty() ? "\nSie wurde seit dem letzten Speichern geändert." : ""))) {
         PLAN.items = [];
         planTouch();
         renderAll();
@@ -5023,6 +5128,12 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       planTouch();
       renderAll();
     };
+    window.addEventListener("beforeunload", (e) => {
+      if (S.raw && planDirty()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
     $("#wipToggle").onchange = (e) => setWip(e.target.checked);
     let wip = false;
     try {

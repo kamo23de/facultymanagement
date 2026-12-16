@@ -13,22 +13,22 @@ import {closeDoku, printDoku, renderLvvo, saveDoku, showDoku, zeitkontoCsv} from
 import {closePerson} from './views/person.js';
 import {renderRatio} from './views/ratio.js';
 import {renderSemDetail, renderSemester} from './views/semester.js';
+import {loadPlan, savePlan} from './plan/file.js';
 import {closePlanForm, openPlanForm, submitPlanForm} from './plan/form.js';
-import {loadPlan, renderGoals, savePlan, setGSel} from './plan/goals.js';
-import {PLAN, planTouch, renderPlanBadge} from './plan/scenario.js';
+import {renderGoals, setGSel} from './plan/goals.js';
+import {PLAN, planDirty, planTouch, renderPlanBadge} from './plan/scenario.js';
 import {renderTimeline} from './plan/timeline.js';
 import {renderPlan, setPlSub} from './plan/view.js';
 import {GS, gsClose, gsKey, gsRender, showInDetail} from './search.js';
 import {initFeedback} from './feedback.js';
 
-/* WIP-Bereiche ein-/ausblenden. Beim Ausblenden wird ein eingerechnetes Szenario abgeschaltet und ein WIP-Reiter verlassen. */
+/* WIP-Bereiche ein-/ausblenden. Beim Ausblenden wird ein WIP-Reiter verlassen; die Planung bleibt davon unberührt. */
 const WIP_KEY = 'iui_planung.showWip';
 export function setWip(on, persist = true) {
   S.showWip = on;
   document.body.classList.toggle('show-wip', on);
   $('#wipToggle').checked = on;
   if (persist) try { localStorage.setItem(WIP_KEY, on ? '1' : '0'); } catch (e) { /* Speicher nicht verfügbar */ }
-  if (!on && S.applyPlan) { S.applyPlan = false; $('#plApply').checked = false; planTouch(); }
   if (!S.raw) return;
   if (!on && document.querySelector(`#tabs button[data-t="${S.tab}"][data-wip]`)) showTab('check'); else renderAll();
 }
@@ -54,10 +54,11 @@ function loadDemo() {
 }
 /* Alle geladenen Daten aus dem Speicher entfernen und zur Startseite zurückkehren */
 function unloadData() {
+  if (planDirty() && !confirm('Die Planung wurde seit dem letzten Speichern geändert. Beim Entladen geht sie verloren.\n\nTrotzdem entladen? (Abbrechen: zurück, dann „Planung speichern“)')) return;
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
-  Object.assign(S, {raw: null, recs: [], students: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: false});
-  Object.assign(PLAN, {name: 'Szenario 1', items: [], seq: 1, cache: null}); setGSel(null); $('#plApply').checked = false; planTouch();
+  Object.assign(S, {raw: null, recs: [], students: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true});
+  Object.assign(PLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null}); setGSel(null); planTouch();
   ['#issueTable', '#issueSummary', '#dtLists', '#fcOut', '#fcIn', '#semDetailTable', '#ovTable', '#semTable', '#raTable', '#wmTable', '#stTable', '#dtRatioTable', '#dtLabTable', '#fcDelta', '#multiples'].forEach(x => { const el = $(x); if (el) el.innerHTML = ''; });
   $('#dtSearch').value = '';
   $('#gsInput').value = ''; gsClose();
@@ -132,15 +133,17 @@ export function init() {
   $('#dtCsv').onclick = detailCsv;
   $('#dtExpand').onclick = () => { DT.expanded = !DT.expanded; renderDetailList(); };
   $('#pdClose').onclick = closePerson;
-  $$('#plSub button').forEach(b => b.onclick = () => { setPlSub(b.dataset.v); $$('#plSub button').forEach(x => x.classList.toggle('on', x === b)); renderPlan(); });
+  $$('#plSub button').forEach(b => b.onclick = () => { setPlSub(b.dataset.v); renderPlan(); });
   ['#tlCluster', '#tlGroup', '#tlKreis', '#tlRange', '#tlNeed'].forEach(x => $(x).onchange = renderTimeline);
   ['#gStud', '#gWimi', '#gTol', '#gKpi', '#gWithPlan'].forEach(x => $(x).onchange = renderGoals);
-  $('#plName').onchange = () => { PLAN.name = $('#plName').value.trim() || 'Szenario'; renderPlanBadge(); };
+  $('#plName').onchange = () => { PLAN.name = $('#plName').value.trim() || 'Planung'; renderPlanBadge(); };
   $('#plNew').onclick = () => openPlanForm('neu', {});
   $('#plSave').onclick = savePlan;
   $('#plLoad').onchange = e => { if (e.target.files[0]) loadPlan(e.target.files[0]); e.target.value = ''; };
-  $('#plClear').onclick = () => { if (!PLAN.items.length || confirm('Alle Planmaßnahmen dieses Szenarios löschen?')) { PLAN.items = []; planTouch(); renderAll(); } };
+  $('#plClear').onclick = () => { if (!PLAN.items.length || confirm('Alle Planmaßnahmen dieser Planung löschen?' + (planDirty() ? '\nSie wurde seit dem letzten Speichern geändert.' : ''))) { PLAN.items = []; planTouch(); renderAll(); } };
   $('#plApply').onchange = e => { S.applyPlan = e.target.checked; planTouch(); renderAll(); };
+  // Warnung beim Schließen oder Neuladen der Seite, solange die Planung nicht gespeichert ist
+  window.addEventListener('beforeunload', e => { if (S.raw && planDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('#wipToggle').onchange = e => setWip(e.target.checked);
   let wip = false; try { wip = localStorage.getItem(WIP_KEY) === '1'; } catch (e) { /* Speicher nicht verfügbar */ }
   setWip(wip, false);

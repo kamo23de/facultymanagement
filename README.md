@@ -52,7 +52,7 @@ Blätter und Spalten werden an den Überschriften erkannt. Reihenfolge und Blatt
 | Datenprüfung | Plausibilitätscheck mit Fehlern, Warnungen und Hinweisen samt Zeilennummer; Export als CSV |
 | Mitarbeiterkreise | Aktive Stellen für die ganze Fakultät, je Cluster gestapelt und je Cluster einzeln |
 | Semesterverlauf | Bestand zu jedem Semesterbeginn, Zu- und Abgänge je Semester, bis 20 Semester voraus |
-| Forecast | Zielzeitpunkt als Datum oder Semester (max. 20 voraus), Vergleich mit heute, Ab- und Zugangslisten |
+| Forecast & Planung | **Prognose:** Zielzeitpunkt als Datum oder Semester (max. 20 voraus), Vergleich mit heute, Ab- und Zugangslisten; geplante Stellen und geänderte Vertragsenden sind gekennzeichnet. **Stellenplan (Zeitstrahl):** Planmaßnahmen per Klick auf die Balken anlegen. **Zielwerte (Ampel)** (in Arbeit). Planung speichern und laden (siehe unten) |
 | Betreuung & WiMi | Studierende je Professor/in (inkl. LfbA) und je WiMi; WiMi je Professur (ohne LfbA) je Cluster und Organisationseinheit |
 | Detailansicht | Auswahl nach Cluster, Laborbereich und Organisationseinheit (die Liste der Organisationseinheiten richtet sich nach Cluster und Laborbereich). Genaues Verhältnis Professur (inkl. LfbA) : WiMi : sonstige Mitarbeitende : Studierende (Köpfe und VZÄ; Studierende nur ohne Labor-/OE-Auswahl, da diesen nicht zugeordnet). Professuren und Mitarbeitende je Laborbereich mit Diagramm und Tabelle. Vollständige Personalliste, gegliedert nach Mitarbeiterkreis oder Laborbereich, mit Vertragsdaten, Restlaufzeit, kw und Status; sortierbar, durchsuchbar, als CSV speicherbar |
 | Kapazität | Lehrangebot je Cluster und Organisationseinheit, nach Personalgruppe (nur Cluster und Organisationseinheiten mit Lehrangebot über 0; Liste der Organisationseinheiten nach Cluster gegliedert und auf-/zuklappbar) – wahlweise aus dem LVVO-Soll (Standard) oder aus der Spalte „Deputat“; erforderliche Kapazität (CNW × Studienplätze) je Studiengang neben den eingeschriebenen Studierenden; Bilanz und Auslastung für Fakultät und (vorläufig) je Cluster; Stichtag bis 20 Semester voraus |
@@ -66,15 +66,20 @@ Alle Tabellen lassen sich per Klick auf eine Spaltenüberschrift sortieren; ein 
 
 Jedes Diagramm hat oben rechts den Button **⤓ PNG**. Er speichert das Diagramm als Bild in hoher Auflösung, mit Titel, Legende und einer Quellenzeile (Stichtag, Maßeinheit, gewählte Filter, ggf. DEMO/PLAN, Erstellungsdatum). Ganze Seiten lassen sich über den Druckdialog des Browsers als PDF speichern.
 
-### Planung (Entwurf)
+### Forecast & Planung
 
-Der Reiter **Planung** legt ein **Szenario** aus Planmaßnahmen über die Ist-Daten; die Excel-Datei bleibt unverändert.
+Der Reiter **Forecast & Planung** vereint die Prognose mit der Planung. Eine **Planung** besteht aus Planmaßnahmen über den Ist-Daten; die Excel-Datei bleibt unverändert.
 Planmaßnahmen: **Nachbesetzung** einer ausscheidenden Stelle, **neue Stelle**, **Vertragsende ändern** (Verlängerung, Verkürzung, Entfristung).
-Nachbesetzungen übernehmen das Deputat der bisherigen Stelle (anteilig zum Stellenumfang), bei neuen Stellen lässt es sich eintragen; ist das Szenario eingerechnet, zählt es auch in der Ansicht **Kapazität** mit.
-Szenarien werden als JSON-Datei gespeichert und wieder geladen (lokal, ohne Upload). Auf Wunsch wird das Szenario in **allen** Ansichten eingerechnet; die Kopfzeile zeigt dann „PLAN“.
+Nachbesetzungen übernehmen Mitarbeiterkreis, Cluster, Organisationseinheit und das Deputat der bisherigen Stelle (anteilig zum Stellenumfang); bei neuen Stellen lässt sich das Deputat eintragen.
 
+- **Prognose:** wie bisher der Vergleich heute ↔ Zielzeitpunkt. Geplante Stellen erscheinen im Diagramm als eigener Anteil „geplante Stellen (Planung)“, in der Zugangsliste mit „Plan: …“; in der Abgangsliste steht bei Stellen mit geplanter Nachfolge „Plan: Nachbesetzung ab …“, bei geändertem Vertragsende das bisherige Ende.
 - **Stellenplan (Zeitstrahl):** je Vertrag ein Balken über bis zu 20 Semester, gegliedert nach Organisationseinheit, Laborbereich oder Mitarbeiterkreis. Ruhephasen schraffiert, Vertretungen und Nachbesetzungen eingerückt darunter, kw- und Ruhestands-Marken, rot gestrichelt die Zeit, in der eine Stelle nach Vertragsende unbesetzt ist. Klick auf Balken oder offene Stelle: nachbesetzen, Vertragsende ändern, Person anzeigen. Darunter die Wirkung Ist gegenüber Plan und die Liste der Planmaßnahmen.
-- **Zielwerte (Ampel):** Zielwerte für Studierende je Professur (inkl. LfbA) und WiMi je Professur (ohne LfbA) mit Toleranz. Ampel je Cluster und Semester (✓ / ! / ✕), erstes Semester mit Zielverfehlung, Fehlbedarf in VZÄ je Feld; der Fehlbedarf lässt sich als neue Stelle in das Szenario übernehmen.
+- **Zielwerte (Ampel)** (in Arbeit, nur mit „WIP-Bereiche“): Zielwerte für Studierende je Professur (inkl. LfbA) und WiMi je Professur (ohne LfbA) mit Toleranz. Ampel je Cluster und Semester (✓ / ! / ✕), erstes Semester mit Zielverfehlung, Fehlbedarf in VZÄ je Feld; der Fehlbedarf lässt sich als neue Stelle übernehmen.
+
+**Wirkung in allen Ansichten:** Planmaßnahmen sind sofort überall eingerechnet – Mitarbeiterkreise, Semesterverlauf, Prognose, Betreuung & WiMi, Detailansicht, Suche, Kapazität und Lehrverpflichtung (neue Professuren und LfbA zählen dort mit der LVVO). Die Kopfzeile zeigt dann **PLAN · Name der Planung**; ein Klick darauf schaltet zwischen Planung und reinen Ist-Daten um. Unverändert auf Ist-Daten beruhen die Datenprüfung, die gehaltene Lehre mit Zeitkonto und die Dokumentation nach § 18. Das Personenfenster zeigt zu einem Vertrag die zugehörigen Planmaßnahmen (mit „Bearbeiten …“); geplante Stellen öffnen direkt das Formular. Bei „Nicht-kw-Stellen … weiterführen“ endet die offene Stelle mit Beginn der geplanten Nachbesetzung, sie wird also nicht doppelt gezählt.
+
+**Speichern und Laden:** „Planung speichern“ legt eine JSON-Datei auf diesem Gerät ab (`Planung_<Name>_<Stichtag>.json`, kein Upload); „Planung laden“ liest sie wieder ein, auch in einer späteren Sitzung und mit einer neueren Fassung der Excel-Datei. Planmaßnahmen zu bestehenden Verträgen werden dabei über die **Personalnummer** zugeordnet (bei mehreren Verträgen derselben Person über den Vertragsbeginn), nicht über die Zeilennummer. Maßnahmen, deren Vertrag nicht mehr in der Tabelle steht oder deren Angaben ungültig sind, werden übersprungen und einzeln gemeldet. Dateien der früheren Fassung („Szenario“) lassen sich weiterhin laden. Die Datei enthält Personalnummern und Namen der betroffenen Verträge – sie ist wie die Excel-Datei vertraulich zu behandeln.
+Solange die Planung nicht gespeichert ist, steht „nicht gespeichert“ neben dem Namen; beim Entladen der Daten und beim Schließen der Seite fragt die Anwendung nach.
 
 ### Diagramme exportieren
 
@@ -97,7 +102,7 @@ Dazwischen liegt ein kleiner Weiterleitungsdienst (`feedback-worker/`, Cloudflar
 
 ### Bereiche in Arbeit (WIP)
 
-Die Reiter **Kapazität**, **Lehrverpflichtung** und **Planung** sowie die LVVO-Angaben im Personenfenster sind noch in Arbeit. Der Schalter **WIP-Bereiche** in der Kopfzeile blendet sie ein oder aus; standardmäßig sind sie ausgeblendet. Die Wahl merkt sich der Browser (nur diese Einstellung, keine Daten). Beim Ausblenden wird ein eingerechnetes Planungsszenario abgeschaltet. Die Datenprüfung meldet LVVO-Befunde unabhängig vom Schalter.
+Die Reiter **Kapazität** und **Lehrverpflichtung**, die **Zielwerte (Ampel)** im Reiter Forecast & Planung sowie die LVVO-Angaben im Personenfenster sind noch in Arbeit. Der Schalter **WIP-Bereiche** in der Kopfzeile blendet sie ein oder aus; standardmäßig sind sie ausgeblendet. Die Wahl merkt sich der Browser (nur diese Einstellung, keine Daten). Die Planung bleibt davon unberührt. Die Datenprüfung meldet LVVO-Befunde unabhängig vom Schalter.
 
 ## Festgelegte Regeln
 
@@ -145,7 +150,7 @@ npm run build        # erzeugt Personalplanung_IuI.html
 | `src/js/charts.js` | Diagramme und PNG-Export |
 | `src/js/render.js` | Neuzeichnen der aktiven Ansicht |
 | `src/js/views/*.js` | je Reiter eine Ansicht, dazu das Personenfenster |
-| `src/js/plan/*.js` | Planung: Szenario, Formular, Zeitstrahl, Zielwerte |
+| `src/js/plan/*.js` | Forecast & Planung: Reiter (`view.js`), Planmaßnahmen (`scenario.js`), Formular, Zeitstrahl, Zielwerte, Speichern und Laden (`file.js`) |
 | `src/js/search.js` | globale Suche nach Personen, Laborbereichen und Organisationseinheiten |
 | `src/js/tablesort.js` | Sortierung aller Tabellen per Klick auf die Spaltenüberschrift |
 | `src/js/main.js` | Laden der Datei, Reiterwechsel, Ereignisse, `init()` |
@@ -183,7 +188,8 @@ Die Tests laufen ohne Browser mit dem in Node eingebauten Test-Runner (`node:tes
 | `doku.test.js` | Dokumentation nach § 18: Studienjahr, Referenzwerte, Hinweise, Vertragsende, Befreiung, mehrere Verträge, sicherer HTML-Bericht |
 | `ermaessigungen-blatt.test.js` | Erkennung des Blatts „Ermäßigungen“ in 12 realistischen Varianten (Überschriften, Titelzeile, zweizeiliger Kopf, Blattreihenfolge, führende Nullen), Meldungen zu nicht erkannten Blättern |
 | `tabellen-sortierung.test.js` | Allgemeine Tabellensortierung: Werte (Zahlen, Datum, Semester, Text, leer), flache und gegliederte Tabellen, Summenzeilen |
-| `planung.test.js` | Szenarien (Nachbesetzung, neue Stelle, Vertragsende) und Zielwerte |
+| `planung.test.js` | Planmaßnahmen (Nachbesetzung, neue Stelle, Vertragsende) und Zielwerte |
+| `planung-datei.test.js` | Planung speichern und laden (Zuordnung über Personalnummer, Prüfung der Datei, alte Fassung), „nicht gespeichert“, Wirkung in allen Ansichten, keine Doppelzählung offener Stellen |
 | `testdaten.test.js` | Gesamtlauf mit der Testdatei und festgehaltenen Referenzwerten (Stichtag 26.11.2026) |
 | `build.test.js` | `Personalplanung_IuI.html` ist aktuell; Content-Security-Policy ohne Netzwerkzugriff |
 | `module.test.js` | Importe und Exporte vollständig; die Module lassen sich als echte ES-Module laden |
