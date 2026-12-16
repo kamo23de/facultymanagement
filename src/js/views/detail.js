@@ -195,7 +195,8 @@ export function renderDetailList() {
       case 'cluster': return esc(clusterOf(r));
       case 'name': return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : '') + esc(r.name) +
         (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + ' ' + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : '') +
-        (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : '');
+        (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : '') +
+        (r.plan ? ' <span class="pill plan-pill" title="Planmaßnahme – Klick öffnet das Formular">PLAN</span>' : r.planMod ? ' <span class="pill plan-pill" title="Vertragsende durch die Planung geändert">Ende geplant</span>' : '');
       case 'kreis': return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`;
       default: return esc(r[k]);
     }

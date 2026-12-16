@@ -34,7 +34,8 @@ export const returnsBetween = (r, T, D) => inRestPeriod(r, T) && !inRestPeriod(r
 /* 'b' = besetzt, 'v' = offene (nicht-kw) Stelle nach Vertragsende, nur im Szenario „weiterführen“ */
 export function status(r, D) {
   if (isActive(r, D)) return 'b';
-  if (S.refill && D > S.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= S.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende)) return 'v';
+  // offene Stelle nur bis zum Beginn einer geplanten Nachbesetzung – danach zählt die Nachfolge (sonst doppelt)
+  if (S.refill && D > S.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= S.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende) && !(r.nachAb != null && r.nachAb <= D)) return 'v';
   return null;
 }
 export function snapshot(D, clusterFilter) {

@@ -1,11 +1,10 @@
 // Planung: Zielwerte mit Ampel
-import {$, $$, esc, fmtD, isoD, nf0, nf1, parseIso, r2, semIdx, semLabel, semStart} from '../util.js';
+import {$, $$, esc, fmtD, nf0, nf1, r2, semIdx, semLabel, semStart} from '../util.js';
 import {S} from '../state.js';
 import {clusterOf} from '../parse.js';
-import {clusterList, effVz, grpOf, isActive, used, usedBase, withPlan} from '../model.js';
-import {renderAll} from '../render.js';
+import {clusterList, effVz, grpOf, isActive, used, withPlan} from '../model.js';
 import {openPlanForm} from './form.js';
-import {GOALS, PLAN, planTouch} from './scenario.js';
+import {GOALS} from './scenario.js';
 
 export let G_SEL = null;
 export const setGSel = v => { G_SEL = v; };
@@ -54,25 +53,4 @@ export function renderGoals() {
       openPlanForm('neu', {pre: {kreis: prof ? profK : wimiK, cluster: G_SEL.c, beginn: beg, ende: prof ? null : beg + 3 * 365 - 1, vz: Math.min(1, rnd(need)), label: prof ? 'Neue Professur' : 'Neue WiMi-Stelle',
         hint: `Fehlbedarf ${nf1.format(need)} VZÄ${rnd(need) > 1 ? ' – für mehr als eine Stelle bitte mehrfach übernehmen' : ''}.`}}); });
   }
-}
-export function savePlan() {
-  const data = {format: 'Personalplanung IuI – Szenario', version: 1, name: PLAN.name, created: new Date().toISOString(), goals: GOALS,
-    items: PLAN.items.map(it => ({...it, beginn: it.beginn == null ? null : isoD(it.beginn), ende: it.ende == null ? null : isoD(it.ende),
-      ref: it.row != null ? (r => r ? {pnr: r.pnr, name: r.name, vorname: r.vorname} : null)(usedBase().find(x => x.row === it.row)) : null}))};
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
-  a.download = (/^szenario/i.test(PLAN.name) ? PLAN.name : 'Szenario_' + PLAN.name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-export async function loadPlan(file) {
-  try {
-    const d = JSON.parse(await file.text()); if (!Array.isArray(d.items)) throw new Error('Keine Planmaßnahmen in der Datei.');
-    const base = usedBase(); let missing = 0;
-    const items = d.items.map(it => { const x = {...it, beginn: it.beginn ? parseIso(it.beginn) : null, ende: it.ende ? parseIso(it.ende) : null};
-      if (x.type !== 'neu') { const r = (it.ref && base.find(b => b.pnr === it.ref.pnr && b.name === it.ref.name)) || base.find(b => b.row === it.row); if (!r) { missing++; return null; } x.row = r.row; }
-      return x; }).filter(Boolean);
-    PLAN.items = items; PLAN.name = d.name || 'Szenario'; PLAN.seq = Math.max(0, ...items.map(i => i.id)) + 1;
-    if (d.goals) { Object.assign(GOALS, d.goals); $('#gStud').value = GOALS.stud; $('#gWimi').value = GOALS.wimi; $('#gTol').value = GOALS.tol; }
-    planTouch(); renderAll();
-    if (missing) alert(`${missing} Planmaßnahme(n) bezogen sich auf Verträge, die in der geladenen Tabelle nicht mehr vorkommen, und wurden übersprungen.`);
-  } catch (e) { alert('Das Szenario konnte nicht geladen werden:\n' + e.message); }
 }

@@ -42,15 +42,19 @@ test('Jede Ansicht lässt sich mit den Testdaten zeichnen (Köpfe, VZÄ, mit Sze
     const {usedBase} = await mod('model.js');
     S.today = toDay(2026, 11, 26);
     readWorkbook(fs.readFileSync(path.join(root, 'testdaten/Testdaten_Personalplanung.xlsx')), 'Testdaten');
-    const tabs = ['check', 'overview', 'semester', 'forecast', 'ratio', 'detail', 'cap', 'lvvo', 'plan'];
+    const tabs = ['check', 'overview', 'semester', 'forecast', 'ratio', 'detail', 'cap', 'lvvo'];
+    S.showWip = true;
     const drawAll = label => {
       for (const t of tabs) {
         S.tab = t;
         try { renderAll(); } catch (e) { assert.fail(`${label}, Reiter ${t}: ${e.name}: ${e.message}`); }
       }
-      setPlSub('goal'); S.tab = 'plan';
-      try { renderAll(); } catch (e) { assert.fail(`${label}, Planung/Zielwerte: ${e.name}: ${e.message}`); }
-      setPlSub('tl');
+      // Forecast & Planung: Prognose, Stellenplan, Zielwerte
+      for (const sub of ['fc', 'tl', 'goal']) {
+        setPlSub(sub); S.tab = 'forecast';
+        try { renderAll(); } catch (e) { assert.fail(`${label}, Forecast & Planung/${sub}: ${e.name}: ${e.message}`); }
+      }
+      setPlSub('fc');
     };
     for (const m of ['koepfe', 'vzae']) { S.measure = m; drawAll(m); }
     S.refill = true; drawAll('offene Stellen'); S.refill = false;

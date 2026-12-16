@@ -6,13 +6,14 @@ import {effDep, effVz, inRestPeriod, isPartlyResting, isResting, restShare, rest
 import {lvvo, zeitkonto} from '../teaching.js';
 import {contractStatus, restJahre} from './detail.js';
 import {editPlanItem} from '../plan/form.js';
-import {planFind} from '../plan/scenario.js';
+import {modFor, nachFor, planDesc, planFind} from '../plan/scenario.js';
+import {setPlSub} from '../plan/view.js';
 import {GS, gsClear} from '../search.js';
 import {showTab} from '../main.js';
 
 export function showPerson(rowNo) {
   const r = S.recs.find(x => x.row === rowNo) || (rowNo < 0 ? planFind(rowNo) : null); if (!r) return;
-  if (r.plan) { closePerson(); showTab('plan'); editPlanItem(r.plan.id); return; }
+  if (r.plan) { closePerson(); setPlSub('tl'); showTab('forecast'); editPlanItem(r.plan.id); return; }
   $('#pdOverlay').dataset.row = r.row;
   const T = S.today, st = contractStatus(r), rest = restJahre(r);
   const iss = S.issues.filter(i => i.sheet === 'Personal' && i.row === r.row);
@@ -64,10 +65,12 @@ export function showPerson(rowNo) {
         ...extra.map(([h, i]) => [esc(h), esc(r.rawRow[i])]),
       ])}</section>
     </div>` +
+    planHtml(r) +
     (S.showWip ? kontoHtml(r) : '') +
     (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map(i => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join('')}</table></section>` : '') +
     (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map(o => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(', '))}</td><td>${esc(kreisOf(o))}</td><td>${esc(clusterOf(o))}</td><td class="n">${o.vz == null ? '–' : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? 'unbefristet' : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join('')}</table></section>` : '');
   $$('#pdBody [data-row]').forEach(el => el.onclick = e => { e.preventDefault(); showPerson(+el.dataset.row); });
+  $$('#pdBody [data-plan-edit]').forEach(el => el.onclick = () => { closePerson(); setPlSub('tl'); showTab('forecast'); editPlanItem(+el.dataset.planEdit); });
   $('#pdOverlay').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
   $('#pdClose').focus();
@@ -75,6 +78,15 @@ export function showPerson(rowNo) {
 export function closePerson() {
   $('#pdOverlay').classList.add('hidden'); document.body.style.overflow = ''; $('#pdBody').innerHTML = '';
   if (GS.fromSearch) { GS.fromSearch = false; gsClear(); }   // aus der Suche geöffnet: Suchfeld beim Schließen leeren
+}
+
+/* Planmaßnahmen zu diesem Vertrag (Vertragsende geändert, Nachbesetzung) – die Angaben oben bleiben die Ist-Daten */
+function planHtml(r) {
+  const list = [modFor(r), ...nachFor(r)].filter(Boolean);
+  if (!list.length) return '';
+  return `<section><h3>Planung${S.applyPlan ? '' : ' <span class="note">(derzeit nicht eingerechnet)</span>'}</h3><table>` +
+    list.map(it => `<tr><td><span class="pill plan-pill">${it.type === 'ende' ? 'Vertragsende' : 'Nachbesetzung'}</span></td><td>${esc(planDesc(it))}</td><td><button data-plan-edit="${it.id}">Bearbeiten …</button></td></tr>`).join('') +
+    '</table><p class="note">Die Angaben oben zeigen die Ist-Daten aus der Tabelle.</p></section>';
 }
 
 /* Zeitkonto der Person über alle Semester mit Einträgen im Blatt „Lehre“ (§ 11) */
