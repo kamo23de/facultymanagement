@@ -70,7 +70,7 @@ Jedes Diagramm hat oben rechts den Button **⤓ PNG**. Er speichert das Diagramm
 
 Der Reiter **Forecast & Planung** vereint die Prognose mit der Planung. Eine **Planung** besteht aus Planmaßnahmen über den Ist-Daten; die Excel-Datei bleibt unverändert.
 Planmaßnahmen: **Nachbesetzung** einer ausscheidenden Stelle, **neue Stelle**, **Vertragsende ändern** (Verlängerung, Verkürzung, Entfristung).
-Nachbesetzungen übernehmen Mitarbeiterkreis, Cluster, Organisationseinheit und das Deputat der bisherigen Stelle (anteilig zum Stellenumfang); bei neuen Stellen lässt sich das Deputat eintragen.
+Nachbesetzungen übernehmen Mitarbeiterkreis, Cluster, Organisationseinheit und das Deputat der bisherigen Stelle (anteilig zum Stellenumfang); bei neuen Stellen lässt sich das Deputat eintragen. Im Formular „Neue Stelle“ bieten die Auswahllisten für Organisationseinheit und Laborbereich nur die Einheiten des gewählten Clusters an; über „andere / neu …“ lässt sich ein neuer Name eingeben.
 
 - **Prognose:** wie bisher der Vergleich heute ↔ Zielzeitpunkt. Geplante Stellen erscheinen im Diagramm als eigener Anteil „geplante Stellen (Planung)“, in der Zugangsliste mit „Plan: …“; in der Abgangsliste steht bei Stellen mit geplanter Nachfolge „Plan: Nachbesetzung ab …“, bei geändertem Vertragsende das bisherige Ende.
 - **Stellenplan (Zeitstrahl):** je Vertrag ein Balken über bis zu 20 Semester, gegliedert nach Organisationseinheit, Laborbereich oder Mitarbeiterkreis. Ruhephasen schraffiert, Vertretungen und Nachbesetzungen eingerückt darunter, kw- und Ruhestands-Marken, rot gestrichelt die Zeit, in der eine Stelle nach Vertragsende unbesetzt ist. Klick auf Balken oder offene Stelle: nachbesetzen, Vertragsende ändern, Person anzeigen. Darunter die Wirkung Ist gegenüber Plan und die Liste der Planmaßnahmen.
@@ -188,7 +188,7 @@ Die Tests laufen ohne Browser mit dem in Node eingebauten Test-Runner (`node:tes
 | `doku.test.js` | Dokumentation nach § 18: Studienjahr, Referenzwerte, Hinweise, Vertragsende, Befreiung, mehrere Verträge, sicherer HTML-Bericht |
 | `ermaessigungen-blatt.test.js` | Erkennung des Blatts „Ermäßigungen“ in 12 realistischen Varianten (Überschriften, Titelzeile, zweizeiliger Kopf, Blattreihenfolge, führende Nullen), Meldungen zu nicht erkannten Blättern |
 | `tabellen-sortierung.test.js` | Allgemeine Tabellensortierung: Werte (Zahlen, Datum, Semester, Text, leer), flache und gegliederte Tabellen, Summenzeilen |
-| `planung.test.js` | Planmaßnahmen (Nachbesetzung, neue Stelle, Vertragsende) und Zielwerte |
+| `planung.test.js` | Planmaßnahmen (Nachbesetzung, neue Stelle, Vertragsende), Auswahllisten im Formular je Cluster und Zielwerte |
 | `planung-datei.test.js` | Planung speichern und laden (Zuordnung über Personalnummer, Prüfung der Datei, alte Fassung), „nicht gespeichert“, Wirkung in allen Ansichten, keine Doppelzählung offener Stellen |
 | `testdaten.test.js` | Gesamtlauf mit der Testdatei und festgehaltenen Referenzwerten (Stichtag 26.11.2026) |
 | `build.test.js` | `Personalplanung_IuI.html` ist aktuell; Content-Security-Policy ohne Netzwerkzugriff |

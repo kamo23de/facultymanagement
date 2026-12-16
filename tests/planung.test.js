@@ -85,3 +85,17 @@ test('Kapazität mit Szenario: neue Professur zählt nach LVVO mit 18 LVS, neue 
   assert.equal(get('capStats')(act(), S.today, 'deputat').sws, 30);   // 18 + 10 + 2
   assert.equal(get('withPlan')(false, () => get('capStats')(act(), S.today).sws), 18);
 });
+
+test('Formular „Neue Stelle“: Organisationseinheiten und Laborbereiche nur aus dem gewählten Cluster', () => {
+  const {get} = setup([
+    {pnr: 1, cluster: 'Informatik', oe: 'OE Software', labor: 'Labor Netze'},
+    {pnr: 2, cluster: 'Informatik', oe: 'OE Daten', labor: ''},
+    {pnr: 3, cluster: 'Elektrotechnik', oe: 'OE Energie', labor: 'Labor Hochspannung'},
+    {pnr: 4, cluster: 'Informatik', oe: 'OE Software', labor: 'Labor Netze'},
+  ]);
+  const u = get('unitsInCluster');
+  assert.deepEqual([...u('Informatik', 'oe')], ['OE Daten', 'OE Software']);
+  assert.deepEqual([...u('Informatik', 'labor')], ['Labor Netze']);
+  assert.deepEqual([...u('Elektrotechnik', 'oe')], ['OE Energie']);
+  assert.deepEqual([...u('Elektrotechnik', 'labor')], ['Labor Hochspannung']);
+});

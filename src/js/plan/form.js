@@ -25,13 +25,11 @@ export function openPlanForm(mode, ctx) {
     title = it.id ? 'Neue Stelle bearbeiten' : 'Neue Stelle planen';
     const kreisOpts = S.kreisOrder.filter(k => k !== '(ohne Angabe)').map(k => `<option${(it.kreis || pre.kreis) === k ? ' selected' : ''}>${esc(k)}</option>`).join('');
     const clOpts = clusterList().filter(c => c !== '(ohne Cluster)').map(c => `<option${(it.cluster || pre.cluster || $('#tlCluster').value) === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
-    const oes = [...new Set(usedBase().map(r => r.oe).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
-    const labs = [...new Set(usedBase().map(r => r.labor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
     body = `<div class="pf">${f('Bezeichnung', `<input type="text" id="pfLabel" value="${esc(it.label || pre.label || 'Neue Stelle')}">`)}
       ${f('Mitarbeiterkreis', `<select id="pfKreis">${kreisOpts}</select>`)}
       ${f('Cluster', `<select id="pfCluster">${clOpts}</select>`)}
-      ${f('Organisationseinheit', `<input type="text" id="pfOe" list="pfOeList" value="${esc(it.oe || pre.oe || '')}"><datalist id="pfOeList">${oes.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`)}
-      ${f('Laborbereich', `<input type="text" id="pfLab" list="pfLabList" value="${esc(it.labor || '')}"><datalist id="pfLabList">${labs.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`)}
+      ${f('Organisationseinheit', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der Organisationseinheit">`, 'Auswahl aus dem gewählten Cluster')}
+      ${f('Laborbereich', `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, 'Auswahl aus dem gewählten Cluster')}
       ${f('Beginn', dateIn('pfBeginn', it.beginn ?? pre.beginn ?? semStart(semIdx(S.today) + 1)))}
       ${f('Ende', dateIn('pfEnde', it.ende ?? pre.ende ?? null), 'leer = unbefristet')}
       ${f('Umfang (VZÄ)', `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it.vz ?? pre.vz ?? 1}">`, pre.hint || '')}
@@ -46,8 +44,31 @@ export function openPlanForm(mode, ctx) {
       ${f('', `<label class="ctl"><input type="checkbox" id="pfUnbef"${it && it.ende == null ? ' checked' : ''}> unbefristet (Entfristung)</label>`)}</div>`;
   }
   $('#plFormTitle').textContent = title; $('#plFormBody').innerHTML = body;
+  if (mode === 'neu') {
+    const it = ctx.item || {}, pre = ctx.pre || {};
+    const c = () => $('#pfCluster').value;
+    unitSelect('pfOe', 'oe', c(), it.oe || pre.oe || ''); unitSelect('pfLab', 'labor', c(), it.labor || pre.labor || '');
+    // Clusterwechsel: Listen neu füllen; eine gewählte Einheit bleibt nur, wenn es sie im neuen Cluster gibt
+    // (ein unter „andere / neu …“ eingegebener Name bleibt stehen)
+    const keep = (id, field) => $('#' + id).value === '__neu' ? unitValue(id) : (unitsInCluster(c(), field).includes(unitValue(id)) ? unitValue(id) : '');
+    $('#pfCluster').onchange = () => { const o = keep('pfOe', 'oe'), l = keep('pfLab', 'labor'); unitSelect('pfOe', 'oe', c(), o); unitSelect('pfLab', 'labor', c(), l); };
+  }
   $('#plOverlay').classList.remove('hidden');
 }
+/** Organisationseinheiten bzw. Laborbereiche (field = 'oe' | 'labor') der Ist-Verträge im Cluster, alphabetisch. */
+export const unitsInCluster = (cluster, field) => [...new Set(usedBase().filter(r => clusterOf(r) === cluster).map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+/* Auswahlliste füllen: (keine Angabe), Einträge des Clusters, „andere …“ mit Eingabefeld für einen neuen Namen.
+   keep = gewünschter Wert; gibt es ihn im Cluster nicht (z. B. geladene Planung), steht er unter „andere / neu …“. */
+function unitSelect(id, field, cluster, keep) {
+  const list = unitsInCluster(cluster, field), sel = $('#' + id), neu = $('#' + id + 'Neu');
+  const andere = keep && !list.includes(keep);
+  sel.innerHTML = `<option value="">(keine Angabe)</option>` + list.map(o => `<option>${esc(o)}</option>`).join('') + `<option value="__neu">andere / neu …</option>`;
+  sel.value = !keep ? '' : andere ? '__neu' : keep;
+  neu.value = andere ? keep : '';
+  neu.classList.toggle('hidden', sel.value !== '__neu');
+  sel.onchange = () => { neu.classList.toggle('hidden', sel.value !== '__neu'); if (sel.value === '__neu') neu.focus(); };
+}
+const unitValue = id => $('#' + id).value === '__neu' ? $('#' + id + 'Neu').value.trim() : $('#' + id).value;
 export function closePlanForm() { $('#plOverlay').classList.add('hidden'); $('#plFormBody').innerHTML = ''; PF = null; }
 export function submitPlanForm() {
   if (!PF) return;
@@ -60,7 +81,7 @@ export function submitPlanForm() {
     if (it.ende != null && it.ende < it.beginn) return alert('Das Ende liegt vor dem Beginn.');
   } else if (mode === 'neu') {
     const b = d('pfBeginn'); if (b == null) return alert('Bitte einen Beginn angeben.');
-    Object.assign(it, {label: $('#pfLabel').value.trim() || 'Neue Stelle', kreis: $('#pfKreis').value, cluster: $('#pfCluster').value, oe: $('#pfOe').value.trim(), labor: $('#pfLab').value.trim(),
+    Object.assign(it, {label: $('#pfLabel').value.trim() || 'Neue Stelle', kreis: $('#pfKreis').value, cluster: $('#pfCluster').value, oe: unitValue('pfOe'), labor: unitValue('pfLab'),
       beginn: b, ende: d('pfEnde'), vz: r2(num('pfVz') || 1), deputat: $('#pfDep') ? num('pfDep') : null, kw: $('#pfKw').checked});
     if (it.ende != null && it.ende < it.beginn) return alert('Das Ende liegt vor dem Beginn.');
   } else if (mode === 'ende') {
