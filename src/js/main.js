@@ -1,0 +1,179 @@
+// Bedienung: Laden, Reiterwechsel, Ereignisse, Start
+import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './util.js';
+import {S} from './state.js';
+import {bilanzZeilen, istIuI} from './bilanz.js';
+import {ORG} from './org.js';
+import {leseDateien} from './parse.js';
+import {baueRaeume} from './model.js';
+import {sortKlick} from './liste.js';
+import {lesePersonal, verknuepfe} from './personal.js';
+import {gleicheAb} from './abgleich.js';
+import {personalPaare} from './personalpruefung.js';
+import {pruefe} from './checks.js';
+import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
+import {initFeedback} from './feedback.js';
+import {bilanzCsv, zeigeDin} from './views/bilanz.js';
+import {checkCsv} from './views/check.js';
+import {forecastCsv} from './views/forecast.js';
+import {freiCsv, renderFrei, renderFreiListe} from './views/frei.js';
+import {zeigeRaum} from './views/gebaeude.js';
+import {waehleOrg, waehleOrgEbene} from './views/organisation.js';
+import {renderPlan} from './views/plan.js';
+import {renderAll} from './render.js';
+
+const DEMO = '/*DEMO_XLSX_B64*/';
+const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
+
+export function showTab(t) {
+  S.tab = t;
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $$('section.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  renderAll();
+  window.scrollTo(0, 0);
+}
+/** Neue Dateien zu den geladenen: Was nur andere Blätter enthält, ergänzt sie, sonst ersetzt die neue Datei die alte. */
+export function ergaenze(alt, neu) {
+  const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
+  return da.length ? [...neu, ...alt.filter(d => !neu.some(n => n.name === d.name) && !arten([d]).some(a => da.includes(a)))] : null;
+}
+export function uebernehme(dateien, demo = false) {
+  const raw = leseDateien(dateien);
+  if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
+  const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
+  Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
+  planLeeren();
+  Object.assign(S, {demo, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
+  $('#plNurFrei').checked = true;
+  const fehler = S.issues.filter(i => i.sev === 'E').length;
+  $('#errBadge').textContent = fehler || '';
+  $('#errBadge').classList.toggle('hidden', !fehler);
+  $('#fileInfo').textContent = demo ? '' : raw.dateien.join(' + ');
+  $('#demoBadge').classList.toggle('hidden', !demo);
+  $('#start').classList.add('hidden');
+  $$('[data-loaded]').forEach(e => e.classList.remove('hidden'));
+  showTab('check');
+}
+/** Vor dem Verwerfen einer Planung nachfragen (sie liegt nur im Arbeitsspeicher) */
+const planVerwerfen = () => !aenderungen().length || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
+async function ladeDateien(list) {
+  const files = [...list];
+  if (!files.length || !planVerwerfen()) return;
+  const melde = t => { $('#loadErr').textContent = t; $('#ergErr').textContent = S.raw ? t : ''; };
+  melde('');
+  try {
+    const dateien = [];
+    for (const f of files) dateien.push({name: f.name, data: new Uint8Array(await f.arrayBuffer())});
+    const alle = S.raw && !S.demo ? ergaenze(S.dateien, dateien) : dateien;
+    if (!alle) throw new Error('Keines der erwarteten Blätter gefunden. Die geladenen Daten bleiben unverändert.');
+    uebernehme(alle);
+  } catch (e) { melde('Einlesen nicht möglich: ' + e.message); }
+  $('#file').value = ''; $('#fileErg').value = '';
+}
+function entladen() {
+  if (!planVerwerfen()) return;
+  planLeeren();
+  Object.assign(S, {raw: null, raeume: [], personal: null, abgleichP: null, dateien: [], bilanz: [], abgleich: [], issues: [], demo: false});
+  $$('[data-loaded]').forEach(e => e.classList.add('hidden'));
+  $$('section.view').forEach(v => v.classList.remove('on'));
+  // Auch die gezeichneten Inhalte entfernen, damit keine Personendaten im Fenster verbleiben
+  $$('[data-inhalt]').forEach(e => { e.innerHTML = ''; });
+  $('#fileInfo').textContent = ''; $('#ergErr').textContent = '';
+  $('#start').classList.remove('hidden');
+}
+
+function ordneZu(id, key) {
+  if (id && setzePerson(id, key)) S.plan.wahl = null;
+  renderPlan();
+}
+function klick(e) {
+  const t = e.target.closest('[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
+  else if ('abgl' in d) { S.abgl = d.abgl === S.abgl ? '' : d.abgl; S.sev = 'all'; renderAll(); }
+  else if ('din' in d) zeigeDin();
+  else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
+  else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
+  else if (d.orgbasis) { S.org.basis = d.orgbasis; renderAll(); }
+  else if (d.nuebene) { S.nutz = {ebene: d.nuebene, wahl: ''}; renderAll(); }
+  else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
+  else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
+  else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
+  else if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
+  else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
+  else if (d.plraus) ordneZu(d.plraus, null);
+  else if (d.plundo) { zuruecknehmen(d.plundo); renderPlan(); }
+  else if (d.raum) zeigeRaum(d.raum);
+  else if (d.geb) { S.geb = d.geb; showTab('geb'); }
+  else if (d.frgeb) { S.frei.geb = S.frei.geb === d.frgeb ? '' : d.frgeb; renderFrei(); }
+  else if (d.sev) { S.sev = d.sev; renderAll(); }
+  else if (d.karte) { S.karte = d.karte; $$('#cpSeg button').forEach(b => b.classList.toggle('on', b === t)); renderAll(); }
+  else if (d.t) showTab(d.t);
+}
+function tooltip(e) {
+  const t = e.target.closest?.('[data-tip]'), tip = $('#tip');
+  tip.classList.toggle('hidden', !t);
+  if (!t) return;
+  tip.textContent = t.dataset.tip;
+  tip.style.left = Math.max(4, Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+  tip.style.top = Math.max(4, Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8)) + 'px';
+}
+
+export function init() {
+  initFeedback();
+  $('#file').onchange = e => ladeDateien(e.target.files);
+  $('#fileErg').onchange = e => ladeDateien(e.target.files);
+  $('#ergaenzen').onclick = () => $('#fileErg').click();
+  const drop = $('#drop');
+  document.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  document.addEventListener('dragleave', () => drop.classList.remove('over'));
+  document.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); ladeDateien(e.dataTransfer.files); });
+  $('#demo').onclick = () => uebernehme([['Testdaten_Raumplanung.xlsx', DEMO], ['Testdaten_Personalliste.xlsx', DEMO_PERSONAL]].map(([name, b64]) => ({name, data: Uint8Array.from(atob(b64), c => c.charCodeAt(0))})), true);
+  $('#reload').onclick = entladen;
+  document.addEventListener('click', klick);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); klick(e); } });
+  document.addEventListener('pointermove', tooltip);
+  $('#gbSel').onchange = e => { S.geb = e.target.value; renderAll(); };
+  $('#orFilter').onchange = e => { waehleOrgEbene(e.target.dataset.orgwahl, e.target.value); renderAll(); };
+  $('#blFilter').onchange = e => { S.bil[e.target.dataset.bilwahl] = e.target.value; renderAll(); };
+  $('#blCsv').onclick = () => download('Flaechenbilanz.csv', bilanzCsv());
+  $('#blPrint').onclick = () => window.print();
+  $('#frGeb').onchange = e => { S.frei.geb = e.target.value; renderFreiListe(); };
+  $('#frMin').oninput = e => { S.frei.min = Math.max(1, +e.target.value || 1); renderFreiListe(); };
+  $('#frSuche').oninput = e => { S.frei.suche = e.target.value; renderFreiListe(); };
+  $('#frCsv').onclick = () => download('Freie_Arbeitsplaetze.csv', freiCsv());
+  $('#fcFilter').onchange = e => {
+    const d = e.target.dataset, v = e.target.value;
+    if ('fcwahl' in d) S.fc[d.fcwahl] = v;
+    else { const n = 'fcsem' in d ? (v ? +v : null) : datum(v); if (n == null || Number.isNaN(n)) return; S.fc.ziel = Math.max(n, S.heute); }
+    renderAll();
+  };
+  $('#fcCsv').onclick = () => download('Forecast_frei_werdende_Arbeitsplaetze.csv', forecastCsv());
+  $('#fcPrint').onclick = () => window.print();
+  $('#ckCsv').onclick = () => download('Analysebericht_Raumdaten.csv', checkCsv());
+  $('#ckPrint').onclick = () => window.print();
+  // Planung: Ziehen und Ablegen
+  let gezogen = null;
+  const ziel = e => gezogen && e.target.closest?.('[data-plraum]');
+  document.addEventListener('dragstart', e => { gezogen = e.target.closest?.('[data-plp]')?.dataset.plp || null; if (gezogen) e.dataTransfer.setData('text/plain', ''); });
+  document.addEventListener('dragover', e => { const z = ziel(e); $$('.plraum.over').forEach(x => x !== z && x.classList.remove('over')); z?.classList.add('over'); });
+  document.addEventListener('drop', e => { const z = ziel(e); if (z) ordneZu(gezogen, z.dataset.plraum); });
+  document.addEventListener('dragend', () => { gezogen = null; $$('.plraum.over').forEach(x => x.classList.remove('over')); });
+  $('#plPerson').oninput = e => { S.plan.person = e.target.value; renderPlan(); };
+  $('#plRaum').oninput = e => { S.plan.raum = e.target.value; renderPlan(); };
+  $('#plGeb').onchange = e => { S.plan.geb = e.target.value; renderPlan(); };
+  $('#plNurFrei').onchange = e => { S.plan.nurFrei = e.target.checked; renderPlan(); };
+  $('#plNeu').onclick = () => {
+    const id = neuePerson($('#plNn').value, $('#plVn').value, $('#plOe').value);
+    if (!id) { $('#plNn').focus(); return; }
+    ['#plNn', '#plVn', '#plOe'].forEach(s => { $(s).value = ''; });
+    S.plan.wahl = id; renderPlan();
+  };
+  $('#plReset').onclick = () => { if (confirm('Alle geplanten Änderungen zurücknehmen?')) { planLeeren(); renderPlan(); } };
+  $('#plExcel').onclick = () => download('IuI_Raumplanung_Plan.xlsx', planDatei(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  $('#plPdf').onclick = () => window.print();
+  window.addEventListener('beforeunload', e => { if (aenderungen().length) e.preventDefault(); });
+  $('#dinClose').onclick = () => $('#dinDlg').close();
+  $('#rdClose').onclick = () => $('#raumDlg').close();
+}

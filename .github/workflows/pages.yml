@@ -1,0 +1,46 @@
+# Veröffentlicht die Anwendung auf GitHub Pages (Einstellung: Settings → Pages → Source: „GitHub Actions“).
+# Bei jedem Push auf main wird aus den Quellen gebaut und nur veröffentlicht, wenn alle Tests bestehen.
+# Veröffentlicht wird nur die HTML-Datei der Anwendung; sie enthält ausschließlich fiktive Demodaten.
+name: Veröffentlichen (GitHub Pages)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp Raumplanung_IuI.html _site/index.html
+          cp Raumplanung_IuI.html _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

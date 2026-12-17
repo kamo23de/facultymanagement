@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung. Einzige Ausnahme ist die Adresse des Feedback-Dienstes
+     aus feedback.config.json, die der Build in connect-src einträgt. Nur der Feedback-Dialog nutzt sie und sendet nur seinen eigenen Inhalt. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
+<title>Raumplanung Fakultät IuI</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>Raumplanung Fakultät IuI</h1>
+  <span class="file" id="fileInfo"></span>
+  <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
+  <button id="fbBtn" title="Fehler melden, Verbesserung vorschlagen oder allgemeine Rückmeldung geben">Feedback</button>
+  <span class="err" id="ergErr" role="alert"></span>
+  <input type="file" id="fileErg" class="hidden" accept=".xlsx,.xls,.xlsm" multiple aria-label="Weitere Excel-Datei auswählen">
+  <button id="ergaenzen" class="hidden" data-loaded title="Zweite Tabelle hinzufügen oder eine geladene durch einen neuen Stand ersetzen">Datei ergänzen</button>
+  <button id="reload" class="hidden" data-loaded>Neu beginnen</button>
+</header>
+<nav class="tabs hidden" id="tabs" data-loaded>
+  <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
+  <button data-t="campus">Campus</button>
+  <button data-t="geb">Gebäude &amp; Flächen</button>
+  <button data-t="bil">Flächenbilanz</button>
+  <button data-t="org">Organisation</button>
+  <button data-t="frei">Freie Plätze</button>
+  <button data-t="fc">Forecast</button>
+  <button data-t="plan">Planung</button>
+</nav>
+
+<div id="start">
+  <div class="drop" id="drop">
+    <h2>Raumplanung und Personalliste einlesen</h2>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Nutzung nach Organisationseinheiten und der Forecast.</p>
+    <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
+    <p class="err" id="loadErr" role="alert"></p>
+    <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
+  </div>
+  <p class="note">Alle eingelesenen Daten bleiben auf diesem Rechner. Sie liegen nur im Arbeitsspeicher und sind nach dem Schließen des Fensters weg.</p>
+</div>
+
+<main>
+<section class="view" id="v-check">
+  <div class="kpis" id="ckKpis" data-inhalt></div>
+  <div class="card"><h2>Eingelesene Blätter</h2><div class="scroll" id="ckSheets" data-inhalt></div></div>
+  <div class="card"><h2>Abgleich zwischen den Blättern</h2>
+    <p class="sub">Steht eine Angabe auf mehreren Blättern, wird sie je Raum verglichen. Ein Klick auf eine Zeile zeigt darunter nur die Befunde zu dieser Angabe. „Nicht vergleichbar“: Die Angabe fehlt auf einem der beiden Blätter oder lässt sich nicht zuordnen.</p>
+    <div class="scroll" id="ckAbgl" data-inhalt></div></div>
+  <div class="card">
+    <h2>Analysebericht</h2>
+    <div class="row"><div class="seg" id="ckFilter" data-inhalt></div>
+      <span class="note" id="ckAbglWahl" data-inhalt></span>
+      <button id="ckPrint">Drucken / als PDF sichern</button><button id="ckCsv">Als CSV speichern</button></div>
+    <div class="scroll hoch" id="ckList" data-inhalt></div>
+  </div>
+</section>
+
+<section class="view" id="v-campus">
+  <div class="campus">
+    <div class="card">
+      <div class="row"><h2>Campus Westerberg</h2>
+        <div class="seg" id="cpSeg"><button data-karte="frei" class="on">Freie Arbeitsplätze</button><button data-karte="flaeche">Fläche</button><button data-karte="raeume">Räume</button></div></div>
+      <div class="legend" id="cpLegend" data-inhalt></div>
+      <div id="cpMap" data-inhalt></div>
+    </div>
+    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-geb">
+  <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label></div>
+  <div class="kpis" id="gbKpis" data-inhalt></div>
+  <div class="card"><div class="row"><h2>Fläche nach Nutzungsart</h2><button data-din>DIN 277 erläutert</button></div>
+    <div class="legend" id="gbLegend" data-inhalt></div>
+    <div id="gbBars" class="mb" data-inhalt></div>
+    <div class="scroll" id="gbNutz" data-inhalt></div></div>
+  <div class="card" id="gbEtagenCard"><h2>Räume je Etage</h2><p class="sub">Die Breite folgt der Fläche, die Farbe der Nutzungsart. Gestrichelt: Fläche unbekannt. Die Anordnung entspricht der Raumnummer, nicht der Lage im Gebäude.</p><div id="gbEtagen" data-inhalt></div></div>
+  <div class="card"><h2>Raumliste</h2><div class="scroll hoch" id="gbList" data-inhalt></div></div>
+</section>
+
+<section class="view" id="v-bil">
+  <p class="note hidden" id="blLeer">Für die Flächenbilanz fehlt das Blatt „IuI_Flaechen“ mit den Spalten „Org.-Zuordnung“, „Rechtsverhältnis“, „Nutzungsart“ und „Anteil Raumfläche“.</p>
+  <div id="blInhalt">
+    <div class="row"><div class="row auswahl" id="blFilter" data-inhalt></div><button id="blPrint">Drucken / als PDF sichern</button><button id="blCsv">Als CSV speichern</button></div>
+    <div class="kpis" id="blKpis" data-inhalt></div>
+    <div class="card"><h2>Nutzung und Rechtsverhältnis</h2><p class="sub">Drittmittelfinanzierte Forschung ist Teil der Eigennutzung und hier getrennt ausgewiesen, damit die Summe aufgeht.</p>
+      <div class="scroll" id="blMatrix" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Flächengliederung nach DIN 277</h2><button data-din>DIN 277 erläutert</button></div>
+      <p class="sub" id="blDinHinweis">Flure, Treppen und Technikräume sind in den Daten der „Allgemeinen Hochschulfläche“ zugeordnet und deshalb hier nicht enthalten.</p>
+      <div class="scroll" id="blDin" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Vergleich</h2><div class="seg" id="blSeg" data-inhalt></div></div>
+      <div class="legend" id="blLegend" data-inhalt></div><div id="blBars" class="mb" data-inhalt></div>
+      <div class="scroll hoch" id="blGruppen" data-inhalt></div></div>
+    <div class="card" id="blListeCard"><div class="row"><h2>Flächenliste</h2><span class="note" id="blCount" data-inhalt></span></div><div class="scroll hoch" id="blListe" data-inhalt></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-org">
+  <div class="row"><div class="seg" id="orBasis" data-inhalt></div></div>
+  <p class="note hidden" id="nuLeer">Dafür wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
+  <div id="nuInhalt">
+    <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
+    <div class="kpis" id="nuKpis" data-inhalt></div>
+    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit folgt aus der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
+    <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
+  </div>
+  <div id="orRaum">
+  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie gehören in die Spalten „Laborbereich“ und „Labor“ des Blatts „IuI_Flaechen“. Ersatzweise die ältere Liste der Fakultätsflächen zusammen mit der Raumplanung laden.</p>
+  <div id="orInhalt">
+    <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
+    <div class="kpis" id="orKpis" data-inhalt></div>
+    <div class="card"><h2>Fläche nach Einheit und Nutzungsart</h2><p class="sub">Nur Räume mit Zuordnung. Ein Klick wählt die Einheit.</p>
+      <div class="legend" id="orLegend" data-inhalt></div><div id="orBars" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="orTable" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Raumliste</h2><span class="note" id="orCount" data-inhalt></span></div><div class="scroll hoch" id="orList" data-inhalt></div></div>
+  </div>
+  </div>
+</section>
+
+<section class="view" id="v-frei">
+  <div class="kpis" id="frKpis" data-inhalt></div>
+  <div class="card"><h2>Büroarbeitsplätze je Gebäude</h2>
+    <div class="legend"><span><i style="background:var(--s0)"></i>belegt</span><span><i style="background:var(--s1)"></i>frei</span></div>
+    <div id="frBars" data-inhalt></div></div>
+  <div class="card"><h2>Räume mit freien Arbeitsplätzen</h2>
+    <div class="row">
+      <label class="ctl">Gebäude <select id="frGeb" data-inhalt></select></label>
+      <label class="ctl">mindestens frei <input type="number" id="frMin" min="1" value="1"></label>
+      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Labor"></label>
+      <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
+    <div class="scroll hoch" id="frList" data-inhalt></div></div>
+</section>
+
+<section class="view" id="v-fc">
+  <p class="note hidden" id="fcLeer">Für den Forecast wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
+  <div id="fcInhalt">
+    <div class="row"><div class="row auswahl" id="fcFilter" data-inhalt></div><button id="fcPrint">Drucken / als PDF sichern</button><button id="fcCsv">Als CSV speichern</button></div>
+    <div class="kpis" id="fcKpis" data-inhalt></div>
+    <div class="card"><h2>Frei werdende Arbeitsplätze je Semester</h2>
+      <p class="sub">Ein Arbeitsplatz wird am Tag nach dem Vertragsende oder dem Ruhestand frei, je nachdem, was früher liegt. Eine Verlängerung ist nicht berücksichtigt. Semester nach dem gewählten Datum sind blasser.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Stelle entfällt (kw oder Vertretung)</span><span><i style="background:var(--s0)"></i>voraussichtlich nachbesetzt</span></div>
+      <div id="fcVerlauf" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Wer verlässt welchen Raum?</h2><span class="note" id="fcCount" data-inhalt></span></div><div class="scroll hoch" id="fcListe" data-inhalt></div></div>
+    <div class="card"><h2>Betroffene Räume</h2><p class="sub">Belegung am gewählten Datum, wenn niemand nachrückt. Gezählt werden alle Abgänge im Raum.</p><div class="scroll hoch" id="fcRaeume" data-inhalt></div></div>
+    <div class="card"><h2>Personen ohne Raum</h2><p class="sub">Aus der Personalliste: beschäftigt oder mit künftigem Beginn, aber in der Raumtabelle keinem Raum zugeordnet.</p><div class="scroll hoch" id="fcBedarf" data-inhalt></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="kpis" id="plKpis" data-inhalt></div>
+  <div class="card"><div class="row"><h2>Geplante Änderungen</h2><button id="plExcel">Als Excel speichern</button><button id="plPdf">Drucken / als PDF sichern</button><button id="plReset">Alle zurücknehmen</button></div>
+    <p class="sub">Die Planung liegt nur in diesem Fenster. Zum Aufbewahren als Excel speichern; die Datei lässt sich wieder einlesen und enthält dann die geplante Belegung als neuen Stand. Die anderen Reiter zeigen weiter die eingelesenen Daten.</p>
+    <div class="scroll plhoch" id="plListe" data-inhalt></div></div>
+  <div class="planung">
+    <div class="card plseite"><h2>Personen</h2>
+      <input type="search" id="plPerson" placeholder="Name oder Raum" aria-label="Person suchen">
+      <div id="plPersKopf" data-inhalt></div>
+      <div id="plPersonen" data-inhalt></div>
+      <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
+    <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
+        <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
+        <input type="search" id="plRaum" placeholder="Raum, Person, Labor" aria-label="Raum suchen">
+        <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
+      <p class="plwahl" id="plWahl" aria-live="polite" data-inhalt></p>
+      <div id="plRaeume" data-inhalt></div></div>
+  </div>
+  <div id="plBericht" data-inhalt></div>
+</section>
+</main>
+
+<dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
+<dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
+<dialog id="fbDlg" class="fb" aria-labelledby="fbTitle"><div class="dh"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" aria-label="Schließen">✕</button></div>
+  <div id="fbForm">
+    <p class="note">Ihre Rückmeldung geht direkt an das Entwicklungsteam. Ein GitHub-Konto ist nicht nötig.</p>
+    <p class="err hidden" id="fbAus">Der Feedback-Dienst ist in dieser Fassung nicht eingerichtet, Senden ist nicht möglich.</p>
+    <div class="seg" id="fbArt" role="group" aria-label="Kategorie"><button data-fbart="fehler">Fehler</button><button data-fbart="verbesserung">Verbesserung</button><button data-fbart="allgemein">Allgemein</button></div>
+    <label>Betreff (optional)<input id="fbBetreff" maxlength="87"></label>
+    <label>Beschreibung<textarea id="fbText" rows="7" maxlength="4000" placeholder="Was ist passiert, was haben Sie erwartet? Bei Fehlern: Welche Schritte führen dorthin?"></textarea></label>
+    <div class="note rechts" id="fbAnzahl"></div>
+    <label>Ihr Name (optional)<input id="fbName" maxlength="100" autocomplete="name"></label>
+    <label class="ctl"><input type="checkbox" id="fbKontext" checked> Technische Angaben mitsenden</label>
+    <ul class="note" id="fbKontextListe"></ul>
+    <input id="fbWebsite" class="fbfalle" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="fbwarn hidden" id="fbWarn" role="alert"></p>
+    <p class="note">Gesendet wird nur, was Sie hier sehen, keine Daten aus den geladenen Tabellen. Bitte keine Namen, Personalnummern oder anderen Angaben zu Beschäftigten eintragen.</p>
+    <p class="err" id="fbStatus" role="status"></p>
+    <div class="row rechts"><button id="fbKopieren" class="hidden">Text kopieren</button><button id="fbAbbrechen">Abbrechen</button><button id="fbSenden" class="haupt">Senden</button></div>
+  </div>
+  <div id="fbDanke" class="hidden"><p><b>Vielen Dank!</b> <span id="fbNummer"></span></p><div class="row rechts"><button id="fbWeitere">Weitere Rückmeldung</button><button id="fbFertig" class="haupt">Schließen</button></div></div>
+</dialog>
+<div id="tip" class="hidden" aria-hidden="true"></div>
+<script>/*XLSX*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

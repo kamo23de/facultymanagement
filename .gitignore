@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+~$*
+
+# Echte Raum- und Personaldaten niemals einchecken – das Repository ist öffentlich.
+*.[xX][lL][sS]
+*.[xX][lL][sS][xXmMbB]
+*.[cC][sS][vV]
+*.[pP][dD][fF]
+Infomaterial/
+!testdaten/Testdaten_Raumplanung.xlsx
+!testdaten/Testdaten_Personalliste.xlsx
