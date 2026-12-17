@@ -4,13 +4,16 @@ import {parseRaum} from './raum.js';
 import {dinGruppe, istIuI} from './bilanz.js';
 import {ORG, orgEbenen, orgText} from './org.js';
 import {BLAETTER, FELDNAME} from './parse.js';
+import {bezAusRaum} from './model.js';
+import {gleicheAb} from './abgleich.js';
 import {GEBAEUDE} from './campusplan.js';
 
 export const SEV = {E: 'Fehler', W: 'Warnung', I: 'Hinweis'};
 
 export function pruefe(raw, raeume) {
   const out = [];
-  const add = (sev, thema, art, zeile, raum, msg) => out.push({sev, thema, blatt: art ? raw.blaetter[art]?.blatt || BLAETTER[art].name : '', zeile, raum: raum || '', msg});
+  // abgl verbindet den Befund mit der Zeile der Übersicht „Abgleich zwischen den Blättern“ (abgleich.js)
+  const add = (sev, thema, art, zeile, raum, msg, abgl = '') => out.push({sev, thema, blatt: art ? raw.blaetter[art]?.blatt || BLAETTER[art].name : '', zeile, raum: raum || '', msg, abgl});
   const B = raw.blaetter, byKey = new Map(raeume.map(r => [r.key, r]));
 
   // --- Aufbau der Datei ---
@@ -76,10 +79,27 @@ export function pruefe(raw, raeume) {
     if (belegt != null && frei != null && soll - belegt !== frei) add('E', 'Arbeitsplätze', 'fp', z.zeile, p.label, `Rechnung geht nicht auf: Soll ${soll} − belegt ${belegt} ≠ frei ${frei}. Gerechnet wird mit Soll − belegt.`);
     if (belegt > soll) add('W', 'Arbeitsplätze', 'fp', z.zeile, p.label, soll === 0 ? `${belegt} belegt, aber kein Arbeitsplatz (Soll 0) eingetragen.` : `Überbelegt: ${belegt} belegt bei ${soll} Arbeitsplätzen.`);
     const n = byKey.get(p.key)?.personen.length ?? 0;
-    if (B.pe && belegt != null && n !== belegt) add('W', 'Abgleich Personen', 'fp', z.zeile, p.label, `Belegt laut Tabelle: ${belegt}, Personen im Personalblatt: ${n}`);
+    if (B.pe && belegt != null && n !== belegt) add('W', 'Abgleich Personen', 'fp', z.zeile, p.label, `Belegt laut Tabelle: ${belegt}, Personen im Personalblatt: ${n}`, 'belegt');
   }
   if (B.fp && B.pe) for (const r of raeume) if (r.personen.length && r.soll == null)
-    add('W', 'Abgleich Personen', 'pe', null, r.label, `${r.personen.length} Person(en) zugeordnet, aber der Raum fehlt im Blatt „${B.fp.blatt}“.`);
+    add('W', 'Abgleich Personen', 'pe', null, r.label, `${r.personen.length} Person(en) zugeordnet, aber der Raum fehlt im Blatt „${B.fp.blatt}“.`, 'raum');
+
+  // --- Angaben, die auf mehreren Blättern stehen ---
+  for (const b of gleicheAb(raw, raeume).befunde) add(b.sev, 'Blattabgleich', b.art, b.zeile, b.raum, b.msg, b.id);
+  // Doppelte Angaben innerhalb einer Zeile
+  if (B.pe) {
+    const raum2 = B.pe.rows[B.pe.kopfzeile].map(norm).findIndex((k, i) => k === 'raum' && i !== B.pe.map.raum);
+    for (const z of B.pe.zeilen) {
+      const p = parseRaum(z.raum), zweite = raum2 < 0 ? '' : text(B.pe.rows[z.zeile - 1][raum2]), hinter = bezAusRaum(z.raum);
+      if (p && zweite && parseRaum(zweite)?.key !== p.key) add('W', 'Blattabgleich', 'pe', z.zeile, p.label, `Die beiden Raumspalten widersprechen sich: „${text(z.raum)}“ und „${zweite}“.`);
+      if (p && hinter && text(z.bez) && hinter !== text(z.bez)) add('W', 'Blattabgleich', 'pe', z.zeile, p.label, `Bezeichnung hinter der Raumnummer „${hinter}“ weicht von der Spalte Bezeichnung „${text(z.bez)}“ ab.`);
+    }
+  }
+  const vlGemeldet = new Set();
+  for (const z of B.vl?.zeilen || []) {
+    const p = parseRaum(z.raum), g = text(z.geb).toUpperCase();
+    if (p && g && g !== p.geb && !vlGemeldet.has(p.key)) { vlGemeldet.add(p.key); add('W', 'Blattabgleich', 'vl', z.zeile, p.label, `Gebäude „${g}“ passt nicht zur Raumnummer.`); }
+  }
 
   // --- Flächen und Nutzung ---
   for (const art of ['vl', 'fl']) {
@@ -95,9 +115,6 @@ export function pruefe(raw, raeume) {
     }
   }
   for (const r of raeume) {
-    const ganz = r.flaecheGanz ?? r.flaecheFl;
-    if (ganz && r.flaecheVl && Math.abs(ganz - r.flaecheVl) > 1)
-      add('W', 'Flächen', 'vl', null, r.label, `Fläche weicht ab: ${nf2.format(r.flaecheVl)} m² hier${r.flaecheFl ? '' : ' (verwendet)'}, ${nf2.format(ganz)} m² in der Flächenliste${r.flaecheFl ? ' (verwendet)' : ''}.`);
     if (r.quellen.includes('vl') && r.quellen.includes('fp'))
       add('I', 'Nutzung', 'vl', null, r.label, 'Raum ist zugleich als Lehrraum/Labor und mit Büroarbeitsplätzen geführt.');
     if (r.nutzung === 'offen') add('I', 'Nutzung', null, null, r.label, r.name ? `Nutzungsart aus „${r.name}“ nicht erkennbar.` : 'Keine Raumbezeichnung vorhanden.');
@@ -172,12 +189,10 @@ function pruefeBestand(raw, raeume, add) {
   if (!alle.some(z => istIuI(z.orgzu))) { add('W', T, 'fb', null, '', 'Keine Fläche mit der Org.-Zuordnung „FAK IuI“ gefunden.'); return; }
   for (const art of ['vl', 'pe', 'fp', 'fl']) {
     const r0 = raeume.filter(r => r.quellen.includes(art)), fehlt = r0.filter(r => !r.fb), andere = r0.filter(r => r.fb && !r.fb.eigen);
-    if (fehlt.length) add('W', 'Abgleich Flächen', art, null, '', `${fehlt.length} Räume fehlen im Blatt „${B.fb.blatt}“: ${liste(fehlt.map(r => r.label))}`);
+    if (fehlt.length) add('W', 'Abgleich Flächen', art, null, '', `${fehlt.length} Räume fehlen im Blatt „${B.fb.blatt}“: ${liste(fehlt.map(r => r.label))}`, 'raum');
     // Lehrräume und Arbeitsplätze von Personen liegen öfter in fremden Räumen, bei den Arbeitsplätzen der Fakultät ist es ein Widerspruch
-    if (andere.length) add(art === 'vl' || art === 'pe' ? 'I' : 'W', 'Abgleich Flächen', art, null, '', `${andere.length} Räume sind im Blatt „${B.fb.blatt}“ nicht der Fakultät zugeordnet: ${liste(andere.map(r => `${r.label} (${r.fb.orgs.join(', ')})`))}`);
+    if (andere.length) add(art === 'vl' || art === 'pe' ? 'I' : 'W', 'Abgleich Flächen', art, null, '', `${andere.length} Räume sind im Blatt „${B.fb.blatt}“ nicht der Fakultät zugeordnet: ${liste(andere.map(r => `${r.label} (${r.fb.orgs.join(', ')})`))}`, 'org');
   }
-  for (const r of raeume) if (r.quellen.includes('vl') && r.fb && /^(VF|TF|SF)$/i.test(r.fb.din))
-    add('W', 'Abgleich Flächen', 'vl', null, r.label, `Hier „${r.bez.vl}“, im Blatt „${B.fb.blatt}“ aber „${r.fb.bez}“ (${r.fb.din}). Vermutlich stimmt die Raumnummer nicht überein.`);
   const eigene = raeume.filter(r => r.fb?.eigen);
   const buero = B.fp ? eigene.filter(r => r.nutzung === 'buero' && r.soll == null) : [], lehre = B.vl ? eigene.filter(r => ['lehre', 'pc'].includes(r.nutzung) && !r.quellen.includes('vl')) : [];
   if (buero.length) add('W', 'Abgleich Flächen', 'fb', null, '', `${buero.length} Büros der Fakultät fehlen im Blatt „${B.fp.blatt}“: ${liste(buero.map(r => r.label))}`);

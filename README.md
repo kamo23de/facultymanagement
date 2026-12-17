@@ -15,7 +15,7 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 
 | Reiter | Inhalt |
 |---|---|
-| Datenprüfung | Gefundene Blätter und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
+| Datenprüfung | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
 | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
@@ -47,6 +47,16 @@ Das vierte Blatt liefert die Flächen der Büros und Nebenräume sowie Laborbere
 - „Belegt“ stammt aus dem Blatt IuI_freiePlätze. Abweichungen vom Personalblatt meldet die Datenprüfung.
 - Die Nutzungsart wird aus der Raumbezeichnung abgeleitet, ersatzweise aus der DIN-277-Angabe (Regeln in `src/js/raum.js`).
 - Bei abweichenden Flächen hat die Flächenliste Vorrang, außer bei Lehrräumen, die laut IuI_Flaechen nicht der Fakultät gehören.
+
+## Abgleich zwischen den Blättern
+
+Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum. Jede Abweichung steht mit beiden Werten und Excel-Zeilen im Analysebericht.
+
+- Raumbezeichnung, DIN-Gruppe, Laborbereich und Labor müssen wörtlich übereinstimmen.
+- Flächen müssen auf 0,01 m² übereinstimmen. Bis 1 m² Unterschied ist es ein Hinweis, darüber eine Warnung.
+- Der Raumtyp der Vorlesungsräume wird mit der DIN-Gruppe verglichen: Hörsäle, Seminarräume und PC-Pools gehören zu NUF 5, Besprechungsräume zu NUF 2, Labore und Werkstätten zu NUF 3 oder NUF 5. „Sonderräume“ sind nicht vergleichbar.
+- Org.-Zuordnung: verglichen wird, ob der Raum auf beiden Blättern zur Fakultät gehört.
+- Belegte Arbeitsplätze werden mit der Zahl der Personen im Personalblatt verglichen.
 
 ## Flächenbilanz
 

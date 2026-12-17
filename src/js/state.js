@@ -5,6 +5,8 @@ export const S = {
   bilanz: [],       // Zeilen der Flächenbilanz, alle Einheiten (bilanz.js)
   issues: [],       // Befunde der Datenprüfung (checks.js)
   demo: false, tab: 'check',
+  abgleich: [],     // Übersicht des Blattabgleichs (abgleich.js)
+  abgl: '',         // Datenprüfung: gewählte Angabe des Blattabgleichs ('' = alle)
   sev: 'all',       // Datenprüfung: angezeigter Schweregrad
   karte: 'frei',    // Campus: eingefärbte Kennzahl
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)

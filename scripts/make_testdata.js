@@ -64,6 +64,11 @@ flaeche('SL 0005', 'Labor', 'NUF 3', 50);
 fl[fl.length - 1][9] = 52111;                                                  // ID gehört nicht zur Gruppe NUF 3
 vl.push([FAK, 'AA', 'AA0091', 'Seminarraum', 1, 30, 60]);                      // laut Flächenblatt ein Flur
 
+// Abweichungen zwischen den Blättern
+fp.find(r => r[0] === 'SB 0062')[1] = 'Projektraum';                           // Bezeichnung nur hier anders
+vl.find(r => r[2] === 'SI0080')[6] += 5;                                       // Fläche deutlich anders
+vl.find(r => r[2] === 'SI0180')[6] += 0.4;                                     // Fläche knapp anders
+
 const wb = XLSX.utils.book_new();
 for (const [n, rows] of [['IuI_Vorlesungsraeume', vl], ['IuI_Personal', pe], ['IuI_freiePlätze', fp], ['IuI_Flaechen', fl]]) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
 wb.Props = {CreatedDate: new Date(Date.UTC(2026, 0, 1))};

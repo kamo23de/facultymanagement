@@ -40,9 +40,13 @@
 <section class="view" id="v-check">
   <div class="kpis" id="ckKpis" data-inhalt></div>
   <div class="card"><h2>Eingelesene Blätter</h2><div class="scroll" id="ckSheets" data-inhalt></div></div>
+  <div class="card"><h2>Abgleich zwischen den Blättern</h2>
+    <p class="sub">Steht eine Angabe auf mehreren Blättern, wird sie je Raum verglichen. Ein Klick auf eine Zeile zeigt darunter nur die Befunde zu dieser Angabe. „Nicht vergleichbar“: Die Angabe fehlt auf einem der beiden Blätter oder lässt sich nicht zuordnen.</p>
+    <div class="scroll" id="ckAbgl" data-inhalt></div></div>
   <div class="card">
     <h2>Analysebericht</h2>
     <div class="row"><div class="seg" id="ckFilter" data-inhalt></div>
+      <span class="note" id="ckAbglWahl" data-inhalt></span>
       <button id="ckPrint">Drucken / als PDF sichern</button><button id="ckCsv">Als CSV speichern</button></div>
     <div class="scroll hoch" id="ckList" data-inhalt></div>
   </div>
