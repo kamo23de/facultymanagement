@@ -1,6 +1,7 @@
 // Datenprüfung: Fehler (E), Warnungen (W) und Hinweise (I) mit Blatt, Excel-Zeile und Raum
 import {nf2, norm, text, zahl} from '../kern/util.js';
 import {ORG, orgEbenen, orgText} from '../kern/org.js';
+import {vertragSpalte} from '../kern/vertrag.js';
 import {BLAETTER, FELDNAME} from '../kern/parse.js';
 import {parseRaum} from './raum.js';
 import {dinGruppe, istIuI} from './bilanz.js';
@@ -23,7 +24,7 @@ export function pruefe(raw, raeume, pliste = null) {
     if (!B[art]) {
       if (!def.optional) add('E', 'Aufbau', art, null, '', `Blatt „${def.name}“ (${def.inhalt}) wurde nicht gefunden.`);
     } else {
-      if (B[art].fehlend.length) add('W', 'Aufbau', art, B[art].kopfzeile + 1, '', 'Spalten nicht gefunden: ' + B[art].fehlend.map(f => FELDNAME[f] || f).join(', '));
+      if (B[art].fehlend.length) add('W', 'Aufbau', art, B[art].kopfzeile + 1, '', 'Spalten nicht gefunden: ' + B[art].fehlend.map(f => (art === 'pl' ? vertragSpalte(f) : FELDNAME[f]) || f).join(', '));
       if (!B[art].zeilen.length) add('W', 'Aufbau', art, null, '', 'Das Blatt enthält keine Datenzeilen.');
     }
   }

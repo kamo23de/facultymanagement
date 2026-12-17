@@ -9,7 +9,7 @@ Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gesp
 |---|---|---|
 | 0 | Vergleichswerte beider Anwendungen festhalten | fertig |
 | 1 | Rahmen mit Bereichen, gemeinsames Laden, Raumplanung | fertig |
-| 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | offen |
+| 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | fertig |
 | 3 | Personalplanung umziehen | offen |
 | 4 | Gemeinsame Planung von Stellen und Räumen | offen |
 | 5 | Umstellung auf die neue Adresse | offen |
@@ -53,7 +53,7 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
 | IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²], Laborbereich, Labor |
 | Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
-| Personal (eigene Datei: Personalliste) | Name, Vertragsart, Vertragsende | Personalnummer, Vorname, Mitarbeiterkreis, VZÄ, Beginn, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich |
+| Personal (eigene Datei: Personalliste) | Name, dazu mindestens sechs bekannte Spalten, darunter eine Vertragsangabe | Personalnummer, Vorname, Mitarbeiterkreis, ArbAnteil, VZÄ, Vertragsart, Beginn, Vertragsende, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich. Andere Schreibweisen wie in der Personalplanung |
 
 Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
@@ -79,6 +79,7 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 ## Personalliste und Forecast
 
 - Personen der Raumtabelle und der Personalliste werden über den Namen verbunden, weil die Raumtabelle keine Personalnummer enthält. Umlaute, Akzente und Titel zählen nicht. Ein zusätzlicher Vorname oder ein Doppelname gilt als Treffer, wenn er eindeutig ist, und wird gemeldet.
+- Für Verträge gelten die Regeln der Personalplanung (`src/js/kern/vertrag.js`): Spalten und Schreibweisen, Daten ab 2100 als offen, kw nur bei „x“ oder „ja“, Vertragsende unbefristeter Verträge als Ruhestand, Ruheanteil. Vollständig doppelte Zeilen zählen einmal, Verträge mit Beginn nach dem Ende bestimmen die Nutzung nicht. `tests/vertrag.test.js` vergleicht jeden Vertrag mit der Personalplanung.
 - Die Nutzung endet mit dem früheren Datum aus Vertragsende und Ruhestand. Bei mehreren Verträgen zählt das späteste Ende. Der Platz ist ab dem Folgetag frei. Verlängerungen und Nachbesetzungen sind nicht eingerechnet.
 - „Stelle entfällt“: kw-Vermerk oder Vertretung. Alle anderen gelten als voraussichtlich nachbesetzt.
 - Ruhende Beschäftigungen belegen ihren Platz weiter; die Datenprüfung nennt sie.
@@ -136,7 +137,7 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 | `src/js/kern/` | Einlesen, Personen, Einheiten, Tabellen, Bereiche, Feedback; hängt von keinem Fachbereich ab |
 | `src/js/raeume/` | Raummodell, Flächenbilanz, Prüfungen, Forecast, Raumbelegung und ihre Ansichten |
 | `src/js/personal/` | Bereich Personal |
-| `personalplanung/` | Die Personalplanung unverändert, mit eigenen Tests (`npm ci && npm test` im Ordner). Sie wird in Etappe 2 und 3 übernommen und der Ordner danach entfernt. |
+| `personalplanung/` | Die Personalplanung unverändert, mit eigenen Tests (`npm ci && npm test` im Ordner). Sie wird in Etappe 3 übernommen und der Ordner danach entfernt. |
 | `tests/referenz/` | Vergleichswerte beider Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026 |
 
 Ein neuer Bereich oder Reiter braucht einen Eintrag in `src/js/kern/bereiche.js`.

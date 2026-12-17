@@ -468,16 +468,34 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const d = /* @__PURE__ */ new Date();
     return tagNr(d.getFullYear(), d.getMonth() + 1, d.getDate());
   };
-  function datum(v) {
-    if (typeof v === "number") return v > 2 && v < 73051 ? Math.floor(v) - 25569 : v >= 73051 && v <= 2958465 ? null : NaN;
+  function parseDate(v) {
+    if (v == null || v === "") return { v: null };
+    if (typeof v === "number" && isFinite(v)) {
+      const n2 = Math.floor(v) - 25569;
+      if (n2 < tagNr(1900, 1, 2) || v > 2958465) return { err: true };
+      return ausTag(n2).j >= 2100 ? { v: null, open: true } : { v: n2 };
+    }
     const s = text(v);
-    if (!s || /^(-|–|offen|unbefristet)$/i.test(s)) return null;
+    if (!s || /^(-|–|offen|unbefristet|n\/a)$/i.test(s)) return { v: null };
     const a = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/.exec(s), b = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-    if (!a && !b) return NaN;
-    const [j, m, t] = a ? [+a[3] < 100 ? 2e3 + +a[3] : +a[3], +a[2], +a[1]] : [+b[1], +b[2], +b[3]];
+    if (!a && !b) return { err: true };
+    const [j, m, t] = a ? [+a[3] < 100 ? +a[3] + (+a[3] < 70 ? 2e3 : 1900) : +a[3], +a[2], +a[1]] : [+b[1], +b[2], +b[3]];
     const n = tagNr(j, m, t), d = ausTag(n);
-    return d.m !== m || d.t !== t ? NaN : j >= 2100 ? null : n;
+    return d.m !== m || d.t !== t ? { err: true } : j >= 2100 ? { v: null, open: true } : { v: n };
   }
+  var datum = (v) => {
+    const d = parseDate(v);
+    return d.err ? NaN : d.v;
+  };
+  function parseNum(v) {
+    if (v == null || v === "") return { v: null };
+    if (typeof v === "number") return { v };
+    let s = String(v).trim().replace("%", "").replace(/\s/g, "");
+    s = /^\d{1,3}(\.\d{3})*(,\d+)?$/.test(s) && s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s.replace(",", ".");
+    const n = Number(s);
+    return isFinite(n) && s !== "" ? { v: n, pct: String(v).includes("%") } : { err: true };
+  }
+  var r2 = (x) => x == null || !isFinite(x) ? x : Math.round((x + Math.sign(x) * Number.EPSILON) * 100) / 100;
   var semesterNr = (n) => {
     const { j, m } = ausTag(n);
     return m >= 9 ? j * 2 + 1 : m <= 2 ? (j - 1) * 2 + 1 : j * 2;
@@ -547,6 +565,144 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var orgEbenen = (raeume) => ORG.filter((e) => raeume.some((r) => r.org[e.id]));
   var orgText = (r) => ORG.map((e) => r.org[e.id]).join(" ");
 
+  // src/js/kern/vertrag.js
+  var VERTRAG_SPALTEN = [
+    ["pnr", "Personalnummer", ["personalnummer", "persnr", "personalnr", "pnr"]],
+    ["vorname", "Vorname", ["vorname"]],
+    ["name", "Name", ["name", "nachname", "familienname"]],
+    ["kreis", "Mitarbeiterkreis", ["mitarbeiterkreis", "mitarbeitergruppe", "personalkreis"]],
+    ["arb", "ArbAnteil", ["arbanteil", "arbeitsanteil", "arbeitszeitanteil", "beschäftigungsumfang"]],
+    ["vz", "VZÄ", ["vzä", "vzae", "vza", "vollzeitäquivalent"]],
+    ["tarif", "TrfGr", ["trfgr", "tarifgruppe", "tarif", "entgeltgruppe", "besoldungsgruppe"], { gelesen: false }],
+    ["vart", "Vertragsart", ["vertragsart", "befristung"]],
+    ["beginn", "Beginn", ["beginn", "vertragsbeginn", "eintritt"]],
+    ["ende", "Vertragsende", ["vertragsende", "ende", "befristungsende", "befristetbis", "austritt"]],
+    ["kw", "kw", ["kw", "kannwegfallen"]],
+    ["cluster", "Cluster", ["cluster"]],
+    ["oe", "Organisationseinheit", ["organisationseinheit", "orgeinheit", "oe"]],
+    ["labor", "Laborbereich", ["laborbereich", "labor"]],
+    ["ruht", "ruht bis", ["ruhtbis", "ruhendbis", "ruhenbis", "ruht", "ruhend"]],
+    ["ruhestand", "Ruhestand", ["ruhestand", "ruhestandsdatum", "ruhestandsbeginn", "renteneintritt", "pensionierung"]],
+    ["ruheanteil", "Ruheanteil", ["ruheanteil", "ruhenderanteil", "ruhendeanteil", "ruhenderstellenanteil", "ruhendesvzä"]],
+    ["vertretung", "Vertretung für", ["vertretungfür", "vertretungfuer", "vertretung", "vertrittpersonalnummer", "vertritt"]],
+    ["deputat", "Deputat", ["deputat", "lehrdeputat", "lehrverpflichtung", "lvs", "sws"], { gelesen: false }],
+    ["lvvo", "LVVO-Gruppe", ["lvvogruppe", "lehrverpflichtungsgruppe", "lvvo"], { gelesen: false }]
+  ];
+  var VERTRAGSANGABEN = ["vz", "arb", "beginn", "ende", "vart"];
+  var vertragSpalte = (feld) => VERTRAG_SPALTEN.find((s) => s[0] === feld)?.[1];
+  var normH = (h) => String(h ?? "").toLowerCase().replace(/ß/g, "ss").replace(/[^a-z0-9äöü]/g, "");
+  function mapHeaders(row, spalten) {
+    const hs = row.map(normH), map = {}, belegt = /* @__PURE__ */ new Set();
+    for (const genau of [true, false]) for (const [feld, , muster] of spalten) {
+      if (feld in map) continue;
+      for (const p of muster) {
+        const i = hs.findIndex((h, j) => !belegt.has(j) && h && (genau ? h === p : h.startsWith(p) && (p.length >= 3 || h.length <= 4)));
+        if (i >= 0) {
+          map[feld] = i;
+          belegt.add(i);
+          break;
+        }
+      }
+    }
+    return map;
+  }
+  function vertragsKopf(row) {
+    const map = mapHeaders(row, VERTRAG_SPALTEN);
+    if (Object.keys(map).length < 6 || !("name" in map) || !VERTRAGSANGABEN.some((f) => f in map)) return null;
+    for (const [feld, , , o] of VERTRAG_SPALTEN) if (o?.gelesen === false) delete map[feld];
+    return map;
+  }
+  var pnrKey = (v) => {
+    const t = String(v ?? "").replace(/\s+/g, "").replace(/\.0+$/, "");
+    return /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, "") : t.toLowerCase();
+  };
+  var ohneKomma = (v) => text(v).replace(/\.0+$/, "");
+  function vertragAus(z) {
+    const r = {
+      row: z.zeile,
+      dupOf: z.dupOf ?? null,
+      excluded: z.dupOf != null,
+      pnr: ohneKomma(z.pnr),
+      vertretungFuer: ohneKomma(z.vertretung),
+      name: text(z.name),
+      vorname: text(z.vorname),
+      kreis: text(z.kreis),
+      cluster: text(z.cluster),
+      oe: text(z.oe),
+      labor: text(z.labor),
+      vart: text(z.vart)
+    };
+    r.pk = pnrKey(r.pnr);
+    r.vertretungPk = pnrKey(r.vertretungFuer);
+    const a = parseNum(z.arb), v = parseNum(z.vz), ra = parseNum(z.ruheanteil);
+    r.arbErr = a.err;
+    r.vzErr = v.err;
+    r.ruheErr = ra.err;
+    r.arb = a.v;
+    if (r.arb != null && !a.pct && r.arb <= 1.0001 && r.arb > 0) r.arb *= 100;
+    r.vz = v.v;
+    if (r.vz != null && r.vz > 1.5 && r.vz <= 100) {
+      r.vzWasPct = true;
+      r.vz /= 100;
+    }
+    if (r.vz == null && r.arb != null) {
+      r.vz = r.arb / 100;
+      r.vzDerived = true;
+    }
+    r.ruheVz = ra.v == null ? null : r2(ra.pct || ra.v > 1.5 ? ra.v / 100 : ra.v);
+    r.arb = r2(r.arb);
+    r.vz = r2(r.vz);
+    const b = parseDate(z.beginn), e = parseDate(z.ende), rst = parseDate(z.ruhestand), ru = parseDate(z.ruht);
+    r.beginn = b.v;
+    r.beginnErr = b.err;
+    r.vertragsende = e.v;
+    r.endeErr = e.err;
+    r.endeOpenSentinel = e.open;
+    r.ruhestand = rst.v;
+    r.ruhestandErr = rst.err;
+    r.ruht = ru.open ? null : ru.v;
+    r.ruhtErr = ru.err;
+    r.ruhtOpen = ru.open;
+    r.kwRaw = text(z.kw).toLowerCase();
+    r.kw = /^(x|ja|j|1|true|wahr|yes|kw|k\.?w\.?)$/.test(r.kwRaw);
+    r.kwUnclear = r.kwRaw !== "" && !r.kw && !/^(nein|n|0|false|falsch|no|-)$/.test(r.kwRaw);
+    const va = r.vart.toLowerCase();
+    r.befr = /unbefr|lebenszeit|dauer|planm/.test(va) ? false : /befr|zeit|probe/.test(va) ? true : null;
+    r.fixedTerm = r.befr === true || r.befr === null && r.vertragsende != null;
+    const enden = [];
+    if (r.vertragsende != null) enden.push([r.vertragsende, r.befr === false ? "Ruhestand" : "Vertragsende"]);
+    if (r.ruhestand != null) enden.push([r.ruhestand, "Ruhestand"]);
+    enden.sort((x, y) => x[0] - y[0]);
+    [r.ende, r.endType] = enden[0] || [null, null];
+    return r;
+  }
+  function vereinheitliche(l) {
+    for (const feld of ["cluster", "kreis"]) {
+      const anzahl2 = /* @__PURE__ */ new Map(), form = /* @__PURE__ */ new Map();
+      for (const r of l) if (r[feld]) anzahl2.set(r[feld], (anzahl2.get(r[feld]) || 0) + 1);
+      for (const [w, n] of anzahl2) {
+        const k = w.toLowerCase();
+        if (!form.has(k) || n > anzahl2.get(form.get(k))) form.set(k, w);
+      }
+      for (const r of l) {
+        const w = r[feld] && form.get(r[feld].toLowerCase());
+        if (w && w !== r[feld]) {
+          r[feld + "Case"] = r[feld];
+          r[feld] = w;
+        }
+      }
+    }
+    return l;
+  }
+  var leseVertraege = (blatt) => blatt ? vereinheitliche(blatt.zeilen.map(vertragAus)) : [];
+  var inContract = (r, D) => (r.beginn == null || r.beginn <= D) && (r.ende == null || r.ende >= D);
+  var inRestPeriod = (r, D) => r.ruht != null && D <= r.ruht && inContract(r, D);
+  var restShare = (r) => r.ruheVz == null || !(r.vz > 0) ? 1 : Math.max(0, Math.min(1, r.ruheVz / r.vz));
+  var isResting = (r, D) => inRestPeriod(r, D) && restShare(r) >= 0.9999;
+  var isVertretung = (r) => !!r.vertretungFuer;
+  var stelleEntfaellt = (r) => r.kw || isVertretung(r);
+  var nieAktiv = (r) => r.beginn != null && r.ende != null && r.beginn > r.ende;
+
   // src/js/kern/parse.js
   var BLAETTER = {
     vl: { name: "IuI_Vorlesungsraeume", inhalt: "Hörsäle, Seminarräume und Labore", pflicht: ["raum", "typ"], soll: ["geb", "plaetze", "flaeche"], felder: {
@@ -573,25 +729,15 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       belegt: /^belegt/,
       frei: /^freie?/
     } },
-    // Aus der Personalplanung; gelesen werden nur die hier genannten Spalten (keine Tarifgruppen, Deputate usw.)
-    pl: { name: "Personal", datei: "Personalliste", inhalt: "Personalliste: Verträge und Organisationseinheiten", optional: true, pflicht: ["nachname", "vertragsart", "ende"], soll: ["pnr", "vorname", "kreis", "beginn", "ruhestand", "kw", "oe", "laborbereich"], felder: {
-      pnr: /^personal(nr|nummer)$|^pnr$/,
-      nachname: /^(nach)?name$/,
-      vorname: /^vorname$/,
-      kreis: /^mitarbeiterkreis$/,
-      vz: /^vzae$/,
-      vertragsart: /^vertragsart$/,
-      beginn: /^(vertrags)?beginn$/,
-      ende: /^vertragsende$/,
-      ruhestand: /^ruhestand$/,
-      ruht: /^ruhtbis$/,
-      ruheanteil: /^ruheanteil$/,
-      vertretung: /^vertretungfuer$/,
-      kw: /^kw$/,
-      cluster: /^cluster$/,
-      oe: /^org(anisations)?einheit$/,
-      laborbereich: /^laborbereich$/
-    } },
+    // Personalliste: Spalten erkennt vertrag.js mit den Schreibweisen der Personalplanung
+    pl: {
+      name: "Personal",
+      datei: "Personalliste",
+      inhalt: "Personalliste: Verträge und Organisationseinheiten",
+      optional: true,
+      kopf: vertragsKopf,
+      soll: ["pnr", "vorname", "kreis", "vart", "beginn", "ende", "ruhestand", "kw", "oe", "labor"]
+    },
     fb: { name: "IuI_Flaechen", inhalt: "Flächen mit Rechtsverhältnis und Nutzung", optional: true, pflicht: ["raum", "flaeche", "orgzu"], soll: ["bez", "din", "nutzart", "recht", "forschung", "summe"], felder: {
       raum: /^raum(nr|nummer)?$/,
       geb: /^geb(aeude)?$/,
@@ -637,19 +783,17 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     forschung: "Forschungsfläche drittmittelfinanziert",
     summe: "Summe Raumfläche",
     orgzu: "Org.-Zuordnung",
-    pnr: "Personalnummer",
-    kreis: "Mitarbeiterkreis",
-    vertragsart: "Vertragsart",
-    beginn: "Beginn",
-    ende: "Vertragsende",
-    ruhestand: "Ruhestand",
-    kw: "kw",
     laborbereich: "Laborbereich"
   };
   function erkenneBlatt(rows) {
     for (let z = 0; z < Math.min(rows.length, 10); z++) {
       const kopf = (rows[z] || []).map(norm);
       for (const [art, def] of Object.entries(BLAETTER)) {
+        if (def.kopf) {
+          const map2 = def.kopf(rows[z] || []);
+          if (map2) return { art, kopfzeile: z, map: map2, fehlend: def.soll.filter((f) => !(f in map2)) };
+          continue;
+        }
         const map = {};
         for (const [feld, re] of Object.entries(def.felder)) {
           const i = kopf.findIndex((k) => k && re.test(k));
@@ -677,6 +821,14 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     return out;
   }
+  function markiereDoppelte(rows, daten) {
+    const gesehen = /* @__PURE__ */ new Map();
+    for (const z of daten) {
+      const k = JSON.stringify(rows[z.zeile - 1]);
+      if (gesehen.has(k)) z.dupOf = gesehen.get(k);
+      else gesehen.set(k, z.zeile);
+    }
+  }
   function leseDateien(dateien) {
     const raw = { dateien: dateien.map((d) => d.name), blaetter: {}, unbekannt: [], doppelt: [], uebergangen: [] };
     for (const d of dateien) {
@@ -689,7 +841,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         const ort = { datei: d.name, blatt: sn };
         if (!erk) raw.unbekannt.push({ ...ort, kopf: (rows.find((r) => r.some((c) => text(c))) || []).map(text).filter(Boolean).slice(0, 8) });
         else if (raw.blaetter[erk.art]) raw.doppelt.push({ ...ort, art: erk.art });
-        else raw.blaetter[erk.art] = { ...ort, ...erk, rows: erk.art === "pl" ? [] : rows, zeilen: zeilen(rows, erk) };
+        else {
+          const daten = zeilen(rows, erk);
+          if (erk.art === "pl") markiereDoppelte(rows, daten);
+          raw.blaetter[erk.art] = { ...ort, ...erk, rows: erk.art === "pl" ? [] : rows, zeilen: daten };
+        }
       }
     }
     const plDatei = raw.blaetter.pl?.datei, fremd = (u) => u.datei === plDatei;
@@ -739,60 +895,34 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
 
   // src/js/kern/personal.js
   var PEBENEN = [{ id: "cluster", name: "Cluster", mehrzahl: "Cluster" }, { id: "laborbereich", name: "Laborbereich", mehrzahl: "Laborbereiche" }, { id: "oe", name: "Organisationseinheit", mehrzahl: "Organisationseinheiten" }];
-  var TITEL_WORT = /* @__PURE__ */ new Set(["dr", "prof", "med", "rer", "nat", "ing", "dipl", "phil", "habil", "pd", "apl", "hc"]);
+  var TITEL_WORT = /* @__PURE__ */ new Set(["dr", "prof", "med", "rer", "nat", "ing", "dipl", "phil", "habil", "pd", "apl", "hc", "mult", "jur", "oec", "pol"]);
   var namensTeile = (v) => text(v).toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/([aou])e/g, "$1").split(/[^a-z0-9]+/).filter((w) => w && !TITEL_WORT.has(w));
   var nameKey = (p) => namensTeile(p.nachname).join(" ") + "|" + namensTeile(p.vorname).join(" ");
-  var pnrKey = (v) => text(v).replace(/\s|\.0+$/g, "").replace(/^0+(?=\d)/, "");
   var vollName = (p) => [p.nachname, p.vorname].filter(Boolean).join(", ");
   var einheitKey = (v) => norm(text(v).replace(/[/&+]/g, " und "));
-  function vertragAus(z) {
-    const d = (f) => {
-      const n = datum(z[f]);
-      return Number.isNaN(n) ? null : n;
-    };
-    const ende = d("ende"), ruhestand = d("ruhestand"), unbefristet = /^unbefr/i.test(text(z.vertragsart));
-    const bis = ende == null ? ruhestand : ruhestand == null ? ende : Math.min(ende, ruhestand);
-    return {
-      zeile: z.zeile,
-      beginn: d("beginn"),
-      bis,
-      grund: bis == null ? "" : bis === ruhestand || unbefristet ? "Ruhestand" : "Vertragsende",
-      vertragsart: text(z.vertragsart),
-      kreis: text(z.kreis),
-      // Stellen mit kw-Vermerk und Vertretungen werden nicht nachbesetzt
-      entfaellt: !!text(z.kw) || !!text(z.vertretung),
-      kw: !!text(z.kw),
-      ruht: d("ruht"),
-      ruhtGanz: zahl(z.ruheanteil) == null || zahl(z.ruheanteil) >= (zahl(z.vz) || 1),
-      cluster: text(z.cluster),
-      laborbereich: text(z.laborbereich),
-      oe: text(z.oe)
-    };
-  }
   function lesePersonal(raw, heute) {
     const m = /* @__PURE__ */ new Map();
-    for (const z of raw.blaetter.pl?.zeilen || []) {
-      const p = { pnr: text(z.pnr), nachname: text(z.nachname), vorname: text(z.vorname) };
-      if (!p.nachname) continue;
-      const k = pnrKey(p.pnr) + "|" + nameKey(p);
-      if (!m.has(k)) m.set(k, { ...p, id: "p" + z.zeile, vertraege: [], raeume: [] });
-      m.get(k).vertraege.push(vertragAus(z));
+    for (const r of leseVertraege(raw.blaetter.pl)) {
+      if (!r.name || r.excluded) continue;
+      const p = { pnr: r.pnr, nachname: r.name, vorname: r.vorname }, k = r.pk + "|" + nameKey(p);
+      if (!m.has(k)) m.set(k, { ...p, id: "p" + r.row, vertraege: [], raeume: [] });
+      m.get(k).vertraege.push(r);
     }
     for (const p of m.values()) {
-      const v = p.vertraege, offen = v.find((x) => x.bis == null), letzter = offen || v.reduce((a, b) => b.bis > a.bis ? b : a);
-      const laeuft = (x) => (x.beginn == null || x.beginn <= heute) && (x.bis == null || x.bis >= heute);
-      const jetzt = v.find(laeuft) || [...v].filter((x) => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
+      const gueltig = p.vertraege.filter((x) => !nieAktiv(x)), v = gueltig.length ? gueltig : p.vertraege;
+      const laufend = v.filter((x) => inContract(x, heute)), letzter = v.find((x) => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
+      const jetzt = laufend[0] || v.filter((x) => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
       Object.assign(p, {
-        bis: letzter.bis,
-        grund: letzter.grund,
-        entfaellt: letzter.entfaellt,
+        bis: letzter.ende,
+        grund: letzter.endType || "",
+        entfaellt: stelleEntfaellt(letzter),
         beginn: v.some((x) => x.beginn == null) ? null : Math.min(...v.map((x) => x.beginn)),
-        aktiv: v.some(laeuft),
+        aktiv: laufend.length > 0,
         kreis: jetzt.kreis,
         cluster: jetzt.cluster,
-        laborbereich: jetzt.laborbereich,
+        laborbereich: jetzt.labor,
         oe: jetzt.oe,
-        ruhtBis: v.filter(laeuft).length && v.filter(laeuft).every((x) => x.ruht >= heute && x.ruht != null && x.ruhtGanz) ? Math.max(...v.filter(laeuft).map((x) => x.ruht)) : null
+        ruhtBis: laufend.length && laufend.every((x) => isResting(x, heute)) ? Math.max(...laufend.map((x) => x.ruht)) : null
       });
     }
     return [...m.values()];
@@ -1369,47 +1499,40 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   // src/js/raeume/personalpruefung.js
   var T_LISTE = "Personalliste";
   var T_ABGL = "Abgleich Personal";
-  var DATUMSFELDER = { beginn: "Beginn", ende: "Vertragsende", ruhestand: "Ruhestand", ruht: "ruht bis" };
+  var DATUMSFELDER = { beginn: ["Beginn", "beginnErr"], ende: ["Vertragsende", "endeErr"], ruhestand: ["Ruhestand", "ruhestandErr"], ruht: ["ruht bis", "ruhtErr"] };
   function pruefeListe(raw, raeume, add) {
-    const B = raw.blaetter.pl, nummern = /* @__PURE__ */ new Map(), hat = (f) => f in B.map;
-    for (const z of B.zeilen) {
-      const k = pnrKey(z.pnr);
-      if (k) (nummern.get(k) || nummern.set(k, []).get(k)).push(z);
-    }
+    const B = raw.blaetter.pl, alle = leseVertraege(B), nummern = /* @__PURE__ */ new Map(), hat = (f) => f in B.map, roh = new Map(B.zeilen.map((z) => [z.zeile, z]));
+    const nameVon = (r) => vollName({ nachname: r.name, vorname: r.vorname }), l = alle.filter((r) => !r.excluded);
+    for (const r of alle) if (r.excluded) add("E", T_LISTE, "pl", r.row, "", `${nameVon(r) || "Zeile"}: identisch mit Zeile ${r.dupOf}. Die Zeile wird nur einmal gezählt.`);
+    for (const r of l) if (r.pk) (nummern.get(r.pk) || nummern.set(r.pk, []).get(r.pk)).push(r);
     const bereichFl = new Map(raeume.filter((r) => r.org.laborbereich).map((r) => [einheitKey(r.org.laborbereich), r.org.laborbereich]));
-    const schreibweise = { laborbereich: /* @__PURE__ */ new Map(), oe: /* @__PURE__ */ new Map(), cluster: /* @__PURE__ */ new Map() }, fremdeBereiche = /* @__PURE__ */ new Set();
-    for (const z of B.zeilen) {
-      const name2 = vollName({ nachname: text(z.nachname), vorname: text(z.vorname) }), melde = (sev, msg) => add(sev, T_LISTE, "pl", z.zeile, "", msg);
-      if (!text(z.nachname)) {
+    const schreibweise = { labor: /* @__PURE__ */ new Map(), oe: /* @__PURE__ */ new Map(), cluster: /* @__PURE__ */ new Map() }, fremdeBereiche = /* @__PURE__ */ new Set();
+    for (const r of l) {
+      const name2 = nameVon(r), melde = (sev, msg) => add(sev, T_LISTE, "pl", r.row, "", msg);
+      if (!r.name) {
         melde("W", "Name fehlt – die Zeile wird nicht ausgewertet.");
         continue;
       }
-      if (hat("pnr") && !text(z.pnr)) melde("W", `${name2}: Personalnummer fehlt.`);
-      const d = {};
-      for (const [f, titel] of Object.entries(DATUMSFELDER)) {
-        d[f] = datum(z[f]);
-        if (Number.isNaN(d[f])) {
-          melde("E", `${name2}: ${titel} „${text(z[f])}“ ist kein lesbares Datum und wird nicht berücksichtigt.`);
-          d[f] = null;
-        }
-      }
-      const art = text(z.vertragsart), befristet = /^(zeit|befr)/i.test(art);
-      if (d.beginn != null && d.ende != null && d.ende < d.beginn) melde("E", `${name2}: Vertragsende ${datumText(d.ende)} liegt vor dem Beginn ${datumText(d.beginn)}.`);
-      if (!art) melde("W", `${name2}: Vertragsart fehlt.`);
-      if (befristet && d.ende == null) melde("W", `${name2}: Zeitvertrag ohne Vertragsende. ${d.ruhestand == null ? "Die Raumnutzung gilt als unbegrenzt." : "Die Raumnutzung endet erst mit dem Ruhestand."}`);
-      else if (!befristet && d.ende != null) melde("I", `${name2}: unbefristet, aber mit Vertragsende ${datumText(d.ende)}. Das Datum gilt als Ende der Raumnutzung.`);
-      else if (d.ende == null && d.ruhestand == null) melde("I", `${name2}: weder Vertragsende noch Ruhestand angegeben. Die Raumnutzung gilt als unbegrenzt.`);
-      if (d.ende != null && d.ruhestand != null && d.ende > d.ruhestand) melde("I", `${name2}: Vertragsende ${datumText(d.ende)} liegt nach dem Ruhestand ${datumText(d.ruhestand)}. Es gilt das frühere Datum.`);
-      const leer2 = ["oe", "laborbereich"].filter((f) => hat(f) && !text(z[f]));
-      if (leer2.length) melde("W", `${name2}: Angabe fehlt: ${leer2.map((f) => f === "oe" ? "Organisationseinheit" : "Laborbereich").join(", ")}. Die Raumnutzung lässt sich dort nicht zuordnen.`);
-      const v = pnrKey(z.vertretung);
-      if (v && /^\d+$/.test(v) && !nummern.has(v)) melde("W", `${name2}: Vertretung für Personalnummer ${text(z.vertretung)}, die in der Liste nicht vorkommt.`);
+      if (hat("pnr") && !r.pnr) melde("W", `${name2}: Personalnummer fehlt.`);
+      for (const [f, [titel, err]] of Object.entries(DATUMSFELDER)) if (r[err]) melde("E", `${name2}: ${titel} „${text(roh.get(r.row)[f])}“ ist kein lesbares Datum und wird nicht berücksichtigt.`);
+      if (nieAktiv(r)) melde("E", `${name2}: ${r.endType} ${datumText(r.ende)} liegt vor dem Beginn ${datumText(r.beginn)}. Der Vertrag ist nie aktiv.`);
+      if (!r.vart) melde("W", `${name2}: Vertragsart fehlt.`);
+      else if (r.befr == null) melde("W", `${name2}: Vertragsart „${r.vart}“ ist nicht als befristet oder unbefristet erkennbar.`);
+      if (r.befr && r.vertragsende == null) melde("W", `${name2}: Zeitvertrag ohne Vertragsende. ${r.ruhestand == null ? "Die Raumnutzung gilt als unbegrenzt." : "Die Raumnutzung endet erst mit dem Ruhestand."}`);
+      else if (r.befr === false && r.vertragsende != null) melde("I", `${name2}: unbefristet, aber mit Vertragsende ${datumText(r.vertragsende)}. Das Datum gilt als Ruhestand.`);
+      else if (r.ende == null) melde("I", `${name2}: weder Vertragsende noch Ruhestand angegeben. Die Raumnutzung gilt als unbegrenzt.`);
+      if (r.vertragsende != null && r.ruhestand != null && r.vertragsende > r.ruhestand) melde("I", `${name2}: Vertragsende ${datumText(r.vertragsende)} liegt nach dem Ruhestand ${datumText(r.ruhestand)}. Es gilt das frühere Datum.`);
+      if (r.kwUnclear) melde("W", `${name2}: kw-Wert „${r.kwRaw}“ nicht erkannt, er gilt als „kein kw“. Erwartet: x, ja oder leer.`);
+      if (r.clusterCase) melde("I", `${name2}: Cluster „${r.clusterCase}“ wird als „${r.cluster}“ gezählt.`);
+      const leer2 = ["oe", "labor"].filter((f) => hat(f) && !r[f]);
+      if (leer2.length) melde("W", `${name2}: Angabe fehlt: ${leer2.map(vertragSpalte).join(", ")}. Die Raumnutzung lässt sich dort nicht zuordnen.`);
+      if (/^\d+$/.test(r.vertretungPk) && !nummern.has(r.vertretungPk)) melde("W", `${name2}: Vertretung für Personalnummer ${r.vertretungFuer}, die in der Liste nicht vorkommt.`);
       for (const [f, m] of Object.entries(schreibweise)) {
-        const w = text(z[f]), k = einheitKey(w), alt = m.get(k);
+        const w = r[f], k = einheitKey(w), alt = m.get(k);
         if (!w) continue;
         if (alt == null) m.set(k, w);
-        else if (alt !== w) melde("W", `${PEBENEN.find((e) => e.id === f).name} „${w}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
-        if (f === "laborbereich" && alt == null && bereichFl.size) {
+        else if (alt !== w) melde("W", `${vertragSpalte(f)} „${w}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
+        if (f === "labor" && alt == null && bereichFl.size) {
           const fl = bereichFl.get(k);
           if (!fl) fremdeBereiche.add(w);
           else if (fl !== w) melde("W", `Laborbereich „${w}“ heißt in der Flächenliste „${fl}“.`);
@@ -1417,10 +1540,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       }
     }
     if (fremdeBereiche.size) add("I", T_LISTE, "pl", null, "", `${fremdeBereiche.size} Laborbereiche der Personalliste kommen in der Flächenliste nicht vor: ${[...fremdeBereiche].join(", ")}`);
-    for (const l of nummern.values()) if (l.length > 1) {
-      const namen = [...new Set(l.map((z) => vollName({ nachname: text(z.nachname), vorname: text(z.vorname) })))], wo = `Zeilen ${l.map((z) => z.zeile).join(", ")}`;
-      if (namen.length > 1) add("W", T_LISTE, "pl", l[1].zeile, "", `Personalnummer ${text(l[0].pnr)} steht bei verschiedenen Namen: ${namen.join(" und ")} (${wo}).`);
-      else add("I", T_LISTE, "pl", l[1].zeile, "", `${namen[0]} steht mehrfach in der Liste (${wo}). Für die Raumnutzung zählt das späteste Ende.`);
+    for (const g of nummern.values()) if (g.length > 1) {
+      const namen = [...new Set(g.map(nameVon))], wo = `Zeilen ${g.map((r) => r.row).join(", ")}`;
+      if (namen.length > 1) add("W", T_LISTE, "pl", g[1].row, "", `Personalnummer ${g[0].pnr} steht bei verschiedenen Namen: ${namen.join(" und ")} (${wo}).`);
+      else add("I", T_LISTE, "pl", g[1].row, "", `${namen[0]} steht mehrfach in der Liste (${wo}). Für die Raumnutzung zählt das späteste Ende.`);
     }
   }
   function pruefePersonal(raw, raeume, personal, abgl, heute, add) {
@@ -1429,9 +1552,9 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (!B.pe) return;
     const pe = (sev, x, msg) => add(sev, T_ABGL, "pe", x.p.zeilen[0], x.r.label, msg, "person");
     for (const x of abgl.fehlt) pe("W", x, `${vollName(x.p)} steht nicht in der Personalliste. Organisationseinheit und Dauer der Raumnutzung sind unbekannt.`);
-    for (const x of abgl.mehrdeutig) pe("W", x, `${vollName(x.p)} passt zu mehreren Einträgen der Personalliste (Zeilen ${x.namen.flatMap((n) => n.vertraege.map((v) => v.zeile)).join(", ")}) und wird keinem zugeordnet.`);
-    for (const x of abgl.aehnlich) pe("W", x, `Name weicht ab: „${vollName(x.p)}“ hier, „${vollName(x.pl)}“ in der Personalliste, Zeile ${x.pl.vertraege[0].zeile}. Beide werden als dieselbe Person behandelt.`);
-    for (const x of abgl.genau) if (vollName(x.p) !== vollName(x.pl)) pe("I", x, `Andere Schreibweise: „${vollName(x.p)}“ hier, „${vollName(x.pl)}“ in der Personalliste, Zeile ${x.pl.vertraege[0].zeile}.`);
+    for (const x of abgl.mehrdeutig) pe("W", x, `${vollName(x.p)} passt zu mehreren Einträgen der Personalliste (Zeilen ${x.namen.flatMap((n) => n.vertraege.map((v) => v.row)).join(", ")}) und wird keinem zugeordnet.`);
+    for (const x of abgl.aehnlich) pe("W", x, `Name weicht ab: „${vollName(x.p)}“ hier, „${vollName(x.pl)}“ in der Personalliste, Zeile ${x.pl.vertraege[0].row}. Beide werden als dieselbe Person behandelt.`);
+    for (const x of abgl.genau) if (vollName(x.p) !== vollName(x.pl)) pe("I", x, `Andere Schreibweise: „${vollName(x.p)}“ hier, „${vollName(x.pl)}“ in der Personalliste, Zeile ${x.pl.vertraege[0].row}.`);
     for (const r of raeume) {
       for (const p of r.personen) {
         const q = p.pl;
@@ -1444,7 +1567,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       if (new Set(bereiche.map(einheitKey)).size > 1) add("I", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Personen aus mehreren Laborbereichen nutzen den Raum: ${bereiche.join(", ")}. Die Fläche wird aufgeteilt.`);
       if (soll && bereiche.length && !bereiche.some((b) => einheitKey(b) === einheitKey(soll))) add("W", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Laut Flächenliste gehört der Raum zu „${soll}“, genutzt wird er von: ${bereiche.join(", ")}.`, "laborbereich");
     }
-    for (const p of ohneRaum(personal, heute)) add(p.aktiv ? "W" : "I", T_ABGL, "pl", p.vertraege[0].zeile, "", p.aktiv ? `${vollName(p)} (${p.kreis || "ohne Mitarbeiterkreis"}) hat keinen Raum.` : `${vollName(p)} beginnt am ${datumText(p.beginn)} und hat noch keinen Raum.`, "person");
+    for (const p of ohneRaum(personal, heute)) add(p.aktiv ? "W" : "I", T_ABGL, "pl", p.vertraege[0].row, "", p.aktiv ? `${vollName(p)} (${p.kreis || "ohne Mitarbeiterkreis"}) hat keinen Raum.` : `${vollName(p)} beginnt am ${datumText(p.beginn)} und hat noch keinen Raum.`, "person");
   }
   function personalPaare(raw, raeume, personal, abgl, heute) {
     const { pe, pl, fb, fl } = raw.blaetter, out = [];
@@ -1558,7 +1681,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       if (!B[art]) {
         if (!def.optional) add("E", "Aufbau", art, null, "", `Blatt „${def.name}“ (${def.inhalt}) wurde nicht gefunden.`);
       } else {
-        if (B[art].fehlend.length) add("W", "Aufbau", art, B[art].kopfzeile + 1, "", "Spalten nicht gefunden: " + B[art].fehlend.map((f) => FELDNAME[f] || f).join(", "));
+        if (B[art].fehlend.length) add("W", "Aufbau", art, B[art].kopfzeile + 1, "", "Spalten nicht gefunden: " + B[art].fehlend.map((f) => (art === "pl" ? vertragSpalte(f) : FELDNAME[f]) || f).join(", "));
         if (!B[art].zeilen.length) add("W", "Aufbau", art, null, "", "Das Blatt enthält keine Datenzeilen.");
       }
     }
@@ -2398,7 +2521,7 @@ Keine Räume in den Daten`;
   // src/js/personal/ansichten/uebersicht.js
   function renderPersonal() {
     const l = S.personal || [], pl = S.raw.blaetter.pl;
-    const werte = [[l.length, "Personen in der Liste"], [l.filter((p) => p.aktiv).length, "heute beschäftigt"], [l.filter((p) => p.beginn > S.heute).length, "mit künftigem Beginn"]];
+    const werte = [[l.length, "Personen in der Liste"], [l.filter((p) => p.aktiv && p.ruhtBis == null).length, "heute aktiv"], [l.filter((p) => p.aktiv && p.ruhtBis != null).length, "ruhen vollständig"], [l.filter((p) => p.beginn > S.heute).length, "mit künftigem Beginn"]];
     if (S.raeume.length) werte.push([ohneRaum(l, S.heute).length, "ohne Raum (beschäftigt oder künftig)"]);
     $("#psKpis").innerHTML = werte.map(([v, t]) => `<div class="kpi"><div class="l">${t}</div><div class="v">${nf0.format(v)}</div></div>`).join("");
     $("#psBlaetter").innerHTML = `<p>Gelesen wird das Blatt „${esc(pl.blatt)}“ aus ${esc(pl.datei)}.</p>` + (S.raw.uebergangen.length ? `<p>Noch nicht ausgewertet: ${S.raw.uebergangen.map((b) => `„${esc(b)}“`).join(", ")}.</p>` : "");
