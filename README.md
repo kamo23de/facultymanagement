@@ -5,7 +5,7 @@ Es läuft **vollständig lokal im Browser**. Es werden keine Daten gespeichert o
 
 ## Benutzung
 
-1. `Raumplanung_IuI.html` herunterladen und per Doppelklick im Browser öffnen.
+1. https://kamo23de.github.io/iui_raumplanung/ öffnen, oder `Raumplanung_IuI.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
 2. Excel-Datei auswählen oder in das Fenster ziehen. Mehrere Dateien auf einmal ergänzen sich.
 3. Zuerst den Reiter **Datenprüfung** ansehen, dann die Auswertungen.
 
