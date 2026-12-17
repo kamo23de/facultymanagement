@@ -19,21 +19,31 @@ function appScript() {
   return (script = new vm.Script(code, {filename: 'app.js'}));
 }
 
+/** Uhr, die auf einem Tag steht: new Date() ohne Angaben liefert immer diesen Zeitpunkt. */
+function festeUhr(jahr, monat, tag) {
+  const jetzt = new Date(jahr, monat - 1, tag, 12).getTime();
+  return class extends Date {
+    constructor(...a) { if (a.length) super(...a); else super(jetzt); }
+    static now() { return jetzt; }
+  };
+}
+
 /** Erzeugt einen frischen Kontext mit geladenem Anwendungscode.
- *  Rückgabe: Funktion get(ausdruck) wertet einen Ausdruck mit allen exportierten Namen aus, z. B. get('toDay')(2026, 9, 1). */
-function loadApp() {
-  const el = () => ({classList: {add() {}, remove() {}, toggle() {}}, style: {}, setAttribute() {}, addEventListener() {}, value: '', textContent: '', innerHTML: ''});
+ *  Rückgabe: Funktion get(ausdruck) wertet einen Ausdruck mit allen exportierten Namen aus, z. B. get('toDay')(2026, 9, 1).
+ *  heute: fester Tag [Jahr, Monat, Tag]; elemente: Map, in der Seitenelemente je Selektor erhalten bleiben (sonst jedes Mal neu). */
+function loadApp({heute = null, elemente = null} = {}) {
+  const el = () => ({classList: {add() {}, remove() {}, toggle() {}}, style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, value: '', textContent: '', innerHTML: ''});
+  const hole = s => { if (!elemente) return el(); if (!elemente.has(s)) elemente.set(s, el()); return elemente.get(s); };
   const document = {
-    querySelector: () => el(), querySelectorAll: () => [], getElementById: () => el(), createElement: () => el(),
+    querySelector: hole, querySelectorAll: () => [], getElementById: id => hole('#' + id), createElement: () => el(),
     documentElement: {}, body: el(), addEventListener() {}, title: ''
   };
   const ctx = {
-    console, Intl, Math, Date, JSON, Number, String, Array, Object, Set, Map, Promise, Error, RegExp, Symbol,
+    console, Intl, Math, Date: heute ? festeUhr(...heute) : Date, JSON, Number, String, Array, Object, Set, Map, Promise, Error, RegExp, Symbol,
     isFinite, isNaN, parseFloat, parseInt, setTimeout, clearTimeout, structuredClone, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
-    document, window: {innerWidth: 1400, addEventListener() {}}, innerWidth: 1400, innerHeight: 900,
+    document, window: {innerWidth: 1400, addEventListener() {}, scrollTo() {}}, innerWidth: 1400, innerHeight: 900,
     getComputedStyle: () => ({getPropertyValue: () => ''}),
     XLSX: require('xlsx'),
-    Chart: function Chart() {},
     alert() {}, atob: s => Buffer.from(s, 'base64').toString('binary'),
   };
   ctx.globalThis = ctx;
