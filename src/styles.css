@@ -57,6 +57,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 td.n,.nw{white-space:nowrap}
 tr.tot td{font-weight:650;border-top:1px solid var(--axis)}
 .scroll{overflow:auto}
+[data-sort]{cursor:pointer;user-select:none}
+[data-sort]:hover{color:var(--text-primary)}
+[data-sort]::after{content:"↕";margin-left:4px;opacity:.4;font-weight:400}
+[data-richtung=auf]::after{content:"▲";opacity:1}
+[data-richtung=ab]::after{content:"▼";opacity:1}
+th[data-sort]{white-space:nowrap}
+#plPersKopf{display:flex;justify-content:space-between;padding:8px 6px 0;font-size:12px;font-weight:600;color:var(--text-secondary)}
+.auswahl{margin:0}
+.auswahl select{max-width:280px}
 .hoch{max-height:620px}
 .click{cursor:pointer}
 tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
@@ -91,6 +100,8 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .geb:focus-visible{outline:none}
 .bz{display:grid;grid-template-columns:34px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:3px 4px;border-radius:4px;font-size:13px}
 .bz>span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bz.breit{grid-template-columns:minmax(120px,300px) minmax(0,1fr) 84px}
+.bz.breit b{font-weight:500}
 .stapel{display:flex;gap:2px;height:16px}
 .stapel i{min-width:2px}
 .stapel i:last-child{border-radius:0 4px 4px 0}
@@ -144,5 +155,6 @@ dialog ul{margin:0;padding-left:18px}
   .scroll{max-height:none;overflow:visible}
   .card,.kpi{border:0;padding:6px 0}
   th{position:static}
+  [data-sort]::after{content:none}
   tr{break-inside:avoid}
 }

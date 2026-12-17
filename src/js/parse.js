@@ -1,5 +1,6 @@
 // Einlesen der Excel-Datei(en): Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen
 import {norm, text} from './util.js';
+import {ORG} from './org.js';
 
 /** Erwartete Blätter. Spalten: Muster auf der vereinheitlichten Überschrift (norm); pflicht = zum Erkennen nötig. */
 export const BLAETTER = {
@@ -10,7 +11,7 @@ export const BLAETTER = {
   fp: {name: 'IuI_freiePlätze', inhalt: 'Arbeitsplätze in Büroräumen', pflicht: ['raum', 'soll'], soll: ['bez', 'belegt', 'frei'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, org: /orgzuordnung/, soll: /^soll.*arbeitsplaetze/, belegt: /^belegt/, frei: /^freie?/}},
   fl: {name: 'IuI_Flaechen', inhalt: 'Flächen aller Räume (optional)', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
-    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, flaeche: /nutzungsflaeche.*m2|^flaeche/, laborbereich: /^laborbereich$/, labor: /^labor$/}}
+    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, flaeche: /nutzungsflaeche.*m2|^flaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}}
 };
 /** Titelzeile der Zusatzblätter in einer ausgegebenen Planung – beim erneuten Einlesen werden sie übergangen */
 export const PLAN_TITEL = 'Raumplanung IuI –';

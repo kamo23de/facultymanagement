@@ -1,6 +1,7 @@
 // Datenprüfung: Fehler (E), Warnungen (W) und Hinweise (I) mit Blatt, Excel-Zeile und Raum
-import {nf2, text, zahl} from './util.js';
+import {nf2, norm, text, zahl} from './util.js';
 import {parseRaum} from './raum.js';
+import {ORG, orgEbenen, orgText} from './org.js';
 import {BLAETTER, FELDNAME} from './parse.js';
 import {GEBAEUDE} from './campusplan.js';
 
@@ -102,6 +103,29 @@ export function pruefe(raw, raeume) {
   if (ohne.length) add('W', 'Flächen', null, null, '', B.fl
     ? `${ohne.length} Räume fehlen in der Flächenliste und haben keine Fläche: ${ohne.map(r => r.label).join(', ')}`
     : `Für ${ohne.length} Räume (vor allem Büros) ist keine Fläche hinterlegt. Die Flächenauswertung ist deshalb unvollständig. Abhilfe: zusätzlich die Liste aller Flächen laden oder als Blatt „${BLAETTER.fl.name}“ aufnehmen.`);
+
+  // --- Organisationsstruktur ---
+  if (B.fl && !orgEbenen(raeume).length) add('I', 'Organisation', 'fl', null, '', `Keine Angaben zu ${ORG.map(e => e.name).join(' und ')} vorhanden.`);
+  else if (!B.fl) add('I', 'Organisation', null, null, '', `${ORG.map(e => e.name).join(' und ')} stehen in der Flächenliste, die nicht geladen ist. Der Reiter „Organisation“ bleibt leer.`);
+  else {
+    ORG.forEach((e, i) => {
+      const schreibweise = new Map(), oberhalb = new Map(), ueber = ORG[i - 1];
+      for (const r of raeume) {
+        const v = r.org[e.id];
+        if (!v) continue;
+        const alt = schreibweise.get(norm(v));
+        if (alt == null) schreibweise.set(norm(v), v);
+        else if (alt !== v) add('W', 'Organisation', 'fl', null, r.label, `${e.name} „${v}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
+        if (!ueber) continue;
+        const o = r.org[ueber.id];
+        if (!o) add('W', 'Organisation', 'fl', null, r.label, `${e.name} „${v}“ ohne Angabe zu ${ueber.name}.`);
+        else oberhalb.set(v, (oberhalb.get(v) || new Set()).add(o));
+      }
+      for (const [v, s] of oberhalb) if (s.size > 1) add('I', 'Organisation', 'fl', null, '', `${e.name} „${v}“ kommt in mehreren Einheiten der Ebene ${ueber.name} vor (${[...s].join(', ')}) und wird dort getrennt gezählt.`);
+    });
+    const offen = raeume.filter(r => r.nutzung === 'labor' && !orgText(r).trim());
+    if (offen.length) add('I', 'Organisation', 'fl', null, '', `${offen.length} Räume der Nutzungsart Labor sind keiner Einheit zugeordnet: ${offen.map(r => r.label).join(', ')}`);
+  }
 
   // --- Gebäude ---
   const fremd = new Map();

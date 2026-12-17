@@ -18,8 +18,11 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 | Datenprüfung | Gefundene Blätter und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
+| Organisation | Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
 | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
 | Planung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
+
+Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung.
 
 ## Erwarteter Aufbau der Excel-Datei
 
@@ -32,7 +35,7 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
 | IuI_Flaechen (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
 
-Das vierte Blatt liefert die Flächen der Büros und Nebenräume. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
+Das vierte Blatt liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
 ## Rechenregeln
 
@@ -42,6 +45,12 @@ Das vierte Blatt liefert die Flächen der Büros und Nebenräume. Es kann auch a
 - „Belegt“ stammt aus dem Blatt IuI_freiePlätze. Abweichungen vom Personalblatt meldet die Datenprüfung.
 - Die Nutzungsart wird aus der Raumbezeichnung abgeleitet, ersatzweise aus der DIN-277-Angabe (Regeln in `src/js/raum.js`).
 - Bei abweichenden Flächen hat die Flächenliste Vorrang.
+
+## Organisationsstruktur
+
+- Laborbereich und Labor stammen aus der Flächenliste. Räume ohne Eintrag erscheinen als „ohne Laborbereich“; es wird nichts geraten.
+- Gleichnamige Labore in verschiedenen Laborbereichen werden getrennt gezählt. Abweichende Schreibweisen meldet die Datenprüfung.
+- Die Ebenen stehen in `src/js/org.js`. Eine weitere Ebene, zum Beispiel Professur, braucht dort nur einen Eintrag und eine gleichnamige Spalte in der Flächenliste.
 
 ## Planung
 
@@ -66,4 +75,4 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 
 ## Nächste Schritte
 
-1. Organisationsstruktur: Räume nach Laborbereich und Labor
+1. Organisationsstruktur um Professuren erweitern

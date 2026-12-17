@@ -19,6 +19,7 @@
   <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
   <button data-t="campus">Campus</button>
   <button data-t="geb">Gebäude &amp; Flächen</button>
+  <button data-t="org">Organisation</button>
   <button data-t="frei">Freie Plätze</button>
   <button data-t="plan">Planung</button>
 </nav>
@@ -69,6 +70,18 @@
   <div class="card"><h2>Raumliste</h2><div class="scroll hoch" id="gbList" data-inhalt></div></div>
 </section>
 
+<section class="view" id="v-org">
+  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie stehen in der Liste aller Flächen (Spalten „Laborbereich“ und „Labor“). Bitte diese Datei zusammen mit der Raumplanung laden.</p>
+  <div id="orInhalt">
+    <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
+    <div class="kpis" id="orKpis" data-inhalt></div>
+    <div class="card"><h2>Fläche nach Einheit und Nutzungsart</h2><p class="sub">Nur Räume mit Zuordnung. Ein Klick wählt die Einheit.</p>
+      <div class="legend" id="orLegend" data-inhalt></div><div id="orBars" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="orTable" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Raumliste</h2><span class="note" id="orCount" data-inhalt></span></div><div class="scroll hoch" id="orList" data-inhalt></div></div>
+  </div>
+</section>
+
 <section class="view" id="v-frei">
   <div class="kpis" id="frKpis" data-inhalt></div>
   <div class="card"><h2>Büroarbeitsplätze je Gebäude</h2>
@@ -78,7 +91,7 @@
     <div class="row">
       <label class="ctl">Gebäude <select id="frGeb" data-inhalt></select></label>
       <label class="ctl">mindestens frei <input type="number" id="frMin" min="1" value="1"></label>
-      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum oder Bezeichnung"></label>
+      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Labor"></label>
       <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
 </section>
@@ -91,11 +104,12 @@
   <div class="planung">
     <div class="card plseite"><h2>Personen</h2>
       <input type="search" id="plPerson" placeholder="Name oder Raum" aria-label="Person suchen">
+      <div id="plPersKopf" data-inhalt></div>
       <div id="plPersonen" data-inhalt></div>
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
-        <input type="search" id="plRaum" placeholder="Raum oder Person" aria-label="Raum suchen">
+        <input type="search" id="plRaum" placeholder="Raum, Person, Labor" aria-label="Raum suchen">
         <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
       <p class="plwahl" id="plWahl" aria-live="polite" data-inhalt></p>
       <div id="plRaeume" data-inhalt></div></div>

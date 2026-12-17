@@ -8,5 +8,7 @@ export const S = {
   karte: 'frei',    // Campus: eingefärbte Kennzahl
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
   frei: {geb: '', min: 1, suche: ''},
+  org: {ebene: 'laborbereich', wahl: {}},   // Organisation: gezeigte Ebene, gewählte Einheit je Ebene
+  sort: {},         // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
   plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)
 };
