@@ -1,14 +1,13 @@
 // Blattabgleich: Stehen Angaben, die auf mehreren Blättern vorkommen, überall gleich da?
 // Verglichen wird je Raum und Blattpaar. Das Ergebnis ist eine Übersicht je Paar und eine Liste der Abweichungen.
 import {nf2, text, zahl} from '../kern/util.js';
-import {ORG} from '../kern/org.js';
 import {parseRaum} from './raum.js';
 import {istIuI} from './bilanz.js';
 
 const ARTEN = ['vl', 'pe', 'fp', 'fl', 'fb'];
 /** Angaben in fester Reihenfolge; id verbindet Übersicht und Befunde der Datenprüfung */
 export const ANGABEN = [['raum', 'Raum vorhanden'], ['org', 'Org.-Zuordnung'], ['bez', 'Raumbezeichnung'], ['typ', 'Raumtyp und DIN-Gruppe'], ['flaeche', 'Fläche'], ['din', 'DIN-277-Gruppe'],
-  ...ORG.map(e => [e.id, e.name]), ['belegt', 'Belegte Arbeitsplätze'], ['person', 'Personen']].map(([id, name]) => ({id, name}));
+  ['belegt', 'Belegte Arbeitsplätze'], ['person', 'Personen']].map(([id, name]) => ({id, name}));
 
 // Welche DIN-Gruppen passen zum Raumtyp des Vorlesungsraumblatts? Die erste passende Regel gilt; andere Typen (Sonderräume) sind nicht vergleichbar.
 const ERWARTET = [[/kombiraum/i, ['NUF 2', 'NUF 5']], [/hörsaal|seminar|pc-?\s?pool|lernlandschaft|sprachlabor/i, ['NUF 5']], [/besprechung/i, ['NUF 2']], [/labor|werkstatt/i, ['NUF 3', 'NUF 5']]];
@@ -67,7 +66,6 @@ export function gleicheAb(raw, raeume) {
   }
   texte('bez', 'Raumbezeichnung', ['pe', 'fp', 'fl', 'fb'].filter(a => hat(a, 'bez')), (a, k) => text(erste(a, k).bez));
   texte('din', 'DIN-277-Gruppe', ['fl', 'fb'].filter(a => hat(a, 'din')), (a, k) => text(erste(a, k).din));
-  for (const e of ORG) texte(e.id, e.name, ['fl', 'fb'].filter(a => hat(a, e.id)), (a, k) => text(erste(a, k)[e.id]));
 
   // Raumtyp der Vorlesungsräume gegen die DIN-Gruppe
   const fl = B.fb ? 'fb' : 'fl';

@@ -63,6 +63,11 @@ export function verknuepfe(raeume, personal) {
   return out;
 }
 
+/** Einheiten eines Raums auf einer Ebene: Sie folgen allein aus den Personen, die dort laut Personalliste zugeordnet sind.
+ *  Nutzen mehrere Einheiten den Raum, sind es mehrere. Ohne solche Person bleibt der Raum ohne Einheit. */
+export const raumEinheiten = (r, ebene) => [...new Set(r.personen.map(p => p.pl?.[ebene]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+export const einheitenText = r => PEBENEN.flatMap(e => raumEinheiten(r, e.id)).join(' ');
+
 /** Fläche je Arbeitsplatz aufteilen: Jede Person nutzt einen Platz, unbesetzte Plätze bleiben frei.
  *  Ergebnis je Platz: {r, p, pl, art: 'person' | 'ohneDaten' | 'ungenannt' | 'frei', flaeche}. Räume ohne Arbeitsplatz und ohne Person entfallen. */
 export function platzNutzung(raeume) {

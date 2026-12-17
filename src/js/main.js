@@ -1,7 +1,6 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
 import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './kern/util.js';
 import {S} from './kern/state.js';
-import {ORG} from './kern/org.js';
 import {leseDateien} from './kern/parse.js';
 import {sortKlick} from './kern/liste.js';
 import {lesePersonal, verknuepfe} from './kern/personal.js';
@@ -18,7 +17,6 @@ import {checkCsv} from './raeume/ansichten/check.js';
 import {forecastCsv} from './raeume/ansichten/forecast.js';
 import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
 import {zeigeRaum} from './raeume/ansichten/gebaeude.js';
-import {waehleOrg, waehleOrgEbene} from './raeume/ansichten/organisation.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
 import {PS} from './personal/state.js';
 import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
@@ -59,7 +57,7 @@ export function uebernehme(dateien, demo = false) {
   uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
-  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   $('#fileInfo').textContent = demo ? '' : raw.dateien.join(' + ');
@@ -108,7 +106,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -116,11 +114,8 @@ function klick(e) {
   else if ('din' in d) zeigeDin();
   else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
   else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
-  else if (d.orgbasis) { S.org.basis = d.orgbasis; renderAll(); }
   else if (d.nuebene) { S.nutz = {ebene: d.nuebene, wahl: ''}; renderAll(); }
   else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
-  else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
-  else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
   else if ('plp' in d) waehlePerson(d.plp);
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
@@ -158,7 +153,6 @@ export function init() {
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); klick(e); } });
   document.addEventListener('pointermove', tooltip);
   $('#gbSel').onchange = e => { S.geb = e.target.value; renderAll(); };
-  $('#orFilter').onchange = e => { waehleOrgEbene(e.target.dataset.orgwahl, e.target.value); renderAll(); };
   $('#blFilter').onchange = e => { S.bil[e.target.dataset.bilwahl] = e.target.value; renderAll(); };
   $('#blCsv').onclick = () => download('Flaechenbilanz.csv', bilanzCsv());
   $('#blPrint').onclick = () => window.print();

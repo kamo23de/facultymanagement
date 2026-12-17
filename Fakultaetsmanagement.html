@@ -569,25 +569,13 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 </section>
 
 <section class="view" id="v-org">
-  <div class="row"><div class="seg" id="orBasis" data-inhalt></div></div>
   <p class="note hidden" id="nuLeer">Dafür wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="nuInhalt">
     <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
     <div class="kpis" id="nuKpis" data-inhalt></div>
-    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit folgt aus der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
+    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
     <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
     <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
-  </div>
-  <div id="orRaum">
-  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie gehören in die Spalten „Laborbereich“ und „Labor“ des Blatts „IuI_Flaechen“. Ersatzweise die ältere Liste der Fakultätsflächen zusammen mit der Raumplanung laden.</p>
-  <div id="orInhalt">
-    <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
-    <div class="kpis" id="orKpis" data-inhalt></div>
-    <div class="card"><h2>Fläche nach Einheit und Nutzungsart</h2><p class="sub">Nur Räume mit Zuordnung. Ein Klick wählt die Einheit.</p>
-      <div class="legend" id="orLegend" data-inhalt></div><div id="orBars" data-inhalt></div></div>
-    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="orTable" data-inhalt></div></div>
-    <div class="card"><div class="row"><h2>Raumliste</h2><span class="note" id="orCount" data-inhalt></span></div><div class="scroll hoch" id="orList" data-inhalt></div></div>
-  </div>
   </div>
 </section>
 
@@ -600,7 +588,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="row">
       <label class="ctl">Gebäude <select id="frGeb" data-inhalt></select></label>
       <label class="ctl">mindestens frei <input type="number" id="frMin" min="1" value="1"></label>
-      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Labor"></label>
+      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Einheit"></label>
       <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
 </section>
@@ -637,7 +625,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
-        <input type="search" id="plRaum" placeholder="Raum, Person, Labor" aria-label="Raum suchen">
+        <input type="search" id="plRaum" placeholder="Raum, Person, Einheit" aria-label="Raum suchen">
         <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
       <p class="plwahl" id="plWahl" aria-live="polite" data-inhalt></p>
       <div id="plRaeume" data-inhalt></div></div>
@@ -1228,9 +1216,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     fc: { ziel: 0, geb: "", lab: "", grund: "", stelle: "" },
     // Forecast: Zieldatum und Filter
     nutz: { ebene: "laborbereich", wahl: "" },
-    // Organisation, Grundlage Personen: gezeigte Ebene und gewählte Einheit
-    org: { basis: "person", ebene: "laborbereich", wahl: {} },
-    // Organisation: gezeigte Ebene, gewählte Einheit je Ebene
+    // Organisation: gezeigte Ebene und gewählte Einheit
     bil: { org: "", geb: "", recht: "", form: "", gruppe: "geb" },
     // Flächenbilanz: Filter und Vergleich
     sort: {},
@@ -1238,17 +1224,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true }
     // Planung: Auswahl und Filter (Änderungen: plan.js)
   };
-
-  // src/js/kern/org.js
-  var ORG = [
-    { id: "laborbereich", name: "Laborbereich", mehrzahl: "Laborbereiche", spalte: /^laborbereich$/ },
-    { id: "labor", name: "Labor", mehrzahl: "Labore", spalte: /^labor$/ }
-  ];
-  var OHNE = "-ohne-";
-  var orgAus = (f) => Object.fromEntries(ORG.map((e) => [e.id, f(e.id) || ""]));
-  var passtOrg = (r, wahl) => ORG.every((e) => !wahl[e.id] || r.org[e.id] === (wahl[e.id] === OHNE ? "" : wahl[e.id]));
-  var orgEbenen = (raeume) => ORG.filter((e) => raeume.some((r) => r.org[e.id]));
-  var orgText = (r) => ORG.map((e) => r.org[e.id]).join(" ");
 
   // src/js/kern/vertrag.js
   var VERTRAG_SPALTEN = [
@@ -1437,16 +1412,14 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       nutzer: /^raumnutzerbez/,
       orgzu: /^orgzuordnung/,
       flaeche: /^anteilraumflaeche/,
-      summe: /^summeraumflaeche/,
-      ...Object.fromEntries(ORG.map((e) => [e.id, e.spalte]))
+      summe: /^summeraumflaeche/
     } },
     fl: { name: "IuI_Flaechenliste", inhalt: "Ältere Liste der Fakultätsflächen", optional: true, pflicht: ["raum", "flaeche"], soll: ["bez", "din"], felder: {
       raum: /^raum(nr|nummer)?$/,
       bez: /^raumbez/,
       din: /^din277/,
       orgzu: /^raumnutzungdurch/,
-      flaeche: /nutzungsflaeche.*m2|^flaeche/,
-      ...Object.fromEntries(ORG.map((e) => [e.id, e.spalte]))
+      flaeche: /nutzungsflaeche.*m2|^flaeche/
     } }
   };
   var PLAN_TITEL = "Raumplanung IuI –";
@@ -1468,8 +1441,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     recht: "Rechtsverhältnis",
     forschung: "Forschungsfläche drittmittelfinanziert",
     summe: "Summe Raumfläche",
-    orgzu: "Org.-Zuordnung",
-    laborbereich: "Laborbereich"
+    orgzu: "Org.-Zuordnung"
   };
   function erkenneBlatt(rows) {
     for (let z = 0; z < Math.min(rows.length, 10); z++) {
@@ -1650,6 +1622,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     return out;
   }
+  var raumEinheiten = (r, ebene) => [...new Set(r.personen.map((p) => p.pl?.[ebene]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
+  var einheitenText = (r) => PEBENEN.flatMap((e) => raumEinheiten(r, e.id)).join(" ");
   function platzNutzung(raeume) {
     return raeume.flatMap((r) => {
       const n = r.personen.length, belegt = Math.max(n, r.belegt || 0), plaetze = Math.max(belegt, r.soll || 0), flaeche = r.flaeche == null ? 0 : r.flaeche / plaetze;
@@ -1936,8 +1910,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         flaecheVl: null,
         plaetze: null,
         soll: null,
-        belegt: null,
-        org: orgAus(() => "")
+        belegt: null
       });
       return raeume.get(p.key);
     };
@@ -1955,7 +1928,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         r.bez.fl = text(z.bez);
         r.din = text(z.din);
         r.flaecheFl = positiv(z.flaeche);
-        r.org = orgAus((e) => text(z[e]));
       }
     });
     jede("vl", (r, z, neu) => {
@@ -1996,9 +1968,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         r.bez.fl = text(z.bez) || r.bez.fl;
         r.din = text(z.din) || r.din;
       }
-      ORG.forEach((e) => {
-        r.org[e.id] = text(z[e.id]) || r.org[e.id];
-      });
       r.flaecheGanz = positiv(z.summe) ?? positiv(sumBy(l, (x) => positiv(x.flaeche)));
       if (!nurAbgleich || r.flaecheVl == null) r.flaecheFl = (eigene.length ? positiv(sumBy(eigene, (x) => positiv(x.flaeche))) : r.flaecheGanz) ?? r.flaecheFl;
       r.fb = { bez: text(z.bez), din: text(z.din), recht: text(z.recht), nutzart: text(z.nutzart), forschung: /^ja$/i.test(text(z.forschung)), orgs: [...new Set(l.map((x) => text(x.orgzu)))], eigen: eigene.length > 0 };
@@ -2035,22 +2004,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     return [...m.entries()].map(([geb2, l]) => ({ geb: geb2, liste: l, ...kennzahlen(l) }));
   }
-  function nachOrg(liste2, tiefe) {
-    const m = /* @__PURE__ */ new Map();
-    for (const r of liste2) {
-      const pfad2 = ORG.slice(0, tiefe + 1).map((e) => r.org[e.id]), k = JSON.stringify(pfad2);
-      if (!m.has(k)) m.set(k, { pfad: pfad2, liste: [] });
-      m.get(k).liste.push(r);
-    }
-    const rang = (a, b) => {
-      for (let i = 0; i <= tiefe; i++) {
-        const d = !a.pfad[i] - !b.pfad[i] || a.pfad[i].localeCompare(b.pfad[i], "de");
-        if (d) return d;
-      }
-      return 0;
-    };
-    return [...m.values()].map((g) => ({ ...g, ...kennzahlen(g.liste) })).sort(rang);
-  }
 
   // src/js/raeume/abgleich.js
   var ARTEN = ["vl", "pe", "fp", "fl", "fb"];
@@ -2061,7 +2014,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     ["typ", "Raumtyp und DIN-Gruppe"],
     ["flaeche", "Fläche"],
     ["din", "DIN-277-Gruppe"],
-    ...ORG.map((e) => [e.id, e.name]),
     ["belegt", "Belegte Arbeitsplätze"],
     ["person", "Personen"]
   ].map(([id, name2]) => ({ id, name: name2 }));
@@ -2127,7 +2079,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     texte("bez", "Raumbezeichnung", ["pe", "fp", "fl", "fb"].filter((a) => hat(a, "bez")), (a, k) => text(erste(a, k).bez));
     texte("din", "DIN-277-Gruppe", ["fl", "fb"].filter((a) => hat(a, "din")), (a, k) => text(erste(a, k).din));
-    for (const e of ORG) texte(e.id, e.name, ["fl", "fb"].filter((a) => hat(a, e.id)), (a, k) => text(erste(a, k)[e.id]));
     const fl = B.fb ? "fb" : "fl";
     if (B.vl && hat(fl, "din")) paar("typ", "vl", fl, (k) => text(erste("vl", k).typ), (k) => text(erste(fl, k).din).toUpperCase(), (x, y) => erwartet(x)?.includes(y) ?? null, (k, x, y) => befund("typ", "W", "vl", k, `Raumtyp „${x}“ passt nicht zu „${text(erste(fl, k).bez)}“ (${y}) im Blatt „${blatt(fl)}“, Zeile ${erste(fl, k).zeile}.` + (/^(VF|TF|SF)$/.test(y) ? " Vermutlich stimmt die Raumnummer nicht überein." : "")));
     const pos = (v) => {
@@ -2190,10 +2141,9 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   // src/js/raeume/personalpruefung.js
   var T_LISTE = "Personalliste";
   var T_ABGL = "Abgleich Personal";
-  function pruefeListe(raw, raeume, add) {
+  function pruefeListe(raw, add) {
     const B = raw.blaetter.pl, l = leseVertraege(B).filter((r) => !r.excluded && r.name), felder = ["oe", "labor"].filter((f) => f in B.map);
-    const bereichFl = new Map(raeume.filter((r) => r.org.laborbereich).map((r) => [einheitKey(r.org.laborbereich), r.org.laborbereich]));
-    const schreibweise = { labor: /* @__PURE__ */ new Map(), oe: /* @__PURE__ */ new Map() }, fremdeBereiche = /* @__PURE__ */ new Set();
+    const schreibweise = { labor: /* @__PURE__ */ new Map(), oe: /* @__PURE__ */ new Map() };
     for (const r of l) {
       const melde = (sev, msg) => add(sev, T_LISTE, "pl", r.row, "", msg), leer2 = felder.filter((f) => !r[f]);
       if (leer2.length) melde("W", `${vollName({ nachname: r.name, vorname: r.vorname })}: Angabe fehlt: ${leer2.map(vertragSpalte).join(", ")}. Die Raumnutzung lässt sich dort nicht zuordnen.`);
@@ -2202,17 +2152,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         if (!w) continue;
         if (alt == null) m.set(k, w);
         else if (alt !== w) melde("W", `${vertragSpalte(f)} „${w}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
-        if (f === "labor" && alt == null && bereichFl.size) {
-          const fl = bereichFl.get(k);
-          if (!fl) fremdeBereiche.add(w);
-          else if (fl !== w) melde("W", `Laborbereich „${w}“ heißt in der Flächenliste „${fl}“.`);
-        }
       }
     }
-    if (fremdeBereiche.size) add("I", T_LISTE, "pl", null, "", `${fremdeBereiche.size} Laborbereiche der Personalliste kommen in der Flächenliste nicht vor: ${[...fremdeBereiche].join(", ")}`);
   }
   function pruefePersonal(raw, raeume, personal, abgl, heute, add) {
-    pruefeListe(raw, raeume, add);
+    pruefeListe(raw, add);
     const B = raw.blaetter;
     if (!B.pe) return;
     const pe = (sev, x, msg) => add(sev, T_ABGL, "pe", x.p.zeilen[0], x.r.label, msg, "person");
@@ -2228,25 +2172,18 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         else if (!q.aktiv && q.beginn > heute) pe("I", { p, r }, `${vollName(p)} ist dem Raum zugeordnet, die Beschäftigung beginnt erst am ${datumText(q.beginn)}.`);
         else if (q.ruhtBis != null) pe("I", { p, r }, `${vollName(p)}: Beschäftigung ruht bis ${datumText(q.ruhtBis)}. Der Arbeitsplatz zählt weiter als belegt.`);
       }
-      const bereiche = [...new Set(r.personen.map((p) => p.pl?.laborbereich).filter(Boolean))], soll = r.org.laborbereich;
+      const bereiche = raumEinheiten(r, "laborbereich");
       if (new Set(bereiche.map(einheitKey)).size > 1) add("I", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Personen aus mehreren Laborbereichen nutzen den Raum: ${bereiche.join(", ")}. Die Fläche wird aufgeteilt.`);
-      if (soll && bereiche.length && !bereiche.some((b) => einheitKey(b) === einheitKey(soll))) add("W", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Laut Flächenliste gehört der Raum zu „${soll}“, genutzt wird er von: ${bereiche.join(", ")}.`, "laborbereich");
     }
     for (const p of ohneRaum(personal, heute)) add(p.aktiv ? "W" : "I", T_ABGL, "pl", p.vertraege[0].row, "", p.aktiv ? `${vollName(p)} (${p.kreis || "ohne Mitarbeiterkreis"}) hat keinen Raum.` : `${vollName(p)} beginnt am ${datumText(p.beginn)} und hat noch keinen Raum.`, "person");
   }
   function personalPaare(raw, raeume, personal, abgl, heute) {
-    const { pe, pl, fb, fl } = raw.blaetter, out = [];
+    const { pe, pl } = raw.blaetter, out = [];
     if (!pl) return out;
-    const orgBlatt = [fb, fl].find((b) => b && "laborbereich" in b.map);
     if (pe) {
       const n = (k) => abgl[k].length, aktiv = personal.filter((p) => p.aktiv), mit = aktiv.filter((p) => p.raeume.length).length;
       out.push({ id: "person", a: pe.blatt, b: pl.blatt, verglichen: n("genau") + n("aehnlich") + n("fehlt"), gleich: n("genau"), abweichend: n("aehnlich") + n("fehlt"), offen: n("mehrdeutig") });
       out.push({ id: "person", a: pl.blatt, b: pe.blatt, verglichen: aktiv.length, gleich: mit, abweichend: aktiv.length - mit, offen: 0 });
-    }
-    if (pe && orgBlatt) {
-      const l = raeume.filter((r) => r.org.laborbereich || r.personen.some((p) => p.pl?.laborbereich)), beide = l.filter((r) => r.org.laborbereich && r.personen.some((p) => p.pl?.laborbereich));
-      const gleich = beide.filter((r) => r.personen.some((p) => p.pl?.laborbereich && einheitKey(p.pl.laborbereich) === einheitKey(r.org.laborbereich))).length;
-      out.push({ id: "laborbereich", a: pl.blatt, b: orgBlatt.blatt, verglichen: beide.length, gleich, abweichend: beide.length - gleich, offen: l.length - beide.length });
     }
     return out;
   }
@@ -2457,27 +2394,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const ohne = raeume.filter((r) => r.flaeche == null && !["vl", "fl", "fb"].some((q) => r.quellen.includes(q)));
     if (ohne.length) add("W", "Flächen", null, null, "", B.fl || B.fb ? `${ohne.length} Räume fehlen in der Flächenliste und haben keine Fläche: ${ohne.map((r) => r.label).join(", ")}` : `Für ${ohne.length} Räume (vor allem Büros) ist keine Fläche hinterlegt. Die Flächenauswertung ist deshalb unvollständig. Abhilfe: zusätzlich die Liste aller Flächen laden oder als Blatt „${BLAETTER.fb.name}“ aufnehmen.`);
     if (B.fb) pruefeBestand(raw, raeume, add);
-    const orgArt = B.fb ? "fb" : "fl";
-    if (B[orgArt] && !orgEbenen(raeume).length) add("I", "Organisation", orgArt, null, "", `Keine Angaben zu ${ORG.map((e) => e.name).join(" und ")} vorhanden.`);
-    else if (!B[orgArt]) add("I", "Organisation", null, null, "", `${ORG.map((e) => e.name).join(" und ")} stehen in der Flächenliste, die nicht geladen ist. Der Reiter „Organisation“ bleibt leer.`);
+    if (!pliste) add("I", "Organisation", null, null, "", "Die Einheiten der Räume folgen aus den Personen der Personalliste, die nicht geladen ist. Der Reiter „Organisation“ bleibt leer.");
     else {
-      ORG.forEach((e, i) => {
-        const schreibweise = /* @__PURE__ */ new Map(), oberhalb = /* @__PURE__ */ new Map(), ueber = ORG[i - 1];
-        for (const r of raeume) {
-          const v = r.org[e.id];
-          if (!v) continue;
-          const alt = schreibweise.get(norm(v));
-          if (alt == null) schreibweise.set(norm(v), v);
-          else if (alt !== v) add("W", "Organisation", orgArt, null, r.label, `${e.name} „${v}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
-          if (!ueber) continue;
-          const o = r.org[ueber.id];
-          if (!o) add("W", "Organisation", orgArt, null, r.label, `${e.name} „${v}“ ohne Angabe zu ${ueber.name}.`);
-          else oberhalb.set(v, (oberhalb.get(v) || /* @__PURE__ */ new Set()).add(o));
-        }
-        for (const [v, s] of oberhalb) if (s.size > 1) add("I", "Organisation", orgArt, null, "", `${e.name} „${v}“ kommt in mehreren Einheiten der Ebene ${ueber.name} vor (${[...s].join(", ")}) und wird dort getrennt gezählt.`);
-      });
-      const offen = raeume.filter((r) => r.nutzung === "labor" && !orgText(r).trim());
-      if (offen.length) add("I", "Organisation", orgArt, null, "", `${offen.length} Räume der Nutzungsart Labor sind keiner Einheit zugeordnet: ${offen.map((r) => r.label).join(", ")}`);
+      const offen = raeume.filter((r) => !r.personen.some((p) => p.pl));
+      if (offen.length) add("I", "Organisation", null, null, "", `${offen.length} von ${raeume.length} Räumen sind keiner Einheit zugeordnet, weil dort keine Person der Personalliste eingetragen ist.`);
     }
     if (B.pl && pliste) pruefePersonal(raw, raeume, pliste.personal, pliste.abgl, pliste.heute, add);
     const fremd = /* @__PURE__ */ new Map();
@@ -3241,7 +3161,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }));
   }
   function zuordnungen() {
-    const ist = S.raeume.flatMap((r) => r.personen.map((p) => ({ ...p, von: r.key, nach: PLAN.ziele.has(p.id) ? PLAN.ziele.get(p.id) : r.key })));
+    const ist = S.raeume.flatMap((r) => r.personen.map((p) => ({ ...p, oe: p.pl?.oe || "", von: r.key, nach: PLAN.ziele.has(p.id) ? PLAN.ziele.get(p.id) : r.key })));
     return [...planStellen(), ...PLAN.neu.map((p) => ({ ...p, von: null, neu: true, nach: PLAN.ziele.get(p.id) ?? null })), ...ist];
   }
   var aenderungen = () => zuordnungen().filter((z) => !z.stelle && (z.neu || z.nach !== z.von)).map((z) => ({ ...z, art: z.neu ? "Neu" : z.nach ? "Umzug" : "Auszug" }));
@@ -3670,7 +3590,7 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
     { id: "etage", t: "Etage", nw: true, w: (r) => r.etage, z: (r) => etageName(r.etage) },
     { id: "name", t: "Bezeichnung", w: (r) => r.name },
     { id: "nutzung", t: "Nutzungsart", w: (r) => nutzungById(r.nutzung).name, z: (r) => `<i class="sw" style="background:${farbe(r.nutzung)}"></i>${nutzungById(r.nutzung).name}` },
-    ...orgEbenen(S.raeume).map((e) => ({ id: e.id, t: e.name, w: (r) => r.org[e.id] })),
+    ...S.personal ? PEBENEN.filter((e) => e.id !== "cluster").map((e) => ({ id: e.id, t: e.name, w: (r) => raumEinheiten(r, e.id).join(", ") })) : [],
     { id: "flaeche", t: "Fläche", n: true, w: (r) => r.flaeche, z: (r) => r.flaeche == null ? "–" : nf2.format(r.flaeche) + " m²" },
     { id: "plaetze", t: "Sitzplätze", n: true, w: (r) => r.plaetze },
     { id: "soll", t: "Arbeitsplätze", n: true, w: (r) => r.soll },
@@ -3691,11 +3611,12 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
     if (r.din) z.push(["DIN 277", [r.din, dinGruppe(r.din)?.name].filter(Boolean).join(", ")]);
     if (r.plaetze) z.push(["Sitzplätze", r.plaetze]);
     if (r.soll != null) z.push(["Arbeitsplätze", `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
-    ORG.forEach((e) => {
-      if (r.org[e.id]) z.push([e.name, r.org[e.id]]);
-    });
+    for (const e of PEBENEN) {
+      const l = raumEinheiten(r, e.id);
+      if (l.length) z.push([e.name, l.join(", ")]);
+    }
     $("#rdTitle").textContent = "Raum " + r.label;
-    $("#rdBody").innerHTML = "<dl>" + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") + "</dl>" + (r.din ? "<p><button data-din>DIN 277 erläutert</button></p>" : "") + "<h3>Zugeordnete Personen</h3>" + (r.personen.length ? "<ul>" + r.personen.map((p) => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}<br><span class="note">${esc(p.oe)}</span>${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich].filter(Boolean).join(", "))}<br>Nutzung bis: ${p.pl.bis == null ? "kein Ende bekannt" : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ""}</li>`).join("") + "</ul>" : '<p class="note">Keine Personen eingetragen.</p>');
+    $("#rdBody").innerHTML = "<dl>" + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") + "</dl>" + (r.din ? "<p><button data-din>DIN 277 erläutert</button></p>" : "") + "<h3>Zugeordnete Personen</h3>" + (r.personen.length ? "<ul>" + r.personen.map((p) => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich].filter(Boolean).join(", "))}<br>Nutzung bis: ${p.pl.bis == null ? "kein Ende bekannt" : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ""}</li>`).join("") + "</ul>" : '<p class="note">Keine Personen eingetragen.</p>');
     $("#raumDlg").showModal();
   }
 
@@ -3703,7 +3624,7 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
   var apListe = () => S.raeume.filter((r) => r.soll != null);
   function freieRaeume() {
     const q = S.frei.suche.trim().toLowerCase();
-    return apListe().filter((r) => r.frei >= S.frei.min && (!S.frei.geb || r.geb === S.frei.geb) && (!q || `${r.label} ${r.key} ${r.name} ${orgText(r)}`.toLowerCase().includes(q))).sort((a, b) => b.frei - a.frei || a.key.localeCompare(b.key));
+    return apListe().filter((r) => r.frei >= S.frei.min && (!S.frei.geb || r.geb === S.frei.geb) && (!q || `${r.label} ${r.key} ${r.name} ${einheitenText(r)}`.toLowerCase().includes(q))).sort((a, b) => b.frei - a.frei || a.key.localeCompare(b.key));
   }
   function renderFrei() {
     const l = apListe(), k = kennzahlen(l), gs = nachGebaeude(l);
@@ -3731,126 +3652,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     $("#frCount").textContent = `${nf0.format(l.length)} Räume mit ${nf0.format(l.reduce((t, r) => t + r.frei, 0))} freien Arbeitsplätzen`;
     $("#frList").innerHTML = l.length ? raumTabelle("freiRaeume", l) : '<p class="note">Kein Raum passt zur Auswahl.</p>';
   }
-  var freiCsv = () => toCsv([["Raum", "Gebäude", "Bezeichnung", "Fläche m²", "Soll", "Belegt", "Frei", ...ORG.map((e) => e.name)], ...sortiereRaeume("freiRaeume", freieRaeume()).map((r) => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...ORG.map((e) => r.org[e.id])])]);
-
-  // src/js/raeume/ansichten/nutzung.js
-  var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze" };
-  var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
-  function renderNutzung() {
-    const N = S.nutz, ebene = PEBENEN.find((e) => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter((e) => e.ab <= S.fc.ziel);
-    $("#nuSeg").innerHTML = PEBENEN.map((e) => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
-    const m = /* @__PURE__ */ new Map();
-    for (const x of plaetze) {
-      const k = einheitVon(x, N.ebene);
-      (m.get(k) || m.set(k, []).get(k)).push(x);
-    }
-    const istRest = (k) => Object.values(REST).includes(k);
-    const gs = [...m].map(([name2, l]) => ({
-      name: name2,
-      l,
-      rest: istRest(name2),
-      personen: new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size,
-      raeume: new Set(l.map((x) => x.r.key)).size,
-      plaetze: l.length,
-      flaeche: sumBy(l, (x) => x.flaeche),
-      frei: istRest(name2) ? null : ereignis.filter((e) => (e.pl[N.ebene] || "ohne Angabe") === name2).length
-    })).sort((a, b) => a.rest - b.rest || a.name.localeCompare(b.name, "de"));
-    if (N.wahl && !m.has(N.wahl)) N.wahl = "";
-    const mit = plaetze.filter((x) => x.art === "person"), gesamt = sumBy(plaetze, (x) => x.flaeche);
-    $("#nuKpis").innerHTML = [
-      [ebene.mehrzahl, gs.filter((g) => !g.rest).length, ""],
-      ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
-      ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
-    const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
-    $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
-${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
-    $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
-      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name) },
-      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
-      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.flaeche, z: (g) => qm(g.flaeche) },
-      { id: "frei", t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: (g) => g.frei, z: (g) => g.frei ?? "–" }
-    ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
-    $("#nuListeCard").classList.toggle("hidden", !N.wahl);
-    if (!N.wahl) return;
-    $("#nuTitel").textContent = N.wahl;
-    $("#nuListe").innerHTML = tabelleHtml(
-      "nutzungListe",
-      [
-        { id: "raum", t: "Raum", nw: true, w: (x) => raumRang(x.r), z: (x) => `<b>${esc(x.r.label)}</b>` },
-        { id: "bez", t: "Bezeichnung", w: (x) => x.r.name },
-        { id: "person", t: "Person", w: (x) => x.p ? vollName(x.p) : null },
-        { id: "kreis", t: "Mitarbeiterkreis", w: (x) => x.pl?.kreis },
-        { id: "bis", t: "Nutzung bis", nw: true, w: (x) => x.pl?.bis, z: (x) => x.pl ? datumText(x.pl.bis) : "–" },
-        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" }
-      ],
-      m.get(N.wahl),
-      { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }
-    );
-  }
-
-  // src/js/raeume/ansichten/organisation.js
-  var einheit = (g, i) => g.pfad[i] ? esc(g.pfad[i]) : `<span class="note">ohne ${ORG[i].name}</span>`;
-  function renderOrg() {
-    const O = S.org, person = O.basis === "person";
-    $("#orBasis").innerHTML = [["person", "Nutzung durch Personen"], ["raum", "Zuordnung laut Flächenliste"]].map(([v, t]) => `<button data-orgbasis="${v}" class="${v === O.basis ? "on" : ""}">${t}</button>`).join("");
-    $("#nuInhalt").classList.toggle("hidden", !person || !S.personal);
-    $("#nuLeer").classList.toggle("hidden", !person || !!S.personal);
-    $("#orRaum").classList.toggle("hidden", person);
-    if (person) {
-      if (S.personal) renderNutzung();
-      return;
-    }
-    const da = orgEbenen(S.raeume).length > 0;
-    $("#orInhalt").classList.toggle("hidden", !da);
-    $("#orLeer").classList.toggle("hidden", da);
-    if (!da) return;
-    const tiefe = ORG.findIndex((e) => e.id === O.ebene);
-    $("#orSeg").innerHTML = ORG.map((e) => `<button data-orgebene="${e.id}" class="${e.id === O.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
-    const oben = {};
-    $("#orFilter").innerHTML = ORG.map((e) => {
-      const l = S.raeume.filter((r) => passtOrg(r, oben)), werte = [...new Set(l.map((r) => r.org[e.id]))].filter(Boolean).sort((a, b) => a.localeCompare(b, "de"));
-      oben[e.id] = O.wahl[e.id];
-      const opt = (v, t) => `<option value="${esc(v)}"${v === (O.wahl[e.id] || "") ? " selected" : ""}>${esc(t)}</option>`;
-      return `<label class="ctl">${e.name} <select data-orgwahl="${e.id}">${opt("", "Alle")}${werte.map((v) => opt(v, v)).join("")}${l.some((r) => !r.org[e.id]) ? opt(OHNE, `ohne ${e.name}`) : ""}</select></label>`;
-    }).join("");
-    const liste2 = S.raeume.filter((r) => passtOrg(r, O.wahl)), gs = nachOrg(liste2, tiefe), k = kennzahlen(liste2);
-    const mit = liste2.filter((r) => ORG.some((e) => r.org[e.id])), km = kennzahlen(mit);
-    $("#orKpis").innerHTML = [
-      ...ORG.map((e, i) => [e.mehrzahl, nf0.format(nachOrg(liste2, i).filter((g) => g.pfad[i]).length), ""]),
-      ["Räume mit Zuordnung", nf0.format(km.raeume), `von ${nf0.format(k.raeume)} Räumen der Auswahl`],
-      ["Fläche mit Zuordnung", km.ohneFlaeche === km.raeume ? "–" : qm(km.flaeche), k.flaeche ? `${pct(km.flaeche, k.flaeche)} % der Auswahl` : ""],
-      ["Büroarbeitsplätze mit Zuordnung", km.apRaeume ? nf0.format(km.soll) : "–", km.apRaeume ? `davon ${nf0.format(km.frei)} frei` : "keine Angaben"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    const mitFl = gs.filter((g) => g.flaeche && g.pfad.some(Boolean)).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...mitFl.map((g) => g.flaeche));
-    const ziel = (g) => `data-orgpfad="${esc(JSON.stringify(g.pfad))}" tabindex="0"`;
-    $("#orLegend").innerHTML = nutzungLegende(mitFl.flatMap((g) => g.liste));
-    $("#orBars").innerHTML = mitFl.map((g) => `<div class="bz breit click" ${ziel(g)}><b>${einheit(g, tiefe)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join("") || '<p class="note">Für diese Auswahl sind keine Flächen mit Zuordnung hinterlegt.</p>';
-    const gebs = (g) => [...new Set(g.liste.map((r) => r.geb))].join(", ");
-    $("#orTable").innerHTML = tabelleHtml("org-" + O.ebene, [
-      ...ORG.slice(0, tiefe + 1).map((e, i) => ({ id: e.id, t: e.name, w: (g) => g.pfad[i], z: (g) => einheit(g, i) })),
-      { id: "geb", t: "Gebäude", w: gebs },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
-      { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
-      { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
-    ], gs, { zeile: (g) => `class="click" ${ziel(g)}` });
-    $("#orCount").textContent = `${nf0.format(liste2.length)} Räume`;
-    $("#orList").innerHTML = raumTabelle("orgRaeume", liste2);
-  }
-  function waehleOrg(pfad2) {
-    S.org.wahl = Object.fromEntries(pfad2.map((v, i) => [ORG[i].id, v || OHNE]));
-    S.org.ebene = ORG[Math.min(pfad2.length, ORG.length - 1)].id;
-  }
-  function waehleOrgEbene(id, wert) {
-    const i = ORG.findIndex((e) => e.id === id);
-    ORG.slice(i).forEach((e) => {
-      delete S.org.wahl[e.id];
-    });
-    if (wert) S.org.wahl[id] = wert;
-  }
+  var freiCsv = () => toCsv([["Raum", "Gebäude", "Bezeichnung", "Fläche m²", "Soll", "Belegt", "Frei", ...PEBENEN.map((e) => e.name)], ...sortiereRaeume("freiRaeume", freieRaeume()).map((r) => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...PEBENEN.map((e) => raumEinheiten(r, e.id).join(", "))])]);
 
   // src/js/raeume/ansichten/plan.js
   var name = (p) => [p.nachname, p.vorname].filter(Boolean).join(", ");
@@ -3881,7 +3683,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const gebs = [...new Set(bel.map((b) => b.raum.geb))];
     if (P.geb && !gebs.includes(P.geb)) P.geb = "";
     $("#plGeb").innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map((g) => `<option${g === P.geb ? " selected" : ""}>${esc(g)}</option>`).join("");
-    const rl = bel.filter((b) => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, orgText(b.raum), ...b.personen.map(name)));
+    const rl = bel.filter((b) => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
     $("#plAnzahl").textContent = `${nf0.format(rl.length)} Räume`;
     $("#plRaeume").innerHTML = rl.length ? rl.map((b) => {
       const r = b.raum, unbekannt = Math.max(0, b.belegt - b.personen.length);
@@ -3900,7 +3702,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   var tabelle = (ch, mitKnopf) => tabelleHtml("aenderungen", [
     { id: "art", t: "Art", w: (z) => z.art },
     { id: "name", t: "Person", w: name },
-    { id: "oe", t: "Org-Einheit", w: (z) => z.oe },
+    { id: "oe", t: "Organisationseinheit", w: (z) => z.oe },
     { id: "von", t: "von", nw: true, w: (z) => rangVon(z.von), z: (z) => z.von == null ? "–" : esc(label(z.von)) },
     { id: "nach", t: "nach", nw: true, w: (z) => rangVon(z.nach), z: (z) => esc(label(z.nach)) },
     ...mitKnopf ? [{ id: "weg", t: "", n: true, z: (z) => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>` }] : []
@@ -3944,6 +3746,73 @@ Keine Räume in den Daten`;
       { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
       { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
     ], gs, { zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"` });
+  }
+
+  // src/js/raeume/ansichten/nutzung.js
+  var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
+  var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
+  function renderNutzung() {
+    const N = S.nutz, ebene = PEBENEN.find((e) => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter((e) => e.ab <= S.fc.ziel);
+    $("#nuSeg").innerHTML = PEBENEN.map((e) => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
+    const belegt = new Set(plaetze.map((x) => x.r)), rest = S.raeume.filter((r) => !belegt.has(r)).map((r) => ({ r, p: null, pl: null, art: "leer", flaeche: r.flaeche || 0 }));
+    const m = /* @__PURE__ */ new Map();
+    for (const x of [...plaetze, ...rest]) {
+      const k = einheitVon(x, N.ebene);
+      (m.get(k) || m.set(k, []).get(k)).push(x);
+    }
+    const istRest = (k) => Object.values(REST).includes(k);
+    const gs = [...m].map(([name2, l]) => ({
+      name: name2,
+      l,
+      rest: istRest(name2),
+      personen: new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size,
+      raeume: new Set(l.map((x) => x.r.key)).size,
+      plaetze: l.filter((x) => x.art !== "leer").length,
+      flaeche: sumBy(l, (x) => x.flaeche),
+      frei: istRest(name2) ? null : ereignis.filter((e) => (e.pl[N.ebene] || "ohne Angabe") === name2).length
+    })).sort((a, b) => a.rest - b.rest || a.name.localeCompare(b.name, "de"));
+    if (N.wahl && !m.has(N.wahl)) N.wahl = "";
+    const mit = plaetze.filter((x) => x.art === "person"), gesamt = sumBy(plaetze, (x) => x.flaeche);
+    $("#nuKpis").innerHTML = [
+      [ebene.mehrzahl, gs.filter((g) => !g.rest).length, ""],
+      ["Räume mit Einheit", new Set(mit.map((x) => x.r.key)).size, `von ${nf0.format(S.raeume.length)} Räumen`],
+      ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
+      ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
+    const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
+    $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
+${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
+    $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
+      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name) },
+      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
+      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
+      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
+      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.flaeche, z: (g) => qm(g.flaeche) },
+      { id: "frei", t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: (g) => g.frei, z: (g) => g.frei ?? "–" }
+    ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
+    $("#nuListeCard").classList.toggle("hidden", !N.wahl);
+    if (!N.wahl) return;
+    $("#nuTitel").textContent = N.wahl;
+    $("#nuListe").innerHTML = tabelleHtml(
+      "nutzungListe",
+      [
+        { id: "raum", t: "Raum", nw: true, w: (x) => raumRang(x.r), z: (x) => `<b>${esc(x.r.label)}</b>` },
+        { id: "bez", t: "Bezeichnung", w: (x) => x.r.name },
+        { id: "person", t: "Person", w: (x) => x.p ? vollName(x.p) : null },
+        { id: "kreis", t: "Mitarbeiterkreis", w: (x) => x.pl?.kreis },
+        { id: "bis", t: "Nutzung bis", nw: true, w: (x) => x.pl?.bis, z: (x) => x.pl ? datumText(x.pl.bis) : "–" },
+        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" }
+      ],
+      m.get(N.wahl),
+      { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }
+    );
+  }
+
+  // src/js/raeume/ansichten/organisation.js
+  function renderOrg() {
+    $("#nuInhalt").classList.toggle("hidden", !S.personal);
+    $("#nuLeer").classList.toggle("hidden", !!S.personal);
+    if (S.personal) renderNutzung();
   }
 
   // src/js/personal/ansichten/check.js
@@ -7365,7 +7234,7 @@ Keine Räume in den Daten`;
     uebernehmePersonal(personal && dateien.find((d) => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map((b) => b.blatt));
     Object.assign(S, { raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && { personal, abgl, heute }), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)] });
     planLeeren();
-    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, org: { basis: personal ? "person" : "raum", ebene: ORG[0].id, wahl: {} }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", lab: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true } });
+    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", lab: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true } });
     ["#frSuche", "#plPerson", "#plRaum"].forEach((s) => {
       $(s).value = "";
     });
@@ -7422,7 +7291,7 @@ Keine Räume in den Daten`;
     renderPlan();
   }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7440,20 +7309,11 @@ Keine Räume in den Daten`;
     } else if (d.bilziel) {
       S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? "" : d.bilziel;
       renderAll();
-    } else if (d.orgbasis) {
-      S.org.basis = d.orgbasis;
-      renderAll();
     } else if (d.nuebene) {
       S.nutz = { ebene: d.nuebene, wahl: "" };
       renderAll();
     } else if (d.nuwahl) {
       S.nutz.wahl = S.nutz.wahl === d.nuwahl ? "" : d.nuwahl;
-      renderAll();
-    } else if (d.orgebene) {
-      S.org.ebene = d.orgebene;
-      renderAll();
-    } else if (d.orgpfad) {
-      waehleOrg(JSON.parse(d.orgpfad));
       renderAll();
     } else if ("plp" in d) waehlePerson(d.plp);
     else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
@@ -7515,10 +7375,6 @@ Keine Räume in den Daten`;
     document.addEventListener("pointermove", tooltip);
     $("#gbSel").onchange = (e) => {
       S.geb = e.target.value;
-      renderAll();
-    };
-    $("#orFilter").onchange = (e) => {
-      waehleOrgEbene(e.target.dataset.orgwahl, e.target.value);
       renderAll();
     };
     $("#blFilter").onchange = (e) => {

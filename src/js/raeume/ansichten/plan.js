@@ -1,8 +1,8 @@
 // Ansicht „Planung“: links Personen, rechts Räume mit Arbeitsplätzen, darunter die Änderungen; dazu der Druckbericht
 import {$, datumText, esc, isoText, nf0, nf2, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
-import {orgText} from '../../kern/org.js';
 import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
+import {einheitenText} from '../../kern/personal.js';
 import {nutzungById} from '../raum.js';
 import {raumRang} from '../model.js';
 import {aenderungen, betroffen, istWeg, planBelegung, planStellen, zuordnungen} from '../plan.js';
@@ -39,7 +39,7 @@ export function renderPlan() {
   const gebs = [...new Set(bel.map(b => b.raum.geb))];
   if (P.geb && !gebs.includes(P.geb)) P.geb = '';
   $('#plGeb').innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map(g => `<option${g === P.geb ? ' selected' : ''}>${esc(g)}</option>`).join('');
-  const rl = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, orgText(b.raum), ...b.personen.map(name)));
+  const rl = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
   $('#plAnzahl').textContent = `${nf0.format(rl.length)} Räume`;
   $('#plRaeume').innerHTML = rl.length ? rl.map(b => {
     const r = b.raum, unbekannt = Math.max(0, b.belegt - b.personen.length);
@@ -63,7 +63,7 @@ export function renderPlan() {
     betroffen().map(b => `<tr><td class="nw">${esc(b.raum.label)}</td><td class="n">${b.raum.soll}</td><td class="n">${b.raum.belegt}</td><td class="n">${b.belegt}${b.ueber ? ` (${b.ueber} über Soll)` : ''}</td><td class="n">${b.frei}</td><td>${esc(b.personen.map(name).join('; '))}</td></tr>`).join('') + '</tbody></table>';
 }
 const tabelle = (ch, mitKnopf) => tabelleHtml('aenderungen', [
-  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, {id: 'oe', t: 'Org-Einheit', w: z => z.oe},
+  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe},
   {id: 'von', t: 'von', nw: true, w: z => rangVon(z.von), z: z => z.von == null ? '–' : esc(label(z.von))}, {id: 'nach', t: 'nach', nw: true, w: z => rangVon(z.nach), z: z => esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>`}] : [])
 ], ch);

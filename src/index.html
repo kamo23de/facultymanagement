@@ -198,25 +198,13 @@
 </section>
 
 <section class="view" id="v-org">
-  <div class="row"><div class="seg" id="orBasis" data-inhalt></div></div>
   <p class="note hidden" id="nuLeer">Dafür wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="nuInhalt">
     <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
     <div class="kpis" id="nuKpis" data-inhalt></div>
-    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit folgt aus der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
+    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
     <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
     <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
-  </div>
-  <div id="orRaum">
-  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie gehören in die Spalten „Laborbereich“ und „Labor“ des Blatts „IuI_Flaechen“. Ersatzweise die ältere Liste der Fakultätsflächen zusammen mit der Raumplanung laden.</p>
-  <div id="orInhalt">
-    <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
-    <div class="kpis" id="orKpis" data-inhalt></div>
-    <div class="card"><h2>Fläche nach Einheit und Nutzungsart</h2><p class="sub">Nur Räume mit Zuordnung. Ein Klick wählt die Einheit.</p>
-      <div class="legend" id="orLegend" data-inhalt></div><div id="orBars" data-inhalt></div></div>
-    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="orTable" data-inhalt></div></div>
-    <div class="card"><div class="row"><h2>Raumliste</h2><span class="note" id="orCount" data-inhalt></span></div><div class="scroll hoch" id="orList" data-inhalt></div></div>
-  </div>
   </div>
 </section>
 
@@ -229,7 +217,7 @@
     <div class="row">
       <label class="ctl">Gebäude <select id="frGeb" data-inhalt></select></label>
       <label class="ctl">mindestens frei <input type="number" id="frMin" min="1" value="1"></label>
-      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Labor"></label>
+      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Einheit"></label>
       <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
 </section>
@@ -266,7 +254,7 @@
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
-        <input type="search" id="plRaum" placeholder="Raum, Person, Labor" aria-label="Raum suchen">
+        <input type="search" id="plRaum" placeholder="Raum, Person, Einheit" aria-label="Raum suchen">
         <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
       <p class="plwahl" id="plWahl" aria-live="polite" data-inhalt></p>
       <div id="plRaeume" data-inhalt></div></div>
