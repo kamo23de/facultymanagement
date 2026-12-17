@@ -40,7 +40,6 @@ nav.tabs{display:flex;gap:2px;padding:0 20px;background:var(--surface);border-bo
 nav.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:10px 14px;color:var(--text-secondary);white-space:nowrap}
 nav.tabs button.on{border-bottom-color:var(--accent);color:var(--text-primary);font-weight:600}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:11px;background:#d03b3b;color:#fff}
-.wip-tab{margin-left:6px;padding:0 5px;font-size:11px;border-radius:4px;background:var(--warning);color:#0b0b0b}
 main{padding:20px;max-width:1500px;margin:0 auto}
 section.view{display:none}
 section.view.on{display:block}
@@ -118,7 +117,36 @@ dt{color:var(--text-secondary)}
 dd{margin:0}
 dialog h3{font-size:13px;margin:16px 0 4px}
 dialog ul{margin:0;padding-left:18px}
+.planung{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.planung{grid-template-columns:minmax(0,1fr)}}
+.plhoch{max-height:260px}
+.plseite input{width:100%}
+#plPersonen{max-height:56vh;overflow:auto;margin:8px 0}
+.plp{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:4px;text-align:left;padding:5px 6px}
+.plp:hover{background:var(--neutral-mid)}
+.plp.on,.platz.on{background:var(--accent);color:#fff}
+.plp.on span{color:#fff}
+.plneu{display:grid;gap:6px;margin-top:8px}
+.plwahl{position:sticky;top:42px;z-index:5;background:var(--card);margin:0 0 10px;padding:8px 0;border-bottom:1px solid var(--grid)}
+#plRaeume{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.plraum{border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.plraum.ueber{border-color:var(--warning)}
+.plraum.over{outline:2px solid var(--accent)}
+.plkopf{display:flex;justify-content:space-between}
+.plaetze{display:grid;gap:4px;margin-top:6px}
+.platz{font-size:12.5px;text-align:left;padding:4px 8px;border:1px solid var(--border);border-radius:5px}
+.platz.neu{border-left:5px solid var(--s1)}
+.platz.unb{color:var(--text-secondary);background:var(--neutral-mid)}
+.platz.leer{border-style:dashed;color:var(--text-secondary)}
+.platz.leer:not(:disabled):hover{border-color:var(--accent);color:var(--text-primary)}
+.platz:disabled{cursor:default}
+#plBericht{display:none}
 @media print{
+  #v-plan>*{display:none}
+  #v-plan>#plBericht{display:block}
+  body:has(#v-plan.on) header{display:none}
+  #plBericht h1{font-size:20px}
+  #plBericht h2{margin-top:18px}
   :root{color-scheme:light;--page:#fff;--card:#fff;--text-primary:#000;--text-secondary:#444;--grid:#ddd;--critical:#b02020;--warn-text:#8a5a00}
   nav,button,#tip{display:none!important}
   main{padding:0}
@@ -141,7 +169,7 @@ dialog ul{margin:0;padding-left:18px}
   <button data-t="campus">Campus</button>
   <button data-t="geb">Gebäude &amp; Flächen</button>
   <button data-t="frei">Freie Plätze</button>
-  <button data-t="plan">Planung<span class="wip-tab">folgt</span></button>
+  <button data-t="plan">Planung</button>
 </nav>
 
 <div id="start">
@@ -205,7 +233,23 @@ dialog ul{margin:0;padding-left:18px}
 </section>
 
 <section class="view" id="v-plan">
-  <div class="card"><h2>Planung</h2><p>Dieser Bereich ist noch leer. Hier werden später Personen den Räumen und Arbeitsplätzen zugeordnet und die Planung als PDF und Excel ausgegeben.</p></div>
+  <div class="kpis" id="plKpis" data-inhalt></div>
+  <div class="card"><div class="row"><h2>Geplante Änderungen</h2><button id="plExcel">Als Excel speichern</button><button id="plPdf">Drucken / als PDF sichern</button><button id="plReset">Alle zurücknehmen</button></div>
+    <p class="sub">Die Planung liegt nur in diesem Fenster. Zum Aufbewahren als Excel speichern; die Datei lässt sich wieder einlesen und enthält dann die geplante Belegung als neuen Stand. Die anderen Reiter zeigen weiter die eingelesenen Daten.</p>
+    <div class="scroll plhoch" id="plListe" data-inhalt></div></div>
+  <div class="planung">
+    <div class="card plseite"><h2>Personen</h2>
+      <input type="search" id="plPerson" placeholder="Name oder Raum" aria-label="Person suchen">
+      <div id="plPersonen" data-inhalt></div>
+      <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
+    <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
+        <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
+        <input type="search" id="plRaum" placeholder="Raum oder Person" aria-label="Raum suchen">
+        <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
+      <p class="plwahl" id="plWahl" aria-live="polite" data-inhalt></p>
+      <div id="plRaeume" data-inhalt></div></div>
+  </div>
+  <div id="plBericht" data-inhalt></div>
 </section>
 </main>
 
@@ -258,10 +302,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     };
     return "\uFEFF" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
   }
-  function download(name, content, type = "text/csv;charset=utf-8") {
+  function download(name2, content, type = "text/csv;charset=utf-8") {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([content], { type }));
-    a.download = name;
+    a.download = name2;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
   }
@@ -282,7 +326,9 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     // Campus: eingefärbte Kennzahl
     geb: "",
     // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
-    frei: { geb: "", min: 1, suche: "" }
+    frei: { geb: "", min: 1, suche: "" },
+    plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true }
+    // Planung: Auswahl und Filter (Änderungen: plan.js)
   };
 
   // src/js/parse.js
@@ -320,6 +366,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       labor: /^labor$/
     } }
   };
+  var PLAN_TITEL = "Raumplanung IuI –";
   var FELDNAME = {
     raum: "Raum",
     typ: "Raumtyp",
@@ -373,11 +420,12 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       for (const sn of wb.SheetNames) {
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, blankrows: true, range: 0 });
         if (!rows.some((r) => r.some((c) => text(c)))) continue;
+        if (text(rows[0]?.[0]).startsWith(PLAN_TITEL)) continue;
         const erk = erkenneBlatt(rows);
         const ort = { datei: d.name, blatt: sn };
         if (!erk) raw.unbekannt.push({ ...ort, kopf: (rows.find((r) => r.some((c) => text(c))) || []).map(text).filter(Boolean).slice(0, 8) });
         else if (raw.blaetter[erk.art]) raw.doppelt.push({ ...ort, art: erk.art });
-        else raw.blaetter[erk.art] = { ...ort, ...erk, zeilen: zeilen(rows, erk) };
+        else raw.blaetter[erk.art] = { ...ort, ...erk, rows, zeilen: zeilen(rows, erk) };
       }
     }
     return raw;
@@ -482,14 +530,18 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     jede("fp", (r, z, neu) => {
       if (!neu) return;
       r.bez.fp = text(z.bez);
+      r.fpZeile = z.zeile;
       r.soll = zahl(z.soll) || 0;
       const b = zahl(z.belegt), f = zahl(z.frei);
       r.belegt = b != null && !isNaN(b) ? b : f != null && !isNaN(f) ? r.soll - f : 0;
     });
     jede("pe", (r, z) => {
       r.bez.pe = r.bez.pe || text(z.bez) || bezAusRaum(z.raum);
-      const p = { nachname: text(z.nachname), vorname: text(z.vorname), oe: text(z.oe) };
-      if (p.nachname && !r.personen.some((x) => x.nachname === p.nachname && x.vorname === p.vorname)) r.personen.push(p);
+      const p = { nachname: text(z.nachname), vorname: text(z.vorname), oe: text(z.oe), id: "z" + z.zeile, zeilen: [z.zeile] };
+      if (!p.nachname) return;
+      const alt = r.personen.find((x) => x.nachname === p.nachname && x.vorname === p.vorname);
+      if (alt) alt.zeilen.push(z.zeile);
+      else r.personen.push(p);
     });
     for (const r of raeume.values()) {
       r.name = r.bez.fl || r.bez.vl || r.bez.fp || r.bez.pe || "";
@@ -649,7 +701,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     const person = /* @__PURE__ */ new Map(), inRaum = /* @__PURE__ */ new Set();
     for (const z of B.pe?.zeilen || []) {
-      const p = parseRaum(z.raum), nn = text(z.nachname), name = [nn, text(z.vorname)].filter(Boolean).join(", ");
+      const p = parseRaum(z.raum), nn = text(z.nachname), name2 = [nn, text(z.vorname)].filter(Boolean).join(", ");
       if (!nn) {
         add("W", "Personen", "pe", z.zeile, p?.label, "Nachname fehlt – die Zeile zählt nicht als Person.");
         continue;
@@ -657,16 +709,16 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       if (!p) continue;
       const g = text(z.geb).toUpperCase();
       if (g && g.split("_").pop() !== p.geb) add("W", "Personen", "pe", z.zeile, p.label, `Gebäude „${g}“ passt nicht zur Raumnummer.`);
-      if (inRaum.has(name + "|" + p.key)) {
-        add("W", "Doppelte Einträge", "pe", z.zeile, p.label, `${name} ist diesem Raum mehrfach zugeordnet und wird einmal gezählt.`);
+      if (inRaum.has(name2 + "|" + p.key)) {
+        add("W", "Doppelte Einträge", "pe", z.zeile, p.label, `${name2} ist diesem Raum mehrfach zugeordnet und wird einmal gezählt.`);
         continue;
       }
-      inRaum.add(name + "|" + p.key);
-      if (!person.has(name)) person.set(name, []);
-      person.get(name).push({ label: p.label, zeile: z.zeile });
+      inRaum.add(name2 + "|" + p.key);
+      if (!person.has(name2)) person.set(name2, []);
+      person.get(name2).push({ label: p.label, zeile: z.zeile });
     }
-    for (const [name, l] of person) if (l.length > 1)
-      add("I", "Personen", "pe", l[1].zeile, l[1].label, `${name} hat ${l.length} Räume: ${l.map((x) => x.label).join(", ")}`);
+    for (const [name2, l] of person) if (l.length > 1)
+      add("I", "Personen", "pe", l[1].zeile, l[1].label, `${name2} hat ${l.length} Räume: ${l.map((x) => x.label).join(", ")}`);
     const fpGesehen = /* @__PURE__ */ new Set();
     for (const z of B.fp?.zeilen || []) {
       const p = parseRaum(z.raum);
@@ -715,6 +767,121 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     for (const [g, n] of fremd) add("I", "Gebäude", null, null, "", `Gebäude „${g}“ (${n} ${n === 1 ? "Raum" : "Räume"}) ist auf dem Campusplan Westerberg nicht verzeichnet.`);
     const rang = { E: 0, W: 1, I: 2 };
     return out.sort((a, b) => rang[a.sev] - rang[b.sev]);
+  }
+
+  // src/js/plan.js
+  var PLAN = {
+    ziele: /* @__PURE__ */ new Map(),
+    // Personen-Id → geplanter Raum (Schlüssel) oder null = ohne Raum
+    neu: [],
+    // geplante neue Personen {id, nachname, vorname, oe}
+    nr: 0
+  };
+  function planLeeren() {
+    PLAN.ziele.clear();
+    PLAN.neu = [];
+    PLAN.nr = 0;
+  }
+  function zuordnungen() {
+    const ist = S.raeume.flatMap((r) => r.personen.map((p) => ({ ...p, von: r.key, nach: PLAN.ziele.has(p.id) ? PLAN.ziele.get(p.id) : r.key })));
+    return [...PLAN.neu.map((p) => ({ ...p, von: null, neu: true, nach: PLAN.ziele.get(p.id) ?? null })), ...ist];
+  }
+  var aenderungen = () => zuordnungen().filter((z) => z.neu || z.nach !== z.von).map((z) => ({ ...z, art: z.neu ? "Neu" : z.nach ? "Umzug" : "Auszug" }));
+  function setzePerson(id, key) {
+    const z = zuordnungen().find((x) => x.id === id);
+    if (!z || key != null && S.raeume.find((r) => r.key === key)?.soll == null && key !== z.von) return false;
+    if (key === z.von) PLAN.ziele.delete(id);
+    else PLAN.ziele.set(id, key);
+    return true;
+  }
+  function neuePerson(nachname, vorname, oe) {
+    const n = text(nachname);
+    if (!n) return null;
+    const p = { id: "neu" + ++PLAN.nr, nachname: n, vorname: text(vorname), oe: text(oe), zeilen: [] };
+    PLAN.neu.push(p);
+    return p.id;
+  }
+  function zuruecknehmen(id) {
+    PLAN.ziele.delete(id);
+    PLAN.neu = PLAN.neu.filter((p) => p.id !== id);
+  }
+  function planBelegung() {
+    const m = new Map(S.raeume.filter((r) => r.soll != null).map((r) => [r.key, { raum: r, belegt: r.belegt, personen: [], zu: 0, ab: 0 }]));
+    for (const z of zuordnungen()) {
+      m.get(z.nach)?.personen.push(z);
+      if (z.nach === z.von) continue;
+      if (m.has(z.von)) m.get(z.von).ab++;
+      if (m.has(z.nach)) m.get(z.nach).zu++;
+    }
+    for (const b of m.values()) {
+      b.belegt = Math.max(0, b.raum.belegt + b.zu - b.ab);
+      b.frei = Math.max(0, b.raum.soll - b.belegt);
+      b.ueber = Math.max(0, b.belegt - b.raum.soll);
+    }
+    return m;
+  }
+  var raumLabel = (key) => S.raeume.find((r) => r.key === key)?.label || "";
+  function planBlaetter() {
+    const B = S.raw.blaetter, out = [], ch = aenderungen(), bel = planBelegung();
+    const kopie = (art) => B[art].rows.map((r) => [...r]);
+    if (B.vl) out.push([BLAETTER.vl.name, kopie("vl")]);
+    if (B.pe) {
+      const { map, kopfzeile } = B.pe, rows = kopie("pe"), kopf = rows[kopfzeile].map(norm), weg = /* @__PURE__ */ new Set();
+      const raumSpalten = kopf.flatMap((k, i) => k === "raum" && i !== map.raum ? [i] : []), standort = kopf.indexOf("standort");
+      const fuelle = (row, z) => {
+        const r = S.raeume.find((x) => x.key === z.nach);
+        row[map.raum] = [r.label, r.name].filter(Boolean).join(", ");
+        raumSpalten.forEach((i) => {
+          row[i] = r.label;
+        });
+        if ("bez" in map) row[map.bez] = r.name;
+        if ("geb" in map) row[map.geb] = `${r.geb[0]}_${r.geb}`;
+        if (standort >= 0) row[standort] = r.geb[0];
+      };
+      for (const z of ch) {
+        if (z.neu) {
+          if (!z.nach) continue;
+          const row = rows[kopfzeile].map(() => null);
+          fuelle(row, z);
+          row[map.nachname] = z.nachname;
+          if ("vorname" in map) row[map.vorname] = z.vorname;
+          if ("oe" in map) row[map.oe] = z.oe;
+          rows.push(row);
+        } else if (z.nach) {
+          fuelle(rows[z.zeilen[0] - 1], z);
+          z.zeilen.slice(1).forEach((n) => weg.add(n - 1));
+        } else z.zeilen.forEach((n) => weg.add(n - 1));
+      }
+      out.push([BLAETTER.pe.name, rows.filter((_, i) => !weg.has(i))]);
+    }
+    if (B.fp) {
+      const { map } = B.fp, rows = kopie("fp");
+      for (const b of bel.values()) {
+        if (!b.zu && !b.ab) continue;
+        const row = rows[b.raum.fpZeile - 1];
+        if ("belegt" in map) row[map.belegt] = b.belegt;
+        if ("frei" in map) row[map.frei] = b.raum.soll - b.belegt;
+      }
+      out.push([BLAETTER.fp.name, rows]);
+    }
+    if (B.fl) out.push([BLAETTER.fl.name, kopie("fl")]);
+    out.push(["Planung", [
+      [PLAN_TITEL + " Änderungen"],
+      ["Art", "Nachname", "Vorname", "Org-Einheit", "Von Raum", "Nach Raum"],
+      ...ch.map((z) => [z.art, z.nachname, z.vorname, z.oe, raumLabel(z.von), raumLabel(z.nach)])
+    ]]);
+    out.push(["Betroffene Räume", [
+      [PLAN_TITEL + " Betroffene Räume"],
+      ["Raum", "Bezeichnung", "Soll", "Belegt bisher", "Belegt geplant", "Frei geplant", "Überbelegt geplant"],
+      ...betroffen().map((b) => [b.raum.label, b.raum.name, b.raum.soll, b.raum.belegt, b.belegt, b.frei, b.ueber])
+    ]]);
+    return out;
+  }
+  var betroffen = () => [...planBelegung().values()].filter((b) => b.zu || b.ab);
+  function planDatei() {
+    const wb = XLSX.utils.book_new();
+    for (const [name2, rows] of planBlaetter()) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name2);
+    return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx", compression: true }));
   }
 
   // src/js/views/check.js
@@ -830,6 +997,42 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   }
   var freiCsv = () => toCsv([["Raum", "Gebäude", "Bezeichnung", "Fläche m²", "Soll", "Belegt", "Frei"], ...freieRaeume().map((r) => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei])]);
 
+  // src/js/views/plan.js
+  var name = (p) => [p.nachname, p.vorname].filter(Boolean).join(", ");
+  var label = (key) => key == null ? "ohne Raum" : S.raeume.find((r) => r.key === key)?.label || key;
+  var passt = (q, ...t) => !q || t.join(" ").toLowerCase().includes(q.trim().toLowerCase());
+  function renderPlan() {
+    const P = S.plan, bel = [...planBelegung().values()], ch = aenderungen(), zu = zuordnungen();
+    if (P.wahl && !zu.some((z) => z.id === P.wahl)) P.wahl = null;
+    $("#plKpis").innerHTML = [
+      ["Änderungen", ch.length, ""],
+      ["freie Arbeitsplätze geplant", sumBy(bel, (b) => b.frei), `bisher ${nf0.format(sumBy(bel, (b) => b.raum.frei))}`],
+      ["überzählig belegt geplant", sumBy(bel, (b) => b.ueber), `bisher ${nf0.format(sumBy(bel, (b) => b.raum.ueber))}`],
+      ["Personen ohne Raum", zu.filter((z) => z.nach == null).length, ""]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
+    const pl = zu.filter((z) => passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), "de"));
+    const box = $("#plPersonen"), oben = box.scrollTop;
+    box.innerHTML = pl.length ? pl.map((z) => `<button class="plp${z.id === P.wahl ? " on" : ""}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}</span><span class="${z.nach == null ? "sev-W" : "note"}">${esc(label(z.nach))}${z.nach !== z.von ? " ●" : ""}</span></button>`).join("") : '<p class="note">Keine Person gefunden.</p>';
+    box.scrollTop = oben;
+    const w = zu.find((z) => z.id === P.wahl);
+    $("#plWahl").innerHTML = w ? `<b>${esc(name(w))}</b> (${esc(label(w.nach))}) ist gewählt. Klicke rechts auf einen freien Platz. ` + (w.nach != null ? `<button data-plraus="${esc(w.id)}">Aus dem Raum nehmen</button> ` : "") + '<button data-plp="">Auswahl aufheben</button>' : "Person anklicken und dann einen freien Platz wählen, oder die Person in einen Raum ziehen.";
+    const gebs = [...new Set(bel.map((b) => b.raum.geb))];
+    if (P.geb && !gebs.includes(P.geb)) P.geb = "";
+    $("#plGeb").innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map((g) => `<option${g === P.geb ? " selected" : ""}>${esc(g)}</option>`).join("");
+    const rl = bel.filter((b) => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, ...b.personen.map(name)));
+    $("#plAnzahl").textContent = `${nf0.format(rl.length)} Räume`;
+    $("#plRaeume").innerHTML = rl.length ? rl.map((b) => {
+      const r = b.raum, unbekannt = Math.max(0, b.belegt - b.personen.length);
+      return `<div class="plraum${b.ueber ? " ueber" : ""}" data-plraum="${esc(r.key)}"><div class="plkopf"><b>${esc(r.label)}</b><span>${b.belegt} von ${r.soll}</span></div><div class="note">${esc(r.name || nutzungById(r.nutzung).name)}${r.flaeche == null ? "" : ", " + nf2.format(r.flaeche) + " m²"}</div><div class="plaetze">` + b.personen.map((p) => `<button class="platz${p.nach !== p.von ? " neu" : ""}${p.id === P.wahl ? " on" : ""}" draggable="true" data-plp="${esc(p.id)}">${esc(name(p))}</button>`).join("") + '<span class="platz unb">belegt, Person nicht genannt</span>'.repeat(unbekannt) + `<button class="platz leer" data-plziel="${esc(r.key)}"${w ? "" : " disabled"}>frei</button>`.repeat(b.frei) + (b.frei || !w ? "" : `<button class="platz leer" data-plziel="${esc(r.key)}">zusätzlich (überbelegt)</button>`) + `</div>${b.ueber ? `<div class="sev-W">⚠ ${b.ueber} über dem Soll</div>` : ""}</div>`;
+    }).join("") : '<p class="note">Kein Raum passt zur Auswahl.</p>';
+    $("#plListe").innerHTML = ch.length ? tabelle(ch, true) : '<p class="note">Noch keine Änderungen geplant.</p>';
+    ["#plExcel", "#plPdf", "#plReset"].forEach((s) => {
+      $(s).disabled = !ch.length;
+    });
+    $("#plBericht").innerHTML = `<h1>Raumplanung Fakultät IuI</h1><p>Geplante Änderungen, Stand ${(/* @__PURE__ */ new Date()).toLocaleDateString("de-DE")}<br>Grundlage: ${esc(S.raw.dateien.join(", "))}${S.demo ? " (fiktive Demodaten)" : ""}</p><h2>Änderungen (${ch.length})</h2>${tabelle(ch, false)}<h2>Betroffene Räume</h2><table><thead><tr><th>Raum</th><th class="n">Soll</th><th class="n">belegt bisher</th><th class="n">belegt geplant</th><th class="n">frei geplant</th><th>Personen geplant</th></tr></thead><tbody>` + betroffen().map((b) => `<tr><td class="nw">${esc(b.raum.label)}</td><td class="n">${b.raum.soll}</td><td class="n">${b.raum.belegt}</td><td class="n">${b.belegt}${b.ueber ? ` (${b.ueber} über Soll)` : ""}</td><td class="n">${b.frei}</td><td>${esc(b.personen.map(name).join("; "))}</td></tr>`).join("") + "</tbody></table>";
+  }
+  var tabelle = (ch, mitKnopf) => `<table><thead><tr><th>Art</th><th>Person</th><th>Org-Einheit</th><th>von</th><th>nach</th>${mitKnopf ? "<th></th>" : ""}</tr></thead><tbody>` + ch.map((z) => `<tr><td>${z.art}</td><td>${esc(name(z))}</td><td>${esc(z.oe)}</td><td class="nw">${z.von == null ? "–" : esc(label(z.von))}</td><td class="nw">${esc(label(z.nach))}</td>${mitKnopf ? `<td class="n"><button data-plundo="${esc(z.id)}">Zurücknehmen</button></td>` : ""}</tr>`).join("") + "</tbody></table>";
+
   // src/js/views/campus.js
   var KARTE = {
     frei: { name: "Freie Arbeitsplätze", f: (g) => g.frei, fmt: (x) => nf0.format(x) },
@@ -858,7 +1061,7 @@ Keine Räume in den Daten`;
   // src/js/render.js
   function renderAll() {
     if (!S.raw) return;
-    ({ check: renderCheck, campus: renderCampus, geb: renderGebaeude, frei: renderFrei })[S.tab]?.();
+    ({ check: renderCheck, campus: renderCampus, geb: renderGebaeude, frei: renderFrei, plan: renderPlan })[S.tab]?.();
   }
 
   // src/js/main.js
@@ -876,8 +1079,12 @@ Keine Räume in den Daten`;
     S.raw = raw;
     S.raeume = baueRaeume(raw);
     S.issues = pruefe(raw, S.raeume);
-    Object.assign(S, { demo, sev: "all", geb: "", frei: { geb: "", min: 1, suche: "" } });
-    $("#frSuche").value = "";
+    planLeeren();
+    Object.assign(S, { demo, sev: "all", geb: "", frei: { geb: "", min: 1, suche: "" }, plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true } });
+    ["#frSuche", "#plPerson", "#plRaum"].forEach((s) => {
+      $(s).value = "";
+    });
+    $("#plNurFrei").checked = true;
     const fehler = S.issues.filter((i) => i.sev === "E").length;
     $("#errBadge").textContent = fehler || "";
     $("#errBadge").classList.toggle("hidden", !fehler);
@@ -887,9 +1094,10 @@ Keine Räume in den Daten`;
     $$("[data-loaded]").forEach((e) => e.classList.remove("hidden"));
     showTab("check");
   }
+  var planVerwerfen = () => !aenderungen().length || confirm("Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?");
   async function ladeDateien(list) {
     const files = [...list];
-    if (!files.length) return;
+    if (!files.length || !planVerwerfen()) return;
     $("#loadErr").textContent = "";
     try {
       const dateien = [];
@@ -901,6 +1109,8 @@ Keine Räume in den Daten`;
     $("#file").value = "";
   }
   function entladen() {
+    if (!planVerwerfen()) return;
+    planLeeren();
     Object.assign(S, { raw: null, raeume: [], issues: [], demo: false });
     $$("[data-loaded]").forEach((e) => e.classList.add("hidden"));
     $$("section.view").forEach((v) => v.classList.remove("on"));
@@ -910,11 +1120,23 @@ Keine Räume in den Daten`;
     $("#fileInfo").textContent = "";
     $("#start").classList.remove("hidden");
   }
+  function ordneZu(id, key) {
+    if (id && setzePerson(id, key)) S.plan.wahl = null;
+    renderPlan();
+  }
   function klick(e) {
-    const t = e.target.closest("[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
-    if (d.raum) zeigeRaum(d.raum);
+    if ("plp" in d) {
+      S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null;
+      renderPlan();
+    } else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
+    else if (d.plraus) ordneZu(d.plraus, null);
+    else if (d.plundo) {
+      zuruecknehmen(d.plundo);
+      renderPlan();
+    } else if (d.raum) zeigeRaum(d.raum);
     else if (d.geb) {
       S.geb = d.geb;
       showTab("geb");
@@ -980,6 +1202,64 @@ Keine Räume in den Daten`;
     $("#frCsv").onclick = () => download("Freie_Arbeitsplaetze.csv", freiCsv());
     $("#ckCsv").onclick = () => download("Analysebericht_Raumdaten.csv", checkCsv());
     $("#ckPrint").onclick = () => window.print();
+    let gezogen = null;
+    const ziel = (e) => gezogen && e.target.closest?.("[data-plraum]");
+    document.addEventListener("dragstart", (e) => {
+      gezogen = e.target.closest?.("[data-plp]")?.dataset.plp || null;
+      if (gezogen) e.dataTransfer.setData("text/plain", "");
+    });
+    document.addEventListener("dragover", (e) => {
+      const z = ziel(e);
+      $$(".plraum.over").forEach((x) => x !== z && x.classList.remove("over"));
+      z?.classList.add("over");
+    });
+    document.addEventListener("drop", (e) => {
+      const z = ziel(e);
+      if (z) ordneZu(gezogen, z.dataset.plraum);
+    });
+    document.addEventListener("dragend", () => {
+      gezogen = null;
+      $$(".plraum.over").forEach((x) => x.classList.remove("over"));
+    });
+    $("#plPerson").oninput = (e) => {
+      S.plan.person = e.target.value;
+      renderPlan();
+    };
+    $("#plRaum").oninput = (e) => {
+      S.plan.raum = e.target.value;
+      renderPlan();
+    };
+    $("#plGeb").onchange = (e) => {
+      S.plan.geb = e.target.value;
+      renderPlan();
+    };
+    $("#plNurFrei").onchange = (e) => {
+      S.plan.nurFrei = e.target.checked;
+      renderPlan();
+    };
+    $("#plNeu").onclick = () => {
+      const id = neuePerson($("#plNn").value, $("#plVn").value, $("#plOe").value);
+      if (!id) {
+        $("#plNn").focus();
+        return;
+      }
+      ["#plNn", "#plVn", "#plOe"].forEach((s) => {
+        $(s).value = "";
+      });
+      S.plan.wahl = id;
+      renderPlan();
+    };
+    $("#plReset").onclick = () => {
+      if (confirm("Alle geplanten Änderungen zurücknehmen?")) {
+        planLeeren();
+        renderPlan();
+      }
+    };
+    $("#plExcel").onclick = () => download("IuI_Raumplanung_Plan.xlsx", planDatei(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    $("#plPdf").onclick = () => window.print();
+    window.addEventListener("beforeunload", (e) => {
+      if (aenderungen().length) e.preventDefault();
+    });
     $("#rdClose").onclick = () => $("#raumDlg").close();
   }
 

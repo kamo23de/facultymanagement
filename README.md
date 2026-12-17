@@ -19,7 +19,7 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
 | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
-| Planung | folgt |
+| Planung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
 
 ## Erwarteter Aufbau der Excel-Datei
 
@@ -43,6 +43,13 @@ Das vierte Blatt liefert die Flächen der Büros und Nebenräume. Es kann auch a
 - Die Nutzungsart wird aus der Raumbezeichnung abgeleitet, ersatzweise aus der DIN-277-Angabe (Regeln in `src/js/raum.js`).
 - Bei abweichenden Flächen hat die Flächenliste Vorrang.
 
+## Planung
+
+- Geplante Belegung = Belegung laut Tabelle + Zugänge − Abgänge. Arbeitsplätze werden je Raum gezählt, einzelne Platznummern gibt es nicht.
+- Überbelegung ist möglich und wird gekennzeichnet.
+- Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
+- Die anderen Reiter zeigen weiter die eingelesenen Daten.
+
 ## Datenschutz
 
 - Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS ist eingebettet.
@@ -59,5 +66,4 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 
 ## Nächste Schritte
 
-1. Planung: Personen Räumen und Arbeitsplätzen zuordnen, Ausgabe als PDF und Excel
-2. Organisationsstruktur: Räume nach Laborbereich und Labor
+1. Organisationsstruktur: Räume nach Laborbereich und Labor

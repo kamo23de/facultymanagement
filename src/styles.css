@@ -31,7 +31,6 @@ nav.tabs{display:flex;gap:2px;padding:0 20px;background:var(--surface);border-bo
 nav.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:10px 14px;color:var(--text-secondary);white-space:nowrap}
 nav.tabs button.on{border-bottom-color:var(--accent);color:var(--text-primary);font-weight:600}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:11px;background:#d03b3b;color:#fff}
-.wip-tab{margin-left:6px;padding:0 5px;font-size:11px;border-radius:4px;background:var(--warning);color:#0b0b0b}
 main{padding:20px;max-width:1500px;margin:0 auto}
 section.view{display:none}
 section.view.on{display:block}
@@ -109,7 +108,36 @@ dt{color:var(--text-secondary)}
 dd{margin:0}
 dialog h3{font-size:13px;margin:16px 0 4px}
 dialog ul{margin:0;padding-left:18px}
+.planung{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.planung{grid-template-columns:minmax(0,1fr)}}
+.plhoch{max-height:260px}
+.plseite input{width:100%}
+#plPersonen{max-height:56vh;overflow:auto;margin:8px 0}
+.plp{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-radius:4px;text-align:left;padding:5px 6px}
+.plp:hover{background:var(--neutral-mid)}
+.plp.on,.platz.on{background:var(--accent);color:#fff}
+.plp.on span{color:#fff}
+.plneu{display:grid;gap:6px;margin-top:8px}
+.plwahl{position:sticky;top:42px;z-index:5;background:var(--card);margin:0 0 10px;padding:8px 0;border-bottom:1px solid var(--grid)}
+#plRaeume{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.plraum{border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.plraum.ueber{border-color:var(--warning)}
+.plraum.over{outline:2px solid var(--accent)}
+.plkopf{display:flex;justify-content:space-between}
+.plaetze{display:grid;gap:4px;margin-top:6px}
+.platz{font-size:12.5px;text-align:left;padding:4px 8px;border:1px solid var(--border);border-radius:5px}
+.platz.neu{border-left:5px solid var(--s1)}
+.platz.unb{color:var(--text-secondary);background:var(--neutral-mid)}
+.platz.leer{border-style:dashed;color:var(--text-secondary)}
+.platz.leer:not(:disabled):hover{border-color:var(--accent);color:var(--text-primary)}
+.platz:disabled{cursor:default}
+#plBericht{display:none}
 @media print{
+  #v-plan>*{display:none}
+  #v-plan>#plBericht{display:block}
+  body:has(#v-plan.on) header{display:none}
+  #plBericht h1{font-size:20px}
+  #plBericht h2{margin-top:18px}
   :root{color-scheme:light;--page:#fff;--card:#fff;--text-primary:#000;--text-secondary:#444;--grid:#ddd;--critical:#b02020;--warn-text:#8a5a00}
   nav,button,#tip{display:none!important}
   main{padding:0}
