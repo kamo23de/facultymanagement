@@ -6959,6 +6959,7 @@ Keine Räume in den Daten`;
     $("#dtSearch").value = "";
   }
   function uebernehmePersonal(datei, demo, fremd = []) {
+    var _a;
     if (!datei) {
       leere();
       return;
@@ -6975,6 +6976,7 @@ Keine Räume in den Daten`;
     Object.assign(PS, neu);
     PS.raw.sheetInfo = PS.raw.sheetInfo.filter((s) => s.kind || !fremd.includes(s.sn));
     PS.isDemo = demo;
+    (_a = PS).today ?? (_a.today = heuteNr());
     runChecks();
   }
   var entladePersonal = leere;

@@ -46,6 +46,7 @@ test('Startseite: aktive Verträge je Mitarbeiterkreis, genutzte Fläche und Geb
   const demo = lade(RAUM, datei('testdaten', 'Testdaten_Personalliste.xlsx')), {get, S, html} = demo;
   assert.equal(S.tab, 'home');
   const v = plain(get('vertraegeJeKreis')()), aktiv = get('PS').recs.filter(r => !r.excluded && get('isActive')(r, get('PS').today));
+  assert.ok(aktiv.length > 100, 'Stichtag ist gesetzt');
   assert.deepEqual([v.gesamt, v.kreise.reduce((t, k) => t + k.n, 0)], [aktiv.length, aktiv.length]);
   assert.deepEqual(v.kreise.map(k => k.kreis).sort(), ['LfbA', 'MTV', 'Professur', 'WiMi']);
   // Vermietete und fremde Flächen zählen nicht als genutzt

@@ -57,6 +57,7 @@ export function uebernehmePersonal(datei, demo, fremd = []) {
   Object.assign(PS, neu);
   PS.raw.sheetInfo = PS.raw.sheetInfo.filter(s => s.kind || !fremd.includes(s.sn));
   PS.isDemo = demo;
+  PS.today ??= heuteNr();
   runChecks();
 }
 export const entladePersonal = leere;
