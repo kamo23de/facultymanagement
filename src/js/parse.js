@@ -14,7 +14,7 @@ export const BLAETTER = {
     raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,
     forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}},
   fl: {name: 'IuI_Flaechenliste', inhalt: 'Ältere Liste der Fakultätsflächen', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
-    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, flaeche: /nutzungsflaeche.*m2|^flaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}}
+    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, orgzu: /^raumnutzungdurch/, flaeche: /nutzungsflaeche.*m2|^flaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}}
 };
 /** Titelzeile der Zusatzblätter in einer ausgegebenen Planung – beim erneuten Einlesen werden sie übergangen */
 export const PLAN_TITEL = 'Raumplanung IuI –';

@@ -56,7 +56,7 @@ test('Abgleich: fehlende und fremde Räume, Lehrraum als Verkehrsfläche, Büro 
     F: [['Raum-Nr.', 'Raumbezeichnung', 'Soll Arbeitsplätze Büro', 'Belegte', 'Freie'], ['AA 0099', 'Büroraum', 1, 0, 1]]});
   assert.ok(d.hat('W', /1 Räume fehlen im Blatt „IuI_Flaechen“: AA 0099/));
   assert.ok(d.hat('I', /nicht der Fakultät zugeordnet: AA 0002 \(Allgemeine Hochschulfläche\)/));
-  assert.ok(d.hat('W', /Hier „Hörsaal“.*„Flur“ \(VF\)/));
+  assert.ok(d.hat('W', /Raumtyp „Hörsaal“ passt nicht zu „Flur“ \(VF\).*Raumnummer/));
   assert.ok(d.hat('W', /1 Büros der Fakultät fehlen im Blatt „F“: AA 0001/));
   assert.ok(!d.hat('W', /Fläche weicht ab/), 'Vergleich mit der ganzen Raumfläche, nicht mit dem Anteil');
 });

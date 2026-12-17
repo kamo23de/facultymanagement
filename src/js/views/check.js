@@ -5,6 +5,7 @@ import {parseRaum} from '../raum.js';
 import {BLAETTER} from '../parse.js';
 import {kennzahlen, raumRang} from '../model.js';
 import {sortiere, tabelleHtml} from '../liste.js';
+import {ANGABEN} from '../abgleich.js';
 import {SEV} from '../checks.js';
 
 const SPALTEN = [
@@ -12,7 +13,7 @@ const SPALTEN = [
   {id: 'thema', t: 'Thema', w: i => i.thema}, {id: 'blatt', t: 'Blatt', w: i => i.blatt}, {id: 'zeile', t: 'Zeile', n: true, w: i => i.zeile},
   {id: 'raum', t: 'Raum', nw: true, w: i => raumRang(parseRaum(i.raum)) || (i.raum ? [i.raum] : null), z: i => esc(i.raum)}, {id: 'msg', t: 'Befund', w: i => i.msg}
 ];
-const anzahl = s => S.issues.filter(i => i.sev === s).length;
+const anzahl = (s, l = S.issues) => l.filter(i => i.sev === s).length;
 export function renderCheck() {
   const k = kennzahlen(S.raeume), B = S.raw.blaetter;
   $('#ckKpis').innerHTML = [[nf0.format(anzahl('E')), 'Fehler'], [nf0.format(anzahl('W')), 'Warnungen'], [nf0.format(anzahl('I')), 'Hinweise'],
@@ -23,9 +24,18 @@ export function renderCheck() {
     {id: 'ort', t: 'Gefunden in', w: ([art]) => B[art] ? `${B[art].datei} › ${B[art].blatt}` : null, z: ([art, d]) => B[art] ? esc(`${B[art].datei} › ${B[art].blatt}`) : d.optional ? 'nicht vorhanden (optional)' : '<b>fehlt</b>'},
     {id: 'zeilen', t: 'Datenzeilen', n: true, w: ([art]) => B[art] ? B[art].zeilen.length : null, z: ([art]) => B[art] ? nf0.format(B[art].zeilen.length) : '–'}
   ], Object.entries(BLAETTER));
-  $('#ckFilter').innerHTML = [['all', 'Alle', S.issues.length], ...Object.entries(SEV).map(([s, n]) => [s, n, anzahl(s)])]
+  const angabe = id => ANGABEN.find(a => a.id === id).name;
+  $('#ckAbgl').innerHTML = !S.abgleich.length ? '<p class="note">Es ist nur ein Blatt geladen, es gibt nichts zu vergleichen.</p>' : tabelleHtml('abgleich', [
+    {id: 'was', t: 'Angabe', w: p => ANGABEN.findIndex(a => a.id === p.id), z: p => `<b>${angabe(p.id)}</b>`}, {id: 'a', t: 'Blatt', w: p => p.a}, {id: 'b', t: 'verglichen mit', w: p => p.b},
+    {id: 'n', t: 'Räume verglichen', n: true, w: p => p.verglichen}, {id: 'gleich', t: 'stimmt überein', n: true, w: p => p.gleich},
+    {id: 'abw', t: 'weicht ab', n: true, w: p => p.abweichend, z: p => p.abweichend ? `<span class="pill sev-W">${nf0.format(p.abweichend)}</span>` : '0'},
+    {id: 'offen', t: 'nicht vergleichbar', n: true, w: p => p.offen}
+  ], S.abgleich, {zeile: p => `class="click${p.id === S.abgl ? ' wahl' : ''}" data-abgl="${p.id}" tabindex="0"`});
+  const auswahlListe = S.issues.filter(i => !S.abgl || i.abgl === S.abgl);
+  $('#ckAbglWahl').innerHTML = S.abgl ? `Nur Befunde zu „${angabe(S.abgl)}“ <button data-abgl="">Alle Befunde zeigen</button>` : '';
+  $('#ckFilter').innerHTML = [['all', 'Alle', auswahlListe.length], ...Object.entries(SEV).map(([s, n]) => [s, n, anzahl(s, auswahlListe)])]
     .map(([v, n, c]) => `<button data-sev="${v}" class="${S.sev === v ? 'on' : ''}">${n} (${nf0.format(c)})</button>`).join('');
-  const l = S.issues.filter(i => S.sev === 'all' || i.sev === S.sev);
+  const l = auswahlListe.filter(i => S.sev === 'all' || i.sev === S.sev);
   $('#ckList').innerHTML = !l.length ? '<p class="note">Keine Befunde.</p>'
     : tabelleHtml('befunde', SPALTEN, l);
 }
