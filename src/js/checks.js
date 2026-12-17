@@ -6,11 +6,13 @@ import {ORG, orgEbenen, orgText} from './org.js';
 import {BLAETTER, FELDNAME} from './parse.js';
 import {bezAusRaum} from './model.js';
 import {gleicheAb} from './abgleich.js';
+import {pruefePersonal} from './personalpruefung.js';
 import {GEBAEUDE} from './campusplan.js';
 
 export const SEV = {E: 'Fehler', W: 'Warnung', I: 'Hinweis'};
 
-export function pruefe(raw, raeume) {
+/** pliste = {personal, abgl, heute}, wenn die Personalliste geladen ist */
+export function pruefe(raw, raeume, pliste = null) {
   const out = [];
   // abgl verbindet den Befund mit der Zeile der Übersicht „Abgleich zwischen den Blättern“ (abgleich.js)
   const add = (sev, thema, art, zeile, raum, msg, abgl = '') => out.push({sev, thema, blatt: art ? raw.blaetter[art]?.blatt || BLAETTER[art].name : '', zeile, raum: raum || '', msg, abgl});
@@ -26,11 +28,14 @@ export function pruefe(raw, raeume) {
     }
   }
   raw.unbekannt.forEach(u => out.push({sev: 'I', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Blatt nicht zugeordnet (Datei ${u.datei}). Gelesene Überschriften: ${u.kopf.join(', ')}`}));
+  if (!B.pl) add('I', 'Aufbau', 'pl', null, '', 'Die Personalliste ist nicht geladen. Nutzung nach Organisationseinheiten, Prüfung der Personendaten und Forecast fehlen deshalb.');
+  else if (raw.uebergangen.length) add('I', 'Aufbau', 'pl', null, '', `Weitere Blätter der Personalliste werden hier nicht gebraucht: ${raw.uebergangen.join(', ')}`);
   raw.doppelt.forEach(u => out.push({sev: 'W', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Zweites Blatt der Art „${BLAETTER[u.art].name}“ (Datei ${u.datei}) wird ignoriert; verwendet wird „${B[u.art].blatt}“ aus ${B[u.art].datei}.`}));
 
   // --- Raumnummern und Doppelungen ---
   const ohneSchluessel = {zeile: 1};
   for (const art of Object.keys(B)) {
+    if (art === 'pl') continue;
     if (art === 'fb') continue;   // eigene Prüfung in pruefeBestand: geteilte Räume stehen dort zu Recht mehrfach
     const gesehen = new Map();
     let gleich = 0;
@@ -148,6 +153,8 @@ export function pruefe(raw, raeume) {
     const offen = raeume.filter(r => r.nutzung === 'labor' && !orgText(r).trim());
     if (offen.length) add('I', 'Organisation', orgArt, null, '', `${offen.length} Räume der Nutzungsart Labor sind keiner Einheit zugeordnet: ${offen.map(r => r.label).join(', ')}`);
   }
+
+  if (B.pl && pliste) pruefePersonal(raw, raeume, pliste.personal, pliste.abgl, pliste.heute, add);
 
   // --- Gebäude ---
   const fremd = new Map();

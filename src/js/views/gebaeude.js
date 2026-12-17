@@ -1,5 +1,5 @@
 // Ansicht „Gebäude & Flächen“: Flächen nach Nutzungsart, Räume je Etage, Raumliste
-import {$, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
+import {$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
 import {S} from '../state.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
@@ -86,6 +86,6 @@ export function zeigeRaum(key) {
   ORG.forEach(e => { if (r.org[e.id]) z.push([e.name, r.org[e.id]]); });
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +
-    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}<br><span class="note">${esc(p.oe)}</span></li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
+    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}<br><span class="note">${esc(p.oe)}</span>${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
   $('#raumDlg').showModal();
 }

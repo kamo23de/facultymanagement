@@ -74,3 +74,42 @@ for (const [n, rows] of [['IuI_Vorlesungsraeume', vl], ['IuI_Personal', pe], ['I
 wb.Props = {CreatedDate: new Date(Date.UTC(2026, 0, 1))};
 XLSX.writeFile(wb, path.join(__dirname, '..', 'testdaten', 'Testdaten_Raumplanung.xlsx'), {compression: true});
 console.log('Testdaten geschrieben:', person, 'Personen');
+
+// --- Personalliste (testdaten/Testdaten_Personalliste.xlsx) zu denselben erfundenen Personen, Stand 1.11.2026 ---
+const tag = (j, m, t) => Math.round(Date.UTC(j, m - 1, t) / 864e5) + 25569;   // Excel-Datumszahl
+const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich'];
+const CLUSTER = {'Musterbereich Nord': 'Cluster A', 'Musterbereich Süd': 'Cluster B', 'Musterbereich West': 'Cluster B', Dekanat: 'Zentral'};
+const pl = [KOPF_PL], gesehen = new Set();
+const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => o[k] ?? null));
+const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, Organisationseinheit: bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
+for (const z of pe.slice(1)) {
+  const [, geb, , , , nachname, vorname] = z, name = nachname + '|' + vorname, n = gesehen.size;
+  if (gesehen.has(name)) continue;
+  gesehen.add(name);
+  if (n % 11 === 10) continue;                                                 // steht nicht in der Personalliste
+  const bereich = BEREICH[geb.slice(2)] || 'Dekanat', befristet = n % 3 === 0, jahr = 2027 + rnd(5);
+  plZeile({Personalnummer: String(100000 + n).padStart(8, '0'), Name: nachname, Vorname: vorname, Mitarbeiterkreis: befristet ? 'WiMi' : ['Professur', 'MTV', 'LfbA'][n % 3], ArbAnteil: 1, 'VZÄ': 1,
+    Vertragsart: befristet ? 'Zeitvertrag' : 'unbefristet', Beginn: '01.11.2026', Vertragsende: befristet ? tag(jahr, 3 + 6 * rnd(2), 0) : null, Ruhestand: tag(befristet ? 2055 : 2028 + rnd(25), 3 + 6 * rnd(2), 0), kw: befristet && n % 2 ? 'x' : null, ...einheit(bereich)});
+}
+const plPerson = i => pl[i];
+const plSetze = (i, feld, wert) => { plPerson(i)[KOPF_PL.indexOf(feld)] = wert; };
+// Absichtliche Fehler der Personalliste
+plSetze(1, 'Vertragsende', tag(2026, 10, 31));                                 // abgelaufen, Raum noch belegt
+plSetze(2, 'Vorname', plPerson(2)[2] + '-Maria');                              // Vorname weicht ab
+plSetze(3, 'Ruhestand', 'bald');                                               // kein Datum
+plSetze(5, 'Laborbereich', null);
+plSetze(6, 'ruht bis', tag(2027, 8, 31)); plSetze(6, 'Ruheanteil', 1);
+plSetze(7, 'Vertretung für', '00999999');                                      // unbekannte Nummer
+plSetze(8, 'Vertragsende', tag(2026, 5, 1)); plSetze(8, 'Vertragsart', 'Zeitvertrag');   // endet vor dem Beginn
+plSetze(9, 'Laborbereich', 'Musterbereich  nord');                             // andere Schreibweise
+plZeile({...Object.fromEntries(KOPF_PL.map((k, i) => [k, pl[4][i]])), Beginn: tag(2027, 9, 1), Vertragsende: tag(2029, 8, 31)});   // Folgevertrag
+plZeile({Personalnummer: '00200001', Name: 'Platane', Vorname: 'Kim', Mitarbeiterkreis: 'Professur', 'VZÄ': 1, Vertragsart: 'unbefristet', Beginn: '01.11.2026', Ruhestand: tag(2045, 2, 28), ...einheit('Musterbereich Süd')});   // ohne Raum
+plZeile({Personalnummer: '00200002', Name: 'Robinie', Vorname: 'Toni', Mitarbeiterkreis: 'WiMi', 'VZÄ': 0.5, Vertragsart: 'Zeitvertrag', Beginn: tag(2027, 9, 1), Vertragsende: tag(2030, 8, 31), ...einheit('Musterbereich West')});   // künftig, ohne Raum
+plZeile({Personalnummer: '00100001', Name: 'Salweide', Vorname: 'Robin', Mitarbeiterkreis: 'MTV', 'VZÄ': 1, Vertragsart: 'Zeitvertrag', Beginn: '01.11.2026', ...einheit('Dekanat')});   // doppelte Nummer, ohne Ende und ohne Raum
+
+const wbP = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(pl), 'Personal');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Studienplätze'], ['Musterstudiengang', 40]]), 'Studierende');
+wbP.Props = wb.Props;
+XLSX.writeFile(wbP, path.join(__dirname, '..', 'testdaten', 'Testdaten_Personalliste.xlsx'), {compression: true});
+console.log('Personalliste geschrieben:', pl.length - 1, 'Zeilen');

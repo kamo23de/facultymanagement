@@ -13,7 +13,10 @@
   <h1>Raumplanung Fakultät IuI</h1>
   <span class="file" id="fileInfo"></span>
   <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
-  <button id="reload" class="hidden" data-loaded>Andere Datei laden</button>
+  <span class="err" id="ergErr" role="alert"></span>
+  <input type="file" id="fileErg" class="hidden" accept=".xlsx,.xls,.xlsm" multiple aria-label="Weitere Excel-Datei auswählen">
+  <button id="ergaenzen" class="hidden" data-loaded title="Zweite Tabelle hinzufügen oder eine geladene durch einen neuen Stand ersetzen">Datei ergänzen</button>
+  <button id="reload" class="hidden" data-loaded>Neu beginnen</button>
 </header>
 <nav class="tabs hidden" id="tabs" data-loaded>
   <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
@@ -22,13 +25,14 @@
   <button data-t="bil">Flächenbilanz</button>
   <button data-t="org">Organisation</button>
   <button data-t="frei">Freie Plätze</button>
+  <button data-t="fc">Forecast</button>
   <button data-t="plan">Planung</button>
 </nav>
 
 <div id="start">
   <div class="drop" id="drop">
-    <h2>Excel-Datei einlesen</h2>
-    <p>Datei hierher ziehen oder auswählen. Mehrere Dateien ergänzen sich, zum Beispiel die Raumplanung und die Liste aller Flächen.</p>
+    <h2>Raumplanung und Personalliste einlesen</h2>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Nutzung nach Organisationseinheiten und der Forecast.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -93,6 +97,16 @@
 </section>
 
 <section class="view" id="v-org">
+  <div class="row"><div class="seg" id="orBasis" data-inhalt></div></div>
+  <p class="note hidden" id="nuLeer">Dafür wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
+  <div id="nuInhalt">
+    <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
+    <div class="kpis" id="nuKpis" data-inhalt></div>
+    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit folgt aus der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
+    <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
+  </div>
+  <div id="orRaum">
   <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie gehören in die Spalten „Laborbereich“ und „Labor“ des Blatts „IuI_Flaechen“. Ersatzweise die ältere Liste der Fakultätsflächen zusammen mit der Raumplanung laden.</p>
   <div id="orInhalt">
     <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
@@ -101,6 +115,7 @@
       <div class="legend" id="orLegend" data-inhalt></div><div id="orBars" data-inhalt></div></div>
     <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="orTable" data-inhalt></div></div>
     <div class="card"><div class="row"><h2>Raumliste</h2><span class="note" id="orCount" data-inhalt></span></div><div class="scroll hoch" id="orList" data-inhalt></div></div>
+  </div>
   </div>
 </section>
 
@@ -116,6 +131,21 @@
       <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum, Bezeichnung, Labor"></label>
       <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
+</section>
+
+<section class="view" id="v-fc">
+  <p class="note hidden" id="fcLeer">Für den Forecast wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
+  <div id="fcInhalt">
+    <div class="row"><div class="row auswahl" id="fcFilter" data-inhalt></div><button id="fcPrint">Drucken / als PDF sichern</button><button id="fcCsv">Als CSV speichern</button></div>
+    <div class="kpis" id="fcKpis" data-inhalt></div>
+    <div class="card"><h2>Frei werdende Arbeitsplätze je Semester</h2>
+      <p class="sub">Ein Arbeitsplatz wird am Tag nach dem Vertragsende oder dem Ruhestand frei, je nachdem, was früher liegt. Eine Verlängerung ist nicht berücksichtigt. Semester nach dem gewählten Datum sind blasser.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Stelle entfällt (kw oder Vertretung)</span><span><i style="background:var(--s0)"></i>voraussichtlich nachbesetzt</span></div>
+      <div id="fcVerlauf" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Wer verlässt welchen Raum?</h2><span class="note" id="fcCount" data-inhalt></span></div><div class="scroll hoch" id="fcListe" data-inhalt></div></div>
+    <div class="card"><h2>Betroffene Räume</h2><p class="sub">Belegung am gewählten Datum, wenn niemand nachrückt. Gezählt werden alle Abgänge im Raum.</p><div class="scroll hoch" id="fcRaeume" data-inhalt></div></div>
+    <div class="card"><h2>Personen ohne Raum</h2><p class="sub">Aus der Personalliste: beschäftigt oder mit künftigem Beginn, aber in der Raumtabelle keinem Raum zugeordnet.</p><div class="scroll hoch" id="fcBedarf" data-inhalt></div></div>
+  </div>
 </section>
 
 <section class="view" id="v-plan">
