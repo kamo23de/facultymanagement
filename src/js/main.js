@@ -11,6 +11,7 @@ import {gleicheAb} from './abgleich.js';
 import {personalPaare} from './personalpruefung.js';
 import {pruefe} from './checks.js';
 import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
+import {initFeedback} from './feedback.js';
 import {bilanzCsv, zeigeDin} from './views/bilanz.js';
 import {checkCsv} from './views/check.js';
 import {forecastCsv} from './views/forecast.js';
@@ -120,6 +121,7 @@ function tooltip(e) {
 }
 
 export function init() {
+  initFeedback();
   $('#file').onchange = e => ladeDateien(e.target.files);
   $('#fileErg').onchange = e => ladeDateien(e.target.files);
   $('#ergaenzen').onclick = () => $('#fileErg').click();

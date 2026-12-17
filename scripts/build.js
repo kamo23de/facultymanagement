@@ -24,12 +24,25 @@ function bundle(options) {
   }, options)).outputFiles[0].text;
 }
 
+/** Adresse des Feedback-Dienstes aus feedback.config.json; die Umgebungsvariable FEEDBACK_URL hat Vorrang (nur für Tests).
+ *  Leer = kein Dienst, die Anwendung bleibt ganz ohne Netzwerkzugriff. Erlaubt ist https, http nur für den eigenen Rechner. */
+function feedbackUrl() {
+  const url = String(process.env.FEEDBACK_URL ?? JSON.parse(read('feedback.config.json')).url ?? '').trim();
+  if (!url) return '';
+  const u = new URL(url);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) throw new Error('Die Feedback-Adresse muss mit https:// beginnen: ' + url);
+  return u.href;
+}
+
 function buildHtml() {
   const demo = n => `'${fs.readFileSync(path.join(root, 'testdaten', n)).toString('base64')}'`;
   let app = bundle({entryPoints: [path.join(root, 'src/js/app.js')]});
   app = put(app, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, demo('Testdaten_Raumplanung.xlsx'), 'src/js/main.js');
   app = put(app, /(['"])\/\*DEMO_PERSONAL_B64\*\/\1/, demo('Testdaten_Personalliste.xlsx'), 'src/js/main.js');
+  const fb = feedbackUrl();
+  app = put(app, /(['"])\/\*FEEDBACK_URL\*\/\1/, JSON.stringify(fb), 'src/js/feedback.js');
   let html = read('src/index.html');
+  if (fb) html = put(html, /connect-src 'none'(?=; form-action)/, 'connect-src ' + new URL(fb).origin, 'src/index.html');
   html = put(html, '<style>/*CSS*/</style>', `<style>\n${read('src/styles.css')}</style>`, 'src/index.html');
   html = put(html, '<script>/*XLSX*/</script>', `<script>${safe(read('node_modules/xlsx/dist/xlsx.core.min.js'))}</script>`, 'src/index.html');
   return put(html, '<script>/*APP*/</script>', `<script>\n${safe(app)}</script>`, 'src/index.html');

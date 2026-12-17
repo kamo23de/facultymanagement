@@ -1,7 +1,7 @@
 # Raumplanung Fakultät IuI
 
 Interaktives Werkzeug für die Raumplanung der Fakultät, Gegenstück zur [Personalplanung](https://github.com/kamo23de/iui_planung).
-Es läuft **vollständig lokal im Browser**. Es werden keine Daten gespeichert oder übertragen.
+Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gespeichert oder übertragen.
 
 ## Benutzung
 
@@ -93,9 +93,17 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 - Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
 - Die anderen Reiter zeigen weiter die eingelesenen Daten.
 
+## Feedback
+
+Der Knopf **Feedback** in der Kopfzeile nimmt Fehler, Verbesserungen und allgemeine Rückmeldungen entgegen. Ein GitHub-Konto ist nicht nötig: Ein Weiterleitungsdienst legt daraus ein Issue in einem privaten Repository an.
+
+- Gesendet werden nur der Dialoginhalt und, abwählbar, Ansicht, Art der Daten (Demo oder eigene Tabellen), Bildschirmgröße und Browser. Enthält der Text Namen oder Personalnummern aus den geladenen Tabellen, warnt der Dialog vor dem Senden.
+- Es ist derselbe Dienst wie für die Personalplanung, dort liegen auch Code und [Anleitung](https://github.com/kamo23de/iui_planung/blob/main/feedback-worker/ANLEITUNG.md). Rückmeldungen beider Anwendungen landen im selben Repository; die der Raumplanung beginnen im Betreff mit „Raumplanung:“.
+- Die Adresse steht in `feedback.config.json`. Ist sie leer, ist Senden gesperrt und die Anwendung hat keinerlei Netzwerkzugriff.
+
 ## Datenschutz
 
-- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS ist eingebettet.
+- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS ist eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt.
 - **Echte Excel-Dateien gehören nicht in dieses Repository**, es ist öffentlich. Die `.gitignore` schließt sie aus.
 
 ## Entwicklung

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung (connect-src 'none'). Alle Daten bleiben lokal. -->
+<!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung. Einzige Ausnahme ist die Adresse des Feedback-Dienstes
+     aus feedback.config.json, die der Build in connect-src einträgt. Nur der Feedback-Dialog nutzt sie und sendet nur seinen eigenen Inhalt. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
 <title>Raumplanung Fakultät IuI</title>
 <style>/*CSS*/</style>
@@ -13,6 +14,7 @@
   <h1>Raumplanung Fakultät IuI</h1>
   <span class="file" id="fileInfo"></span>
   <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
+  <button id="fbBtn" title="Fehler melden, Verbesserung vorschlagen oder allgemeine Rückmeldung geben">Feedback</button>
   <span class="err" id="ergErr" role="alert"></span>
   <input type="file" id="fileErg" class="hidden" accept=".xlsx,.xls,.xlsm" multiple aria-label="Weitere Excel-Datei auswählen">
   <button id="ergaenzen" class="hidden" data-loaded title="Zweite Tabelle hinzufügen oder eine geladene durch einen neuen Stand ersetzen">Datei ergänzen</button>
@@ -37,7 +39,7 @@
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
   </div>
-  <p class="note">Alle Daten bleiben auf diesem Rechner. Sie liegen nur im Arbeitsspeicher und sind nach dem Schließen des Fensters weg.</p>
+  <p class="note">Alle eingelesenen Daten bleiben auf diesem Rechner. Sie liegen nur im Arbeitsspeicher und sind nach dem Schließen des Fensters weg.</p>
 </div>
 
 <main>
@@ -172,6 +174,25 @@
 
 <dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
 <dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
+<dialog id="fbDlg" class="fb" aria-labelledby="fbTitle"><div class="dh"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" aria-label="Schließen">✕</button></div>
+  <div id="fbForm">
+    <p class="note">Ihre Rückmeldung geht direkt an das Entwicklungsteam. Ein GitHub-Konto ist nicht nötig.</p>
+    <p class="err hidden" id="fbAus">Der Feedback-Dienst ist in dieser Fassung nicht eingerichtet, Senden ist nicht möglich.</p>
+    <div class="seg" id="fbArt" role="group" aria-label="Kategorie"><button data-fbart="fehler">Fehler</button><button data-fbart="verbesserung">Verbesserung</button><button data-fbart="allgemein">Allgemein</button></div>
+    <label>Betreff (optional)<input id="fbBetreff" maxlength="87"></label>
+    <label>Beschreibung<textarea id="fbText" rows="7" maxlength="4000" placeholder="Was ist passiert, was haben Sie erwartet? Bei Fehlern: Welche Schritte führen dorthin?"></textarea></label>
+    <div class="note rechts" id="fbAnzahl"></div>
+    <label>Ihr Name (optional)<input id="fbName" maxlength="100" autocomplete="name"></label>
+    <label class="ctl"><input type="checkbox" id="fbKontext" checked> Technische Angaben mitsenden</label>
+    <ul class="note" id="fbKontextListe"></ul>
+    <input id="fbWebsite" class="fbfalle" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="fbwarn hidden" id="fbWarn" role="alert"></p>
+    <p class="note">Gesendet wird nur, was Sie hier sehen, keine Daten aus den geladenen Tabellen. Bitte keine Namen, Personalnummern oder anderen Angaben zu Beschäftigten eintragen.</p>
+    <p class="err" id="fbStatus" role="status"></p>
+    <div class="row rechts"><button id="fbKopieren" class="hidden">Text kopieren</button><button id="fbAbbrechen">Abbrechen</button><button id="fbSenden" class="haupt">Senden</button></div>
+  </div>
+  <div id="fbDanke" class="hidden"><p><b>Vielen Dank!</b> <span id="fbNummer"></span></p><div class="row rechts"><button id="fbWeitere">Weitere Rückmeldung</button><button id="fbFertig" class="haupt">Schließen</button></div></div>
+</dialog>
 <div id="tip" class="hidden" aria-hidden="true"></div>
 <script>/*XLSX*/</script>
 <script>/*APP*/</script>
