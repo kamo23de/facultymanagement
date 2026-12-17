@@ -10,13 +10,17 @@ export const BLAETTER = {
     raum: /^raum(nr|nummer)?$/, geb: /^gebaeude$/, bez: /^bezeichnung$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, oe: /^orgeinheit|^organisationseinheit/}},
   fp: {name: 'IuI_freiePlätze', inhalt: 'Arbeitsplätze in Büroräumen', pflicht: ['raum', 'soll'], soll: ['bez', 'belegt', 'frei'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, org: /orgzuordnung/, soll: /^soll.*arbeitsplaetze/, belegt: /^belegt/, frei: /^freie?/}},
-  fl: {name: 'IuI_Flaechen', inhalt: 'Flächen aller Räume (optional)', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
+  fb: {name: 'IuI_Flaechen', inhalt: 'Flächen mit Rechtsverhältnis und Nutzung', optional: true, pflicht: ['raum', 'flaeche', 'orgzu'], soll: ['bez', 'din', 'nutzart', 'recht', 'forschung', 'summe'], felder: {
+    raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,
+    forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}},
+  fl: {name: 'IuI_Flaechenliste', inhalt: 'Ältere Liste der Fakultätsflächen', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, flaeche: /nutzungsflaeche.*m2|^flaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}}
 };
 /** Titelzeile der Zusatzblätter in einer ausgegebenen Planung – beim erneuten Einlesen werden sie übergangen */
 export const PLAN_TITEL = 'Raumplanung IuI –';
 export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze: 'Sitzplätze', flaeche: 'Fläche', nachname: 'Nachname', vorname: 'Vorname',
-  oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277-1'};
+  oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277 - Flächengliederung',
+  nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung'};
 
 /** Überschriftenzeile eines Blatts suchen (erste 10 Zeilen) und das Blatt einer Art zuordnen. */
 export function erkenneBlatt(rows) {

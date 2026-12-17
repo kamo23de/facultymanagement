@@ -18,6 +18,7 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 | Datenprüfung | Gefundene Blätter und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
+| Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
 | Organisation | Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
 | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
 | Planung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
@@ -33,7 +34,8 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_Vorlesungsraeume | room_name, room_type_name | building_name, room_number_of_seats, room_base_area |
 | IuI_Personal | Raum („AA 0006, Büroraum“), Nachname | Gebäude, Bezeichnung, Vorname, Org-Einheit |
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
-| IuI_Flaechen (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
+| IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²], Laborbereich, Labor |
+| Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
 
 Das vierte Blatt liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
@@ -44,7 +46,15 @@ Das vierte Blatt liefert die Flächen der Büros und Nebenräume sowie Laborbere
 - Freie Plätze = Soll − belegt, mindestens 0. Überbelegte Räume werden getrennt gezählt und nicht verrechnet.
 - „Belegt“ stammt aus dem Blatt IuI_freiePlätze. Abweichungen vom Personalblatt meldet die Datenprüfung.
 - Die Nutzungsart wird aus der Raumbezeichnung abgeleitet, ersatzweise aus der DIN-277-Angabe (Regeln in `src/js/raum.js`).
-- Bei abweichenden Flächen hat die Flächenliste Vorrang.
+- Bei abweichenden Flächen hat die Flächenliste Vorrang, außer bei Lehrräumen, die laut IuI_Flaechen nicht der Fakultät gehören.
+
+## Flächenbilanz
+
+- Grundlage ist allein das Blatt IuI_Flaechen. Es enthält die ganze Hochschule; voreingestellt ist die Org.-Zuordnung der Fakultät. In die übrigen Reiter kommen nur Räume der Fakultät und Räume, die in einem anderen Blatt stehen.
+- Geteilte Räume zählen mit dem Anteil je Nutzer.
+- Drittmittelfinanzierte Forschung ist in den Daten ein Merkmal der Eigennutzung. Die Bilanz führt sie getrennt, damit die Summe aufgeht.
+- „SF“ (Sanitärflächen) ist keine Gruppe der DIN 277, sondern gehört nach der Norm zu NUF 7.
+- Die Datenprüfung gleicht das Blatt in sich (Anteile und Summe, DIN-ID und Gruppe, Gebäude) und mit den übrigen Blättern ab.
 
 ## Organisationsstruktur
 

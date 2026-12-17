@@ -19,6 +19,7 @@
   <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
   <button data-t="campus">Campus</button>
   <button data-t="geb">Gebäude &amp; Flächen</button>
+  <button data-t="bil">Flächenbilanz</button>
   <button data-t="org">Organisation</button>
   <button data-t="frei">Freie Plätze</button>
   <button data-t="plan">Planung</button>
@@ -62,7 +63,7 @@
 <section class="view" id="v-geb">
   <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label></div>
   <div class="kpis" id="gbKpis" data-inhalt></div>
-  <div class="card"><h2>Fläche nach Nutzungsart</h2>
+  <div class="card"><div class="row"><h2>Fläche nach Nutzungsart</h2><button data-din>DIN 277 erläutert</button></div>
     <div class="legend" id="gbLegend" data-inhalt></div>
     <div id="gbBars" class="mb" data-inhalt></div>
     <div class="scroll" id="gbNutz" data-inhalt></div></div>
@@ -70,8 +71,25 @@
   <div class="card"><h2>Raumliste</h2><div class="scroll hoch" id="gbList" data-inhalt></div></div>
 </section>
 
+<section class="view" id="v-bil">
+  <p class="note hidden" id="blLeer">Für die Flächenbilanz fehlt das Blatt „IuI_Flaechen“ mit den Spalten „Org.-Zuordnung“, „Rechtsverhältnis“, „Nutzungsart“ und „Anteil Raumfläche“.</p>
+  <div id="blInhalt">
+    <div class="row"><div class="row auswahl" id="blFilter" data-inhalt></div><button id="blPrint">Drucken / als PDF sichern</button><button id="blCsv">Als CSV speichern</button></div>
+    <div class="kpis" id="blKpis" data-inhalt></div>
+    <div class="card"><h2>Nutzung und Rechtsverhältnis</h2><p class="sub">Drittmittelfinanzierte Forschung ist Teil der Eigennutzung und hier getrennt ausgewiesen, damit die Summe aufgeht.</p>
+      <div class="scroll" id="blMatrix" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Flächengliederung nach DIN 277</h2><button data-din>DIN 277 erläutert</button></div>
+      <p class="sub" id="blDinHinweis">Flure, Treppen und Technikräume sind in den Daten der „Allgemeinen Hochschulfläche“ zugeordnet und deshalb hier nicht enthalten.</p>
+      <div class="scroll" id="blDin" data-inhalt></div></div>
+    <div class="card"><div class="row"><h2>Vergleich</h2><div class="seg" id="blSeg" data-inhalt></div></div>
+      <div class="legend" id="blLegend" data-inhalt></div><div id="blBars" class="mb" data-inhalt></div>
+      <div class="scroll hoch" id="blGruppen" data-inhalt></div></div>
+    <div class="card" id="blListeCard"><div class="row"><h2>Flächenliste</h2><span class="note" id="blCount" data-inhalt></span></div><div class="scroll hoch" id="blListe" data-inhalt></div></div>
+  </div>
+</section>
+
 <section class="view" id="v-org">
-  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie stehen in der Liste aller Flächen (Spalten „Laborbereich“ und „Labor“). Bitte diese Datei zusammen mit der Raumplanung laden.</p>
+  <p class="note hidden" id="orLeer">In den geladenen Daten sind keine Laborbereiche oder Labore eingetragen. Sie gehören in die Spalten „Laborbereich“ und „Labor“ des Blatts „IuI_Flaechen“. Ersatzweise die ältere Liste der Fakultätsflächen zusammen mit der Raumplanung laden.</p>
   <div id="orInhalt">
     <div class="row"><div class="seg" id="orSeg" data-inhalt></div><div class="row auswahl" id="orFilter" data-inhalt></div></div>
     <div class="kpis" id="orKpis" data-inhalt></div>
@@ -119,6 +137,7 @@
 </main>
 
 <dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
+<dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
 <div id="tip" class="hidden" aria-hidden="true"></div>
 <script>/*XLSX*/</script>
 <script>/*APP*/</script>

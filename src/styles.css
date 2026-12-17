@@ -112,6 +112,12 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .kachel.ohne{border-style:dashed;border-left-style:solid}
 #tip{position:fixed;z-index:50;pointer-events:none;white-space:pre-line;background:var(--text-primary);color:var(--page);font-size:12.5px;padding:6px 10px;border-radius:6px;max-width:280px}
 dialog{border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text-primary);width:min(540px,92vw);padding:18px 22px}
+dialog.breit{width:min(860px,94vw)}
+.dinbaum{display:grid;gap:4px;margin:12px 0}
+.dinbaum div{border-left:4px solid var(--s1);background:var(--neutral-mid);padding:5px 10px;border-radius:4px}
+.dinbaum .note{margin-left:8px}
+.dinbaum .e1{margin-left:24px}
+.dinbaum .e2{margin-left:48px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dh{display:flex;justify-content:space-between;align-items:center}
 dl{display:grid;grid-template-columns:130px 1fr;gap:5px 12px;margin:0}
@@ -150,6 +156,7 @@ dialog ul{margin:0;padding-left:18px}
   #plBericht h1{font-size:20px}
   #plBericht h2{margin-top:18px}
   :root{color-scheme:light;--page:#fff;--card:#fff;--text-primary:#000;--text-secondary:#444;--grid:#ddd;--critical:#b02020;--warn-text:#8a5a00}
+  #blListeCard,#blFilter~button{display:none}
   nav,button,#tip{display:none!important}
   main{padding:0}
   .scroll{max-height:none;overflow:visible}

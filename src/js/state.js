@@ -2,6 +2,7 @@
 export const S = {
   raw: null,        // eingelesene Blätter (parse.js)
   raeume: [],       // zusammengeführtes Raummodell (model.js)
+  bilanz: [],       // Zeilen der Flächenbilanz, alle Einheiten (bilanz.js)
   issues: [],       // Befunde der Datenprüfung (checks.js)
   demo: false, tab: 'check',
   sev: 'all',       // Datenprüfung: angezeigter Schweregrad
@@ -9,6 +10,7 @@ export const S = {
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
   frei: {geb: '', min: 1, suche: ''},
   org: {ebene: 'laborbereich', wahl: {}},   // Organisation: gezeigte Ebene, gewählte Einheit je Ebene
+  bil: {org: '', geb: '', recht: '', form: '', gruppe: 'geb'},   // Flächenbilanz: Filter und Vergleich
   sort: {},         // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
   plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)
 };

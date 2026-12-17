@@ -103,7 +103,7 @@ test('CSV: Formeln aus Zellen werden entschärft', () => {
 
 test('Testdaten: alle vier Blätter erkannt, eingebaute Fehler gefunden', () => {
   const raw = get('leseDateien')([{name: 't', data: new Uint8Array(fs.readFileSync(path.join(root, 'testdaten/Testdaten_Raumplanung.xlsx')))}]);
-  assert.deepEqual(Object.keys(raw.blaetter).sort(), ['fl', 'fp', 'pe', 'vl']);
+  assert.deepEqual(Object.keys(raw.blaetter).sort(), ['fb', 'fp', 'pe', 'vl']);
   const i = get('pruefe')(raw, get('baueRaeume')(raw));
   assert.equal(i.filter(x => x.sev === 'E').length, 3);
 });
