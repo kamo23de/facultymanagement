@@ -69,7 +69,7 @@ function markiereDoppelte(rows, daten) {
 
 /** Dateien [{name, data: Uint8Array}] einlesen. Mehrere Dateien ergänzen sich (z. B. Modell + Flächenliste). */
 export function leseDateien(dateien) {
-  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], uebergangen: []};
+  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: []};
   for (const d of dateien) {
     const wb = XLSX.read(d.data, {type: 'array'});
     for (const sn of wb.SheetNames) {
@@ -89,9 +89,7 @@ export function leseDateien(dateien) {
       }
     }
   }
-  // Die übrigen Blätter der Personalliste (Studierende, Ermäßigungen) gehören zur Personalplanung und werden hier nicht gebraucht
-  const plDatei = raw.blaetter.pl?.datei, fremd = u => u.datei === plDatei;
-  raw.uebergangen = raw.unbekannt.filter(fremd).map(u => u.blatt);
-  raw.unbekannt = raw.unbekannt.filter(u => !fremd(u));
+  // Die übrigen Blätter der Personaldatei (Studierende, Ermäßigungen, Lehre) liest und prüft der Bereich Personal
+  raw.unbekannt = raw.unbekannt.filter(u => u.datei !== raw.blaetter.pl?.datei);
   return raw;
 }

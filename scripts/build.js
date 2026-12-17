@@ -1,6 +1,6 @@
 // Baut eine einzige, offline lauffähige HTML-Datei aus
 //   src/index.html (Gerüst), src/styles.css, src/js/ (ES-Module, Einstieg src/js/app.js)
-// und der eingebetteten Bibliothek SheetJS. Die Module bündelt esbuild.
+// und den eingebetteten Bibliotheken SheetJS und Chart.js. Die Module bündelt esbuild.
 // Aufruf: npm install && npm run build
 'use strict';
 const fs = require('fs');
@@ -45,6 +45,7 @@ function buildHtml() {
   if (fb) html = put(html, /connect-src 'none'(?=; form-action)/, 'connect-src ' + new URL(fb).origin, 'src/index.html');
   html = put(html, '<style>/*CSS*/</style>', `<style>\n${read('src/styles.css')}</style>`, 'src/index.html');
   html = put(html, '<script>/*XLSX*/</script>', `<script>${safe(read('node_modules/xlsx/dist/xlsx.core.min.js'))}</script>`, 'src/index.html');
+  html = put(html, '<script>/*CHARTJS*/</script>', `<script>${safe(read('node_modules/chart.js/dist/chart.umd.js'))}</script>`, 'src/index.html');
   return put(html, '<script>/*APP*/</script>', `<script>\n${safe(app)}</script>`, 'src/index.html');
 }
 

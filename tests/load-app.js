@@ -32,7 +32,7 @@ function festeUhr(jahr, monat, tag) {
  *  Rückgabe: Funktion get(ausdruck) wertet einen Ausdruck mit allen exportierten Namen aus, z. B. get('toDay')(2026, 9, 1).
  *  heute: fester Tag [Jahr, Monat, Tag]; elemente: Map, in der Seitenelemente je Selektor erhalten bleiben (sonst jedes Mal neu). */
 function loadApp({heute = null, elemente = null} = {}) {
-  const el = () => ({classList: {add() {}, remove() {}, toggle() {}}, style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, value: '', textContent: '', innerHTML: ''});
+  const el = () => ({classList: {add() {}, remove() {}, toggle() {}}, style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, value: '', textContent: '', innerHTML: '', parentElement: {style: {}, querySelector: () => null, appendChild() {}}, appendChild() {}});
   const hole = s => { if (!elemente) return el(); if (!elemente.has(s)) elemente.set(s, el()); return elemente.get(s); };
   const document = {
     querySelector: hole, querySelectorAll: () => [], getElementById: id => hole('#' + id), createElement: () => el(),
@@ -41,7 +41,7 @@ function loadApp({heute = null, elemente = null} = {}) {
   const ctx = {
     console, Intl, Math, Date: heute ? festeUhr(...heute) : Date, JSON, Number, String, Array, Object, Set, Map, Promise, Error, RegExp, Symbol,
     isFinite, isNaN, parseFloat, parseInt, setTimeout, clearTimeout, structuredClone, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
-    document, window: {innerWidth: 1400, addEventListener() {}, scrollTo() {}}, innerWidth: 1400, innerHeight: 900,
+    document, window: {innerWidth: 1400, addEventListener() {}, scrollTo() {}}, Chart: Object.assign(function Chart() { this.destroy = () => {}; }, {defaults: {font: {}, plugins: {legend: {}, tooltip: {}}}}), innerWidth: 1400, innerHeight: 900,
     getComputedStyle: () => ({getPropertyValue: () => ''}),
     XLSX: require('xlsx'),
     alert() {}, atob: s => Buffer.from(s, 'base64').toString('binary'),

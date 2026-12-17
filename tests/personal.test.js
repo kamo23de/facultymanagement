@@ -41,7 +41,6 @@ test('Einlesen: nur benötigte Spalten bleiben im Speicher, weitere Blätter st�
   assert.equal(d.raw.blaetter.pl.zeilen.length, 1);
   assert.ok(!JSON.stringify(d.raw).includes('GEHEIM'));
   assert.deepEqual(plain(d.raw.unbekannt), []);
-  assert.ok(d.hat('I', /nicht gebraucht: Studierende/));
 });
 
 test('Zuordnung: genau, Umlaut, zweiter Vorname, Doppelname; mehrdeutig und fehlend bleiben offen', () => {
@@ -81,9 +80,9 @@ test('Prüfung der Personendaten', () => {
   const d = lade({raeume: [['AA 0001', 4, 4]], flaechen: [['AA 0001', 40, 'B9']], personen: ['Ahorn', 'Buche', 'Eiche', 'Linde'].map(n => ['AA 0001', n, 'Kim']), liste: [
     person('01', 'Ahorn', 'Kim', {Vertragsende: '30.11.2026'}), person('2', 'Buche', 'Kim', {Beginn: '01.03.2027', Vertragsende: '28.02.2029'}), person('3', 'Eiche', 'Kim', {Vertragsende: 'bald', Laborbereich: 'b1'}),
     person('1', 'Fichte', 'Kim', {Vertragsende: '01.01.2026', 'Vertretung für': '99', Organisationseinheit: ''}), person(null, 'Ulme', 'Kim', {Vertragsende: '28.02.2029'}), person('5', 'Linde', 'Kim', {Vertragsende: '28.02.2029', 'ruht bis': '31.08.2027'})]});
-  for (const [s, re] of [['W', /Ahorn, Kim belegt den Raum, die Beschäftigung endete am 30\.11\.2026/], ['I', /Buche.*beginnt erst am 01\.03\.2027/], ['E', /Eiche.*„bald“/], ['W', /Eiche.*Zeitvertrag ohne Vertragsende/], ['E', /Fichte.*vor dem Beginn/],
-    ['W', /Personalnummer 01 steht bei verschiedenen Namen/], ['W', /Fichte.*Vertretung.*99/], ['W', /Fichte.*Organisationseinheit/], ['W', /Ulme, Kim: Personalnummer fehlt/], ['W', /Ulme, Kim \(WiMi\) hat keinen Raum/],
+  for (const [s, re] of [['W', /Ahorn, Kim belegt den Raum, die Beschäftigung endete am 30\.11\.2026/], ['I', /Buche.*beginnt erst am 01\.03\.2027/], ['W', /Fichte.*Organisationseinheit/], ['W', /Ulme, Kim \(WiMi\) hat keinen Raum/],
     ['W', /„b1“ ist anderswo „B1“/], ['I', /Linde.*ruht bis 31\.08\.2027/], ['W', /gehört der Raum zu „B9“/]]) assert.ok(d.hat(s, re), String(re));
+  assert.ok(!d.issues.some(i => i.sev === 'E' && i.thema === 'Personalliste'), 'Fehler der Liste selbst meldet nur die Prüfung im Bereich Personal');
   assert.ok(!d.hat('W', /Fichte, Kim.*hat keinen Raum/), 'ausgeschiedene Personen brauchen keinen Raum');
 });
 
@@ -99,7 +98,7 @@ test('Demodaten: jede Personalprüfung hat ein Beispiel, der Forecast ist gefül
   const get = loadApp(), heute = get('tagNr')(2026, 12, 17), lies = n => ({name: n, data: new Uint8Array(fs.readFileSync(path.join(root, 'testdaten', n)))});
   const raw = get('leseDateien')(['Testdaten_Raumplanung.xlsx', 'Testdaten_Personalliste.xlsx'].map(lies)), rs = get('baueRaeume')(raw), personal = get('lesePersonal')(raw, heute), abgl = get('verknuepfe')(rs, personal);
   const i = plain(get('pruefe')(raw, rs, {personal, abgl, heute}));
-  assert.deepEqual([...new Set(i.filter(x => x.thema === 'Personalliste').map(x => x.sev))].sort(), ['E', 'I', 'W']);
+  assert.deepEqual([...new Set(i.filter(x => x.thema === 'Personalliste').map(x => x.sev))].sort(), ['I', 'W']);
   assert.ok(abgl.fehlt.length && abgl.aehnlich.length && get('freiwerdend')(rs, heute).length > 20);
   assert.ok(get('personalPaare')(raw, rs, personal, abgl, heute).length === 3);
 });

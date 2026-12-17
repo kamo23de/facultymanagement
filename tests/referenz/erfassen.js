@@ -43,8 +43,8 @@ function erfasseRaeume(app = root) {
 }
 
 /** Personalplanung: Bestand, Lehre und Befunde je Semester. Nur Zahlen, damit sie den Umzug der Oberfläche überdauern. */
-function erfassePersonal(app = path.join(root, 'personalplanung')) {
-  const get = require(path.join(app, 'tests', 'load-app.js')).loadApp(), S = get('S');
+function erfassePersonal(app = root) {
+  const get = require(path.join(app, 'tests', 'load-app.js')).loadApp(), S = get('PS');
   S.today = get('toDay')(...HEUTE);
   get('readWorkbook')(fs.readFileSync(path.join(app, 'testdaten', 'Testdaten_Personalplanung.xlsx')), 'Testdaten');
   get('runChecks')();

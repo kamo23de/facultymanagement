@@ -1,5 +1,5 @@
 // Feedback ohne GitHub-Konto, wie in der Personalplanung: Der Dialog schickt nur seinen eigenen Inhalt an einen kleinen
-// Weiterleitungsdienst, der daraus ein Issue in einem privaten Repository anlegt. Dienst: personalplanung/feedback-worker/.
+// Weiterleitungsdienst, der daraus ein Issue in einem privaten Repository anlegt. Dienst: feedback-worker/.
 // Die Adresse trägt der Build aus feedback.config.json ein; nur zu ihr erlaubt die Content-Security-Policy eine Verbindung.
 import {$, $$, esc, text} from './util.js';
 import {S} from './state.js';

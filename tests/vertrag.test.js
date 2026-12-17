@@ -1,4 +1,4 @@
-// Vertragskern: dieselben Ergebnisse wie die Personalplanung, dazu die Zusammenfassung zu Personen
+// Vertragskern: beide Bereiche lesen dieselben Verträge, dazu die Zusammenfassung zu Personen
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -6,29 +6,28 @@ const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
 const {loadApp, plain, root} = require('./load-app');
-const alt = require('../personalplanung/tests/load-app');
 
 const HEUTE = [2026, 12, 17];
 const FELDER = ['pnr', 'pk', 'name', 'vorname', 'kreis', 'cluster', 'oe', 'labor', 'vart', 'arb', 'vz', 'ruheVz', 'beginn', 'ende', 'endType', 'vertragsende', 'ruhestand', 'ruht', 'kw', 'kwRaw', 'kwUnclear', 'befr', 'fixedTerm',
   'vertretungFuer', 'vertretungPk', 'kreisCase', 'clusterCase', 'excluded', 'beginnErr', 'endeErr', 'ruhestandErr', 'ruhtErr', 'arbErr', 'vzErr', 'ruheErr', 'vzDerived', 'vzWasPct', 'endeOpenSentinel', 'ruhtOpen'];
 const REGELN = ['inContract', 'inRestPeriod', 'isResting', 'isActive'];
 
-/** Dieselbe Datei mit beiden Anwendungen lesen und je Vertrag Felder und Regeln an mehreren Tagen vergleichen */
+/** Dieselbe Datei auf beiden Wegen lesen (Räume: leseDateien, Personal: readWorkbook) und je Vertrag Felder und Regeln an mehreren Tagen vergleichen */
 function vergleiche(data) {
-  const neu = loadApp(), pp = alt.loadApp(), S = pp('S');
-  S.today = pp('toDay')(...HEUTE); pp('readWorkbook')(data, 'x'); pp('runChecks')();
-  const l = neu('leseVertraege')(neu('leseDateien')([{name: 'x', data: new Uint8Array(data)}]).blaetter.pl);
-  const tage = [-400, -1, 0, 1, 75, 258, 400, 1000, 3000, 8000].map(n => S.today + n);
+  const get = loadApp(), PS = get('PS');
+  PS.today = get('toDay')(...HEUTE); get('readWorkbook')(data, 'x'); get('runChecks')();
+  const l = get('leseVertraege')(get('leseDateien')([{name: 'x', data: new Uint8Array(data)}]).blaetter.pl);
+  const tage = [-400, -1, 0, 1, 75, 258, 400, 1000, 3000, 8000].map(n => PS.today + n);
   // Nicht gesetzte und falsche Merker sind gleichbedeutend
-  const bild = (get, r) => plain([...FELDER.map(f => [f, r[f] === false ? null : r[f] ?? null]), ...REGELN.map(f => [f, tage.map(D => get(f)(r, D))]), ['restShare', get('restShare')(r)], ['vertretung', get('isVertretung')(r)]]);
-  assert.equal(l.length, S.recs.length);
-  l.forEach((r, i) => assert.deepEqual(bild(neu, r), bild(pp, S.recs[i]), `Vertrag ${i + 1}`));
+  const bild = r => plain([...FELDER.map(f => [f, r[f] === false ? null : r[f] ?? null]), ...REGELN.map(f => [f, tage.map(D => get(f)(r, D))]), ['restShare', get('restShare')(r)], ['vertretung', get('isVertretung')(r)]]);
+  assert.equal(l.length, PS.recs.length);
+  l.forEach((r, i) => assert.deepEqual(bild(r), bild(PS.recs[i]), `Vertrag ${i + 1}`));
   return l;
 }
 
 const lies = p => fs.readFileSync(path.join(root, p));
-test('Testdatei der Personalplanung: alle Verträge wie dort', () => assert.equal(vergleiche(lies('personalplanung/testdaten/Testdaten_Personalplanung.xlsx')).length, 184));
-test('Personalliste der Raumplanung: alle Verträge wie in der Personalplanung', () => assert.ok(vergleiche(lies('testdaten/Testdaten_Personalliste.xlsx')).length > 100));
+test('Testdatei der Personalplanung: beide Bereiche lesen dieselben Verträge', () => assert.equal(vergleiche(lies('testdaten/Testdaten_Personalplanung.xlsx')).length, 184));
+test('Demo-Personalliste: beide Bereiche lesen dieselben Verträge', () => assert.ok(vergleiche(lies('testdaten/Testdaten_Personalliste.xlsx')).length > 100));
 
 const KOPF = ['Pers.-Nr.', 'Nachname', 'Vorname', 'Mitarbeitergruppe', 'ArbAnteil', 'VZAE', 'Vertragsart', 'Eintritt', 'Befristet bis', 'Ruhestandsdatum', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'kw', 'Cluster', 'Orgeinheit', 'Labor'];
 const FELD = ['pnr', 'name', 'vorname', 'kreis', 'arb', 'vz', 'vart', 'beginn', 'ende', 'ruhestand', 'ruht', 'ruheanteil', 'vertretung', 'kw', 'cluster', 'oe', 'labor'];
@@ -37,7 +36,7 @@ const mappe = personen => {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([KOPF, ...personen.map(zeile)]), 'Personal');
   return XLSX.write(wb, {type: 'buffer', bookType: 'xlsx'});
 };
-test('Grenzfälle: andere Überschriften, Schreibweisen und Werte wie in der Personalplanung', () => {
+test('Grenzfälle: andere Überschriften, Schreibweisen und Werte', () => {
   const werte = {kw: ['x', 'ja', 'nein', '0', 'k.w.', 'evtl.', '-'], vart: ['unbefristet', 'befristet', 'Beamtenverhältnis auf Lebenszeit', 'Dauerstelle', 'Probezeit', 'unklar', null], vz: [0.5, '0,5', 50, '50 %', 'halb', null], arb: [0.5, 50, '50 %'],
     ende: ['31.12.2027', '31.12.27', '31.12.75', '2027-12-31', 46387, '31.12.2199', 'n/a', 'bald', '31.02.2027', '01.01.2025'], ruheanteil: [0.5, '50 %', 25, 'x'], pnr: ['00123', '123.0', ' 12 3', 'A007', 'a007'], cluster: ['informatik', 'Informatik', 'Informatik']};
   let n = 0;

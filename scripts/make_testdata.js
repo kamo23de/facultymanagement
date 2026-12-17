@@ -77,10 +77,11 @@ console.log('Testdaten geschrieben:', person, 'Personen');
 
 // --- Personalliste (testdaten/Testdaten_Personalliste.xlsx) zu denselben erfundenen Personen, Stand 1.11.2026 ---
 const tag = (j, m, t) => Math.round(Date.UTC(j, m - 1, t) / 864e5) + 25569;   // Excel-Datumszahl
-const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich'];
+const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'TrfGr', 'Deputat'];
+const TARIF = {WiMi: 'E13', Professur: 'W2', MTV: 'E9', LfbA: 'E13'}, DEPUTAT = {WiMi: 4, Professur: 18, LfbA: 20};
 const CLUSTER = {'Musterbereich Nord': 'Cluster A', 'Musterbereich Süd': 'Cluster B', 'Musterbereich West': 'Cluster B', Dekanat: 'Zentral'};
 const pl = [KOPF_PL], gesehen = new Set();
-const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => o[k] ?? null));
+const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => ({TrfGr: TARIF[o.Mitarbeiterkreis], Deputat: DEPUTAT[o.Mitarbeiterkreis], ...o})[k] ?? null));
 const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, Organisationseinheit: bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
 for (const z of pe.slice(1)) {
   const [, geb, , , , nachname, vorname] = z, name = nachname + '|' + vorname, n = gesehen.size;
@@ -109,7 +110,8 @@ plZeile({Personalnummer: '00100001', Name: 'Salweide', Vorname: 'Robin', Mitarbe
 
 const wbP = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(pl), 'Personal');
-XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Studienplätze'], ['Musterstudiengang', 40]]), 'Studierende');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Cluster', 'Art', 'CNW', 'Studienplätze', 'Studierende'], ['Musterstudiengang Nord', 'Cluster A', 'Bachelor', 5.5, 40, 130],
+  ['Musterstudiengang Süd', 'Cluster B', 'Bachelor', 5.2, 60, 190], ['Musterstudiengang West', 'Cluster B', 'Master', 2.8, 20, 35]]), 'Studierende');
 wbP.Props = wb.Props;
 XLSX.writeFile(wbP, path.join(__dirname, '..', 'testdaten', 'Testdaten_Personalliste.xlsx'), {compression: true});
 console.log('Personalliste geschrieben:', pl.length - 1, 'Zeilen');

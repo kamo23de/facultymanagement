@@ -23,30 +23,111 @@
 <div class="leiste hidden" id="leiste" data-loaded>
   <nav class="bereiche" id="bereiche" aria-label="Bereiche" data-inhalt></nav>
   <nav class="tabs" id="tabs" aria-label="Reiter">
-    <button data-t="check">Datenprüfung</button>
+    <button data-t="home">Startseite</button>
+    <button data-t="check">Räume</button>
+    <button data-t="pcheck">Personal</button>
     <button data-t="campus">Campus</button>
     <button data-t="geb">Gebäude &amp; Flächen</button>
     <button data-t="bil">Flächenbilanz</button>
     <button data-t="org">Organisation</button>
     <button data-t="frei">Freie Plätze</button>
-    <button data-t="pers">Übersicht</button>
-    <button data-t="fc">Forecast</button>
+    <button data-t="overview">Mitarbeiterkreise</button>
+    <button data-t="semester">Semesterverlauf</button>
+    <button data-t="ratio">Betreuung &amp; WiMi</button>
+    <button data-t="detail">Detailansicht</button>
+    <button data-t="cap" data-wip>Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="lvvo" data-wip>Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="forecast">Stellenplanung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
+    <button data-t="fc">Raum-Forecast</button>
     <button data-t="plan">Raumbelegung</button>
   </nav>
+  <div class="psleiste hidden" id="psLeiste">
+    <div class="gs">
+      <div class="gs-box">
+        <div class="gs-ghost" aria-hidden="true"><span class="gs-t"></span><span class="gs-c"></span></div>
+        <input id="gsInput" type="text" placeholder="Person, Labor oder OE suchen …  ( / )" autocomplete="off" autocapitalize="off" spellcheck="false"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsList" aria-label="Person, Laborbereich oder Organisationseinheit suchen" title="Person (Name, Vorname, Personalnummer), Laborbereich oder Organisationseinheit · Tab vervollständigt · ↑/↓ wählen · Enter öffnet">
+      </div>
+      <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
+    </div>
+    <label class="ctl" title="Gilt für den Bereich Personal und die Stellenplanung. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
+    <div class="ctl"><span>Maßeinheit</span>
+      <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
+    <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
+    <label class="ctl" title="Auswertungen, die noch in Arbeit sind (Kapazität, Lehrverpflichtung, Zielwerte), ein- oder ausblenden. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
+    <label id="planBadge" class="plan-badge hidden" title="Planmaßnahmen in allen Personalansichten einrechnen (aus = nur Ist-Daten)"><input type="checkbox" id="plApply" checked> <span id="planBadgeTxt">PLAN</span></label>
+  </div>
 </div>
 
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Nutzung nach Organisationseinheiten und der Forecast.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen der Bereich Personal, die Nutzung nach Organisationseinheiten und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Raumplanung.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
   </div>
+  <details class="card aufbau"><summary>Erwarteter Aufbau der Personalliste</summary>
+    <p class="note" style="margin-top:0">Blätter und Spalten werden anhand der Überschriften erkannt; Reihenfolge und Blattnamen sind egal. Fehlt eine Spalte, meldet die Datenprüfung das.</p>
+    <div class="layout-grid">
+      <div>
+        <h3 class="layout-h">Blatt 1 – Personal <span class="note">(eine Zeile je Person bzw. Vertrag)</span></h3>
+        <table class="layout">
+          <tr><td>Personalnummer</td><td></td></tr>
+          <tr><td>Name, Vorname</td><td></td></tr>
+          <tr><td>Mitarbeiterkreis</td><td>z. B. Professor/in, LfbA, Wiss. Mitarbeiter/in</td></tr>
+          <tr><td>ArbAnteil</td><td>Arbeitsanteil in %</td></tr>
+          <tr><td>VZÄ</td><td>Vollzeitäquivalente</td></tr>
+          <tr><td>TrfGr</td><td>Tarifgruppe</td></tr>
+          <tr><td>Vertragsart</td><td>befristet / unbefristet</td></tr>
+          <tr><td>Beginn, Vertragsende</td><td>Vertragsende = tatsächliches Ende bei Zeitverträgen</td></tr>
+          <tr><td>Ruheanteil</td><td>ruhender Stellenumfang in VZÄ, z. B. 0,5 bei einem Dekanat; leer = ganze Stelle ruht <span class="pill">optional</span></td></tr>
+          <tr><td>Vertretung für</td><td>Personalnummer der Person, deren (ruhende) Stelle vertreten wird <span class="pill">optional</span></td></tr>
+          <tr><td>Ruhestand</td><td>voraussichtlicher Ruhestand bei unbefristeten Verträgen <span class="pill">optional</span></td></tr>
+          <tr><td>kw</td><td>„kann wegfallen“ – Stelle entfällt nach Vertragsende</td></tr>
+          <tr><td>Cluster</td><td></td></tr>
+          <tr><td>Organisationseinheit</td><td></td></tr>
+          <tr><td>Laborbereich</td><td></td></tr>
+          <tr><td>ruht bis</td><td>Vertrag ruht bis zu diesem Datum – Stelle und Deputat werden bis dahin nicht gezählt <span class="pill">optional</span></td></tr>
+          <tr><td>Deputat</td><td>festgelegte Lehrverpflichtung in LVS (SWS) je Semester nach Ermäßigungen; 0 = nur unterstützend in der Lehre <span class="pill">für Kapazität und LVVO</span></td></tr>
+          <tr><td>LVVO-Gruppe</td><td>überschreibt die abgeleitete Gruppe: Professur, LfbA 20, LfbA 24, WiMi, WiMi Qualifikation oder keine <span class="pill">optional</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <h3 class="layout-h">Blatt 2 – Studierende <span class="note">(eine Zeile je Studiengang)</span></h3>
+        <table class="layout">
+          <tr><td>Studiengang</td><td>Name des Studiengangs</td></tr>
+          <tr><td>Cluster</td><td>Cluster, in dem der Studiengang angesiedelt ist</td></tr>
+          <tr><td>Art</td><td>Bachelor oder Master <span class="pill">für Kapazität</span></td></tr>
+          <tr><td>CNW</td><td>Curricularnormwert <span class="pill">für Kapazität</span></td></tr>
+          <tr><td>Studienplätze</td><td>Plätze einer neuen Studierendengruppe <span class="pill">für Kapazität</span></td></tr>
+          <tr><td>Studierende</td><td>aktuell eingeschriebene Studierende</td></tr>
+        </table>
+        <p class="note">Spalten mit dem Vermerk <span class="pill">für Kapazität</span> werden nur für die Ansicht „Kapazität“ benötigt. Ältere Dateien ohne diese Spalten funktionieren in allen anderen Ansichten weiter.</p>
+        <h3 class="layout-h">Blatt 3 – Ermäßigungen <span class="note">(optional, eine Zeile je Ermäßigung der Lehrverpflichtung)</span></h3>
+        <table class="layout">
+          <tr><td>Personalnummer</td><td>Person, deren Lehrverpflichtung ermäßigt wird</td></tr>
+          <tr><td>Grund</td><td>z. B. Forschung, Laborleitung, Studienfachberatung, Schwerbehinderung, Vizepräsidentschaft</td></tr>
+          <tr><td>LVS oder Prozent</td><td>Umfang in LVS je Semester oder in Prozent der Lehrverpflichtung</td></tr>
+          <tr><td>von, bis</td><td>Zeitraum; leer = unbegrenzt</td></tr>
+        </table>
+        <h3 class="layout-h">Blatt 4 – Lehre <span class="note">(optional, eine Zeile je Lehrveranstaltung und Semester)</span></h3>
+        <table class="layout">
+          <tr><td>Personalnummer, Semester</td><td>z. B. „WS 2026/27“ oder „SS 2027“</td></tr>
+          <tr><td>Veranstaltung, Art</td><td>Vorlesung, Übung, Seminar, Praktikum: Faktor 1 · Exkursion: 0,3 · Betreuung (Abschlussarbeiten): höchstens 2 LVS je Semester · Übertrag: Anfangsstand des Zeitkontos</td></tr>
+          <tr><td>SWS</td><td>Semesterwochenstunden</td></tr>
+          <tr><td>Anteil, Anzahl</td><td>Lehrbeteiligung (z. B. 50 %) und Zahl der Durchführungen im Semester <span class="pill">optional</span></td></tr>
+          <tr><td>LVS</td><td>bereits angerechnete LVS; ersetzt die Rechnung aus SWS <span class="pill">optional</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </details>
   <p class="note">Alle eingelesenen Daten bleiben auf diesem Rechner. Sie liegen nur im Arbeitsspeicher und sind nach dem Schließen des Fensters weg.</p>
 </div>
 
 <main>
+<section class="view" id="v-home"><div class="dkacheln" id="stKacheln" data-inhalt></div></section>
+
 <section class="view" id="v-check">
   <div class="kpis" id="ckKpis" data-inhalt></div>
   <div class="card"><h2>Eingelesene Blätter</h2><div class="scroll" id="ckSheets" data-inhalt></div></div>
@@ -139,14 +220,6 @@
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
 </section>
 
-<section class="view" id="v-pers">
-  <div class="kpis" id="psKpis" data-inhalt></div>
-  <div class="card"><h2>Personalliste</h2><div id="psBlaetter" data-inhalt></div></div>
-  <div class="card"><h2>Auswertungen zum Personal</h2>
-    <p>Dieser Bereich ist im Aufbau. Semesterverlauf, Stellenplanung, Betreuung, Kapazität und Lehrverpflichtung ziehen aus der Personalplanung hierher um.</p>
-    <p>Bis dahin gibt es sie unverändert in der <a href="https://kamo23de.github.io/iui_planung/" target="_blank" rel="noopener noreferrer">Personalplanung</a>. Die Personalliste muss dort noch einmal ausgewählt werden.</p></div>
-</section>
-
 <section class="view" id="v-fc">
   <p class="note hidden" id="fcLeer">Für den Forecast wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="fcInhalt">
@@ -182,7 +255,403 @@
   </div>
   <div id="plBericht" data-inhalt></div>
 </section>
+<!-- ================= Datenprüfung ================= -->
+<section class="view pp" id="v-pcheck">
+  <div class="kpis" id="checkKpis" data-inhalt></div>
+  <div class="card">
+    <h2>Plausibilitätsprüfung</h2>
+    <p class="sub">Klick auf eine Prüfung filtert die Einzelbefunde unten. <b>Fehler</b> verfälschen Auswertungen wahrscheinlich, <b>Warnungen</b> sollten geprüft werden, <b>Hinweise</b> sind informativ.</p>
+    <div class="row">
+      <label class="ctl"><input type="checkbox" id="exclDup" checked> Exakt doppelte Zeilen nur einmal zählen</label>
+      <button id="csvIssues">Prüfbericht als CSV speichern</button>
+    </div>
+    <div id="colInfo" class="note mb" data-inhalt></div>
+    <table id="issueSummary" data-inhalt></table>
+  </div>
+  <div class="card">
+    <h2>Einzelbefunde <span id="issueFilterLbl" class="note" data-inhalt></span></h2>
+    <div class="row">
+      <div class="seg" id="sevSeg"><button data-v="all" class="on">Alle</button><button data-v="E">Fehler</button><button data-v="W">Warnungen</button><button data-v="I">Hinweise</button></div>
+      <button id="clearIssueFilter" class="hidden">Filter zurücksetzen</button>
+    </div>
+    <div class="scroll"><table id="issueTable" data-inhalt></table></div>
+  </div>
+</section>
+
+<!-- ================= Übersicht ================= -->
+<section class="view pp" id="v-overview">
+  <div class="kpis" id="ovKpis" data-inhalt></div>
+  <div class="grid2 mb">
+    <div class="card">
+      <h2>Mitarbeiterkreise – Fakultät gesamt</h2>
+      <p class="sub" id="ovSub1" data-inhalt></p>
+      <div class="chartbox" style="height:260px"><canvas id="cKreisTotal"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Mitarbeiterkreise je Cluster</h2>
+      <p class="sub">Gestapelt nach Mitarbeiterkreis, nur aktive Verträge.</p>
+      <div class="legend" id="lgCluster" data-inhalt></div>
+      <div class="chartbox" style="height:260px"><canvas id="cKreisCluster"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Je Cluster einzeln</h2>
+    <p class="sub">Gleiche Skala in allen Feldern, damit die Cluster direkt vergleichbar sind.</p>
+    <div class="multiples" id="multiples" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2>Tabelle: Cluster × Mitarbeiterkreis</h2>
+    <div class="scroll" id="ovTable" data-inhalt></div>
+  </div>
+</section>
+
+<!-- ================= Semester ================= -->
+<section class="view pp" id="v-semester">
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Cluster <select id="semCluster" data-inhalt></select></label>
+      <label class="ctl">Zeitraum
+        <select id="semPast"><option value="4">4 Semester zurück</option><option value="2">2 Semester zurück</option><option value="0">ab aktuellem Semester</option></select>
+        bis <select id="semAhead"><option value="10">10 Semester voraus</option><option value="20" selected>20 Semester voraus</option></select></label>
+    </div>
+    <h2>Personalbestand je Semester</h2>
+    <p class="sub">Stand jeweils zu Semesterbeginn (WS: 01.09., SS: 01.03.). <span id="semRefillNote" data-inhalt></span></p>
+    <div class="legend" id="lgSem" data-inhalt></div>
+    <div class="chartbox" style="height:340px"><canvas id="cSem"></canvas></div>
+  </div>
+  <div class="grid2 mb">
+    <div class="card">
+      <h2>Zu- und Abgänge je Semester</h2>
+      <p class="sub">Abgänge = Vertragsende oder Ruhestand im Semester (nach unten), Zugänge = Vertragsbeginn im Semester (nach oben). Klick auf ein Semester zeigt die Personen.</p>
+      <div class="legend" id="lgFlow" data-inhalt></div>
+      <div class="chartbox" style="height:300px"><canvas id="cFlow"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span id="semDetailLbl">Ausscheiden (Vertragsende/Ruhestand) in</span> <select id="semDetail" data-inhalt></select></h2>
+      <div class="row" style="margin-bottom:8px">
+        <label class="ctl" title="Alle Verträge, die vom aktuellen Semester bis einschließlich des gewählten Semesters ausscheiden"><input type="checkbox" id="semCum"> kumulativ</label>
+        <span class="note" id="semDetailSum" data-inhalt></span>
+      </div>
+      <div class="scroll" id="semDetailTable" style="max-height:330px" data-inhalt></div>
+    </div>
+  </div>
+  <div class="card"><h2>Tabelle: Semester × Mitarbeiterkreis</h2><div class="scroll" id="semTable" data-inhalt></div></div>
+</section>
+
+<!-- ================= Stellenplanung ================= -->
+<section class="view pp" id="v-forecast">
+  <div class="card plan-head">
+    <div class="row" style="margin-bottom:6px">
+      <div class="seg" id="plSub"><button data-v="fc" class="on">Prognose</button><button data-v="tl">Stellenplan (Zeitstrahl)</button><button data-v="goal" data-wip>Zielwerte (Ampel)</button></div>
+      <label class="ctl">Planung <input id="plName" type="text" value="Planung 1" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);width:180px"></label>
+      <span class="note" id="plCount" data-inhalt></span>
+      <span class="pill hidden" id="plDirty" style="border-color:var(--s2)" title="Die Planung wurde seit dem letzten Speichern geändert">nicht gespeichert</span>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button id="plNew">+ Neue Stelle</button>
+        <button id="plSave" title="Planung als Datei speichern (bleibt lokal auf diesem Gerät)">Planung speichern</button>
+        <label class="btnlike" title="Gespeicherte Planung laden">Planung laden<input type="file" id="plLoad" accept=".json,application/json" hidden></label>
+        <button id="plClear">Planung leeren</button>
+      </span>
+    </div>
+    <p class="sub" id="plInfo" style="margin:0" data-inhalt></p>
+  </div>
+
+  <!-- ---------- Prognose ---------- -->
+  <div id="plFc">
+    <div class="card">
+      <div class="row">
+        <div class="seg" id="fcMode"><button data-v="sem" class="on">Semester wählen</button><button data-v="date">Datum eingeben</button></div>
+        <select id="fcSem" data-inhalt></select>
+        <input type="date" id="fcDate" class="hidden">
+        <label class="ctl">Cluster <select id="fcCluster" data-inhalt></select></label>
+      </div>
+      <p class="sub" id="fcInfo" style="margin:0" data-inhalt></p>
+    </div>
+    <div class="kpis" id="pgKpis" data-inhalt></div>
+    <div class="grid2 mb">
+      <div class="card">
+        <h2>Heute vs. Prognose je Mitarbeiterkreis</h2>
+        <div class="legend" id="lgFc" data-inhalt></div>
+        <div class="chartbox" style="height:300px"><canvas id="cFc"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Veränderung je Cluster und Mitarbeiterkreis</h2>
+        <p class="sub">Saldo Prognose − heute (Blau = mehr, Rot = weniger). Darunter getrennt: Zugänge inkl. Rückkehr nach Ruhen (+ zu) und Abgänge (− ab) bis zum Zielzeitpunkt – ein Zugang bleibt so auch sichtbar, wenn ihm ein Abgang gegenübersteht.</p>
+        <div class="scroll" id="fcDelta" data-inhalt></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Abgänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsende (Zeitverträge) oder Ruhestand (unbefristete Verträge) zwischen heute und Zielzeitpunkt. Auslaufende Vertretungen werden nicht nachbesetzt – die Stelle fällt an die vertretene Person zurück.</p><div class="scroll" id="fcOut" data-inhalt></div></div>
+      <div class="card"><h2>Zugänge bis zum Zielzeitpunkt</h2><p class="sub">Vertragsbeginn nach heute bis zum Zielzeitpunkt sowie Rückkehr aus ruhenden Verträgen.</p><div class="scroll" id="fcIn" data-inhalt></div></div>
+    </div>
+  </div>
+
+  <!-- ---------- Stellenplan (Zeitstrahl) ---------- -->
+  <div id="plTl" class="hidden">
+    <div class="card">
+      <div class="row">
+        <label class="ctl">Cluster <select id="tlCluster" data-inhalt></select></label>
+        <label class="ctl">Gliedern nach <select id="tlGroup"><option value="oe">Organisationseinheit</option><option value="labor">Laborbereich</option><option value="kreis">Mitarbeiterkreis</option></select></label>
+        <label class="ctl">Mitarbeiterkreis <select id="tlKreis" data-inhalt></select></label>
+        <label class="ctl">Zeitraum bis <select id="tlRange"><option value="10">10 Semester</option><option value="20" selected>20 Semester</option></select></label>
+        <label class="ctl" title="Nur Stellen, die im Zeitraum enden und noch keine Nachfolge haben, sowie Planmaßnahmen"><input type="checkbox" id="tlNeed"> nur Handlungsbedarf</label>
+      </div>
+      <div class="legend" id="tlLegend" data-inhalt></div>
+      <p class="sub" style="margin:0">Klick auf einen Balken: Nachbesetzen, Vertragsende ändern oder Person anzeigen. Rot gestrichelt = Stelle nach Vertragsende unbesetzt (ohne kw). Gestrichelte Balken = Planmaßnahmen.</p>
+    </div>
+    <div class="card tl-card"><div id="tlBox" data-inhalt></div></div>
+    <div class="grid2 mb">
+      <div class="card">
+        <h2>Wirkung: Ist und Plan</h2>
+        <p class="sub" id="tlEffSub" data-inhalt></p>
+        <div class="legend" id="tlEffLg" data-inhalt></div>
+        <div class="chartbox" style="height:260px"><canvas id="cPlanEff"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Planmaßnahmen</h2>
+        <div class="scroll" id="plList" style="max-height:330px" data-inhalt></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- Zielwerte (Ampel) ---------- -->
+  <div id="plGoal" class="hidden">
+    <div class="card">
+      <h2>Zielwerte</h2>
+      <div class="row">
+        <label class="ctl">höchstens <input type="number" id="gStud" min="1" step="1" value="40" class="num"> Studierende je Professur (inkl. LfbA)</label>
+        <label class="ctl">mindestens <input type="number" id="gWimi" min="0" step="0.05" value="0.75" class="num"> WiMi je Professur (ohne LfbA)</label>
+        <label class="ctl">Toleranz (gelb) <input type="number" id="gTol" min="0" max="50" step="1" value="10" class="num"> %</label>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <label class="ctl">Kennzahl <select id="gKpi"><option value="both">beide (schlechterer Wert)</option><option value="stud">Studierende je Professur</option><option value="wimi">WiMi je Professur</option></select></label>
+        <label class="ctl"><input type="checkbox" id="gWithPlan" checked> mit Planmaßnahmen</label>
+        <span class="note">Basis: VZÄ mit aktivem, nicht ruhendem Anteil zu Semesterbeginn; Studierendenzahlen unverändert.</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ampel je Cluster und Semester</h2>
+      <p class="sub">✓ Ziel erreicht · ! knapp (innerhalb der Toleranz) · ✕ verfehlt. Klick auf ein Feld zeigt den Fehlbedarf.</p>
+      <div class="scroll" id="gMatrix" style="max-height:none" data-inhalt></div>
+    </div>
+    <div class="card" id="gDetailCard"><h2 id="gDetailTitle">Fehlbedarf</h2><div id="gDetail" class="note" data-inhalt>Bitte ein Feld in der Ampel wählen.</div></div>
+  </div>
+</section>
+
+<!-- ================= Betreuung ================= -->
+<section class="view pp" id="v-ratio">
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Stichtag <select id="raWhen" data-inhalt></select></label>
+      <span class="note" id="raNote" data-inhalt></span>
+    </div>
+    <h2>Studierende je Professor/in (inkl. LfbA) und je WiMi</h2>
+    <p class="sub" id="raSub" data-inhalt></p>
+    <div class="legend" id="lgRa" data-inhalt></div>
+    <div class="chartbox" id="raBox" style="height:360px"><canvas id="cRa"></canvas></div>
+  </div>
+  <div class="card"><h2>Betreuungsrelationen – Tabelle</h2><div class="scroll" id="raTable" data-inhalt></div></div>
+  <div class="grid2 mb">
+    <div class="card">
+      <h2>WiMi je Professur</h2>
+      <p class="sub" id="wmSub" data-inhalt></p>
+      <div class="chartbox" id="wmBox" style="height:300px"><canvas id="cWm"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Verteilung der WiMi im Vergleich zu den Professuren</h2>
+      <p class="sub">Welcher Anteil aller Professuren und aller WiMi der Fakultät entfällt auf den Cluster? Ist der WiMi-Anteil größer als der Professuren-Anteil, ist der Cluster überdurchschnittlich mit WiMi ausgestattet.</p>
+      <div class="legend" id="lgWmShare" data-inhalt></div>
+      <div class="chartbox" id="wmShareBox" style="height:300px"><canvas id="cWmShare"></canvas></div>
+    </div>
+  </div>
+  <div class="card"><h2>WiMi-Ausstattung je Cluster und Organisationseinheit</h2><p class="sub">Ohne LfbA. Blau = über, Rot = unter dem Fakultätsdurchschnitt.</p><div class="scroll" id="wmTable" style="max-height:620px" data-inhalt></div></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Zuordnung der Mitarbeiterkreise</h2>
+      <p class="sub">Automatisch erkannt – bitte prüfen und bei Bedarf anpassen. LfbA zählen im Betreuungsverhältnis als Professor/innen, in der WiMi-Übersicht gar nicht.</p>
+      <div id="catMapBox" data-inhalt></div>
+    </div>
+    <div class="card"><h2>Studierende je Studiengang</h2><div class="scroll" id="stTable" data-inhalt></div></div>
+  </div>
+</section>
+<!-- ================= Detailansicht ================= -->
+<section class="view pp" id="v-detail">
+  <div class="card">
+    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl">Laborbereich <select id="dtLab" data-inhalt></select></label><label class="ctl">Organisationseinheit <select id="dtOE" data-inhalt></select></label></div>
+    <h2 id="dtRatioTitle">Betreuungsverhältnis</h2>
+    <p class="sub" id="dtRatioSub" data-inhalt></p>
+    <div class="ratio-row" id="dtRatio" data-inhalt></div>
+    <div class="scroll" id="dtRatioTable" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2 id="dtLabTitle">Professuren und Mitarbeitende je Laborbereich</h2>
+    <p class="sub" id="dtLabSub" data-inhalt></p>
+    <div class="legend" id="lgLab" data-inhalt></div>
+    <div class="chartbox" id="dtLabBox" style="height:260px"><canvas id="cLab"></canvas></div>
+    <div class="scroll" id="dtLabTable" style="margin-top:14px" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2>Personalliste <span class="note" id="dtCount" data-inhalt></span></h2>
+    <p class="sub"><b>Erweitern</b> blendet TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“ ein (auf schmalen Bildschirmen auch Organisationseinheit und Laborbereich). Vertretungen stehen eingerückt unter der vertretenen Person. Klick auf eine Zeile zeigt alle Daten zur Person, Klick auf eine Spaltenüberschrift sortiert. ⛔/⚠ markiert Zeilen mit Befunden aus der Datenprüfung (Maus darüber bzw. antippen zeigt Details).</p>
+    <div class="row">
+      <input type="search" id="dtSearch" placeholder="Suche: Name, Pers.-Nr., OE, Tarif …" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);min-width:260px">
+      <label class="ctl"><input type="checkbox" id="dtAll"> auch ausgelaufene und künftige Verträge</label>
+      <label class="ctl"><input type="checkbox" id="dtSoon"> nur Ausscheiden (Vertragsende/Ruhestand) in den nächsten 12 Monaten</label>
+      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab">Laborbereich</button></span></span>
+      <button id="dtCsv">Liste als CSV speichern</button>
+      <button id="dtExpand">Erweitern ▸</button>
+      <button id="dtOpen">Alle auf-/zuklappen</button>
+    </div>
+    <div id="dtLists" data-inhalt></div>
+  </div>
+</section>
+<!-- ================= Kapazität ================= -->
+<section class="view pp" id="v-cap">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Diese Ansicht befindet sich noch im Aufbau. Die Verknüpfung der Studiengänge mit Clustern und Organisationseinheiten fehlt noch; Ergebnisse sind vorläufig und nicht für Entscheidungen bestimmt.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
+      <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
+      <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
+    </div>
+    <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="capMissing" style="margin:8px 0 0" data-inhalt></p>
+    <p class="note sev-W hidden" id="capDouble" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div class="kpis" id="capKpis" data-inhalt></div>
+  <div class="grid2 mb">
+    <div class="card">
+      <h2>Verfügbare Kapazität je Cluster</h2>
+      <p class="sub">Lehrangebot in LVS je Semester (Quelle oben wählbar), nach Personalgruppe.</p>
+      <div class="legend" id="lgCapCl" data-inhalt></div>
+      <div class="chartbox" id="capClBox" style="height:260px"><canvas id="cCapCl"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Verfügbar und erforderlich je Cluster <span class="pill sev-I">vorläufig</span></h2>
+      <p class="sub">Lehrangebot je Jahr (2 × LVS je Semester) gegenüber der erforderlichen Kapazität der Studiengänge, die im Studierendenblatt diesem Cluster zugeordnet sind. Lehrexport und -import zwischen Clustern sind noch nicht berücksichtigt.</p>
+      <div class="legend" id="lgCapBal" data-inhalt></div>
+      <div class="chartbox" id="capBalBox" style="height:260px"><canvas id="cCapBal"></canvas></div>
+    </div>
+  </div>
+  <div class="card"><h2>Kapazität je Cluster – Tabelle</h2><div class="scroll" id="capClTable" data-inhalt></div></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Verfügbare Kapazität je Organisationseinheit</h2><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label></div>
+    <p class="sub">Lehrangebot in LVS je Semester. Dargestellt sind nur Cluster und Organisationseinheiten mit Lehrangebot über 0. Die Liste ist nach Cluster gegliedert; Klick auf einen Cluster klappt ihn auf oder zu.</p>
+    <div class="legend" id="lgCapOe" data-inhalt></div>
+    <div class="chartbox" id="capOeBox" style="height:300px"><canvas id="cCapOe"></canvas></div>
+    <div class="scroll" id="capOeTable" style="margin-top:14px;max-height:620px" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2>Erforderliche Kapazität je Studiengang</h2>
+    <p class="sub">Erforderliche Kapazität = CNW × Studienplätze (Deputatstunden je Jahr bei der gewählten Zahl an Aufnahmen). Rechts die aktuell eingeschriebenen Studierenden, in derselben Reihenfolge.</p>
+    <div class="legend" id="lgCapSg" data-inhalt></div>
+    <div class="cap-pair">
+      <div class="chartbox" id="capSgBox" style="height:300px"><canvas id="cCapSg"></canvas></div>
+      <div class="chartbox" id="capStBox" style="height:300px"><canvas id="cCapSt"></canvas></div>
+    </div>
+    <div class="scroll" id="capSgTable" style="margin-top:14px" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2>Berechnungsgrundlage</h2>
+    <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
+    Wie in der Kapazitätsverordnung wird das Jahreslehrangebot als 2 × Lehrangebot je Semester angesetzt und der Summe aus CNW × Studienplätze gegenübergestellt.
+    Es zählen nur aktive Verträge und nur nicht ruhende Stellenanteile: Ruhende Verträge (Spalte „ruht bis“) zählen bis zum Ende des Ruhens nicht mit, bei teilweise ruhenden Verträgen (Spalte „Ruheanteil“) nur der aktive Anteil.
+    Nicht berücksichtigt sind Lehraufträge, Dienstleistungen für andere Lehreinheiten, Schwundfaktoren und unbesetzte Stellen (die Kapazitätsverordnung rechnet mit Stellen, nicht mit Personen).</p>
+  </div>
+</section>
+
+<!-- ================= Lehrverpflichtung (LVVO) ================= -->
+<section class="view pp" id="v-lvvo">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Erster Entwurf auf Grundlage der LVVO Niedersachsen für Fachhochschulen. Die LVVO gilt unmittelbar für Beamtinnen und Beamte (§ 1); für Tarifbeschäftigte wird sie hier ebenso angewendet. Tatsächlich gehaltene Lehre und Zeitkonto (§ 11) sind noch nicht enthalten.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Stichtag <select id="lvWhen" data-inhalt></select></label>
+      <label class="ctl">Cluster <select id="lvCluster" data-inhalt></select></label>
+    </div>
+    <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div class="kpis" id="lvKpis" data-inhalt></div>
+  <div class="grid2 mb">
+    <div class="card">
+      <h2>Lehrverpflichtung je Cluster</h2>
+      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung nach Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und die gewährten Ermäßigungen.</p>
+      <div class="legend" id="lgLvCl" data-inhalt></div>
+      <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Ermäßigungen nach Grund</h2>
+      <p class="sub">Gewährte Ermäßigungen am Stichtag (Blatt „Ermäßigungen“), in LVS und in Prozent der Regellehrverpflichtungen.</p>
+      <div class="scroll" id="lvGrund" data-inhalt></div>
+    </div>
+  </div>
+  <div class="card"><h2>Lehrverpflichtung je Cluster – Tabelle</h2><div class="scroll" id="lvTable" data-inhalt></div></div>
+  <div class="card">
+    <h2>Lehrverpflichtung je Person</h2>
+    <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
+    <div class="scroll" id="lvPersons" style="max-height:620px" data-inhalt></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Gehaltene Lehre und Zeitkonto</h2>
+      <div class="row"><label class="ctl">Semester <select id="lvSem" data-inhalt></select></label><button id="lvCsv" title="Zeitkonto aller Personen und Semester als CSV speichern (Grundlage für die Dokumentation nach § 18)">⤓ CSV</button></div>
+    </div>
+    <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn.</p>
+    <div class="kpis" id="lvLehreKpis" data-inhalt></div>
+    <div class="scroll" id="lvKonto" style="max-height:620px" data-inhalt></div>
+  </div>
+  <div class="card">
+    <h2>Dokumentation nach § 18</h2>
+    <p class="sub">Nachweis je Lehrperson für ein Studienjahr (Wintersemester und folgendes Sommersemester): Gruppe und Lehrverpflichtung, Ermäßigungen, Freistellungen und Befreiung mit Rechtsgrundlage, angerechnete Lehrveranstaltungen und Betreuung, Zeitkonto und Befunde. Vorlage beim Präsidium nach Abschluss des Studienjahres. Der Bericht entsteht vollständig im Browser; zum Weitergeben drucken (auch als PDF) oder als HTML-Datei speichern.</p>
+    <div class="row">
+      <label class="ctl">Studienjahr <select id="dkJahr" data-inhalt></select></label>
+      <label class="ctl">Cluster <select id="dkCluster" data-inhalt></select></label>
+      <label class="ctl"><input type="checkbox" id="dkSeite" checked> jede Lehrperson auf neuer Seite</label>
+      <button id="dkShow">Dokumentation anzeigen</button>
+    </div>
+    <p class="note" id="dkInfo" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div class="card"><h2>Regelwerk</h2><div id="lvRules" data-inhalt></div></div>
+</section>
 </main>
+<div id="plOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="plFormTitle">
+  <div class="pd-box" style="max-width:620px">
+    <div class="pd-head"><h2 id="plFormTitle" data-inhalt></h2><button id="plFormClose" aria-label="Schließen">✕</button></div>
+    <div id="plFormBody" data-inhalt></div>
+    <div class="row" style="justify-content:flex-end;margin:14px 0 0"><button id="plFormCancel">Abbrechen</button><button id="plFormOk" class="primary">Übernehmen</button></div>
+  </div>
+</div>
+<div id="tlMenu" class="tl-menu hidden" data-inhalt></div>
+
+<div id="dkOverlay" class="dk-overlay hidden" role="dialog" aria-modal="true" aria-label="Dokumentation nach § 18 LVVO">
+  <div class="dk-bar"><b>Dokumentation nach § 18 LVVO</b><span class="dk-sp"></span>
+    <button id="dkPrint">Drucken / PDF</button><button id="dkSave">Als HTML speichern</button><button id="dkClose" aria-label="Schließen">✕ Schließen</button></div>
+  <div id="dkBody" class="dk-body" data-inhalt></div>
+</div>
+<div id="pdOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
+  <div class="pd-box">
+    <div class="pd-head"><h2 id="pdTitle" data-inhalt></h2><span style="display:flex;gap:8px"><button id="pdToList" title="Person in der Detailansicht hervorheben">In Detailliste zeigen</button><button id="pdClose" aria-label="Schließen">✕ Schließen</button></span></div>
+    <div id="pdBody" data-inhalt></div>
+  </div>
+</div>
 
 <dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
 <dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
@@ -207,6 +676,7 @@
 </dialog>
 <div id="tip" class="hidden" aria-hidden="true"></div>
 <script>/*XLSX*/</script>
+<script>/*CHARTJS*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import {ORG} from './kern/org.js';
 import {leseDateien} from './kern/parse.js';
 import {sortKlick} from './kern/liste.js';
 import {lesePersonal, verknuepfe} from './kern/personal.js';
-import {BEREICHE, bereicheFuer, bereichVon} from './kern/bereiche.js';
+import {BEREICHE, bereicheFuer, bereichVon, reiterFuer} from './kern/bereiche.js';
 import {initFeedback} from './kern/feedback.js';
 import {bilanzZeilen, istIuI} from './raeume/bilanz.js';
 import {baueRaeume} from './raeume/model.js';
@@ -20,28 +20,32 @@ import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
 import {zeigeRaum} from './raeume/ansichten/gebaeude.js';
 import {waehleOrg, waehleOrgEbene} from './raeume/ansichten/organisation.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
+import {PS} from './personal/state.js';
+import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
+import {planDirty} from './personal/plan/scenario.js';
 import {renderAll} from './render.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
 const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
 
 /** Bereichsleiste: nur Bereiche, für die Daten geladen sind */
-function zeichneBereiche(aktiv) {
-  const fehler = S.issues.filter(i => i.sev === 'E').length;
+export function zeichneBereiche(aktiv = bereichVon(S.tab).id) {
+  const fehler = [...(reiterFuer(bereichVon('check'), S.raw).includes('check') ? S.issues : []), ...PS.issues].filter(i => i.sev === 'E').length;
   $('#bereiche').innerHTML = bereicheFuer(S.raw).map(b => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ''}>${b.name}${b.id === 'daten' && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ''}</button>`).join('');
 }
 export function showTab(t) {
-  const b = bereichVon(t);
+  const b = bereichVon(t), reiter = reiterFuer(b, S.raw);
   S.tab = t; S.zuletzt[b.id] = t;
   zeichneBereiche(b.id);
-  $('#tabs').classList.toggle('hidden', b.reiter.length < 2);   // ein einzelner Reiter braucht keine zweite Leiste
-  $$('#tabs button').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.classList.toggle('hidden', !b.reiter.includes(x.dataset.t)); });
+  $('#tabs').classList.toggle('hidden', reiter.length < 2);   // ein einzelner Reiter braucht keine zweite Leiste
+  $$('#tabs button').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.classList.toggle('hidden', !reiter.includes(x.dataset.t)); });
+  $('#psLeiste').classList.toggle('hidden', !PERSONAL_REITER.includes(t));
   $$('section.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   renderAll();
   window.scrollTo(0, 0);
 }
 /** Bereich öffnen, mit dem dort zuletzt gezeigten Reiter */
-function zeigeBereich(id) { showTab(S.zuletzt[id] || BEREICHE.find(b => b.id === id).reiter[0]); $('#bereiche .on')?.focus({preventScroll: true}); }
+function zeigeBereich(id) { showTab(S.zuletzt[id] || reiterFuer(BEREICHE.find(b => b.id === id), S.raw)[0]); $('#bereiche .on')?.focus({preventScroll: true}); }
 /** Neue Dateien zu den geladenen: Was nur andere Blätter enthält, ergänzt sie, sonst ersetzt die neue Datei die alte. */
 export function ergaenze(alt, neu) {
   const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
@@ -51,6 +55,7 @@ export function uebernehme(dateien, demo = false) {
   const raw = leseDateien(dateien);
   if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
   const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
+  uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
   Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
@@ -60,10 +65,10 @@ export function uebernehme(dateien, demo = false) {
   $('#demoBadge').classList.toggle('hidden', !demo);
   $('#start').classList.add('hidden');
   $$('[data-loaded]').forEach(e => e.classList.remove('hidden'));
-  showTab('check');
+  showTab('home');
 }
 /** Vor dem Verwerfen einer Planung nachfragen (sie liegt nur im Arbeitsspeicher) */
-const planVerwerfen = () => !aenderungen().length || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
+const planVerwerfen = () => !aenderungen().length && !planDirty() || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
 async function ladeDateien(list) {
   const files = [...list];
   if (!files.length || !planVerwerfen()) return;
@@ -80,7 +85,7 @@ async function ladeDateien(list) {
 }
 function entladen() {
   if (!planVerwerfen()) return;
-  planLeeren();
+  planLeeren(); entladePersonal();
   Object.assign(S, {raw: null, raeume: [], personal: null, abgleichP: null, dateien: [], bilanz: [], abgleich: [], issues: [], demo: false});
   $$('[data-loaded]').forEach(e => e.classList.add('hidden'));
   $$('section.view').forEach(v => v.classList.remove('on'));
@@ -131,6 +136,7 @@ function tooltip(e) {
 
 export function init() {
   initFeedback();
+  initPersonal();
   $('#file').onchange = e => ladeDateien(e.target.files);
   $('#fileErg').onchange = e => ladeDateien(e.target.files);
   $('#ergaenzen').onclick = () => $('#fileErg').click();
