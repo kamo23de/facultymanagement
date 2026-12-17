@@ -1,6 +1,6 @@
 # Fakultätsmanagement IuI
 
-Interaktives Werkzeug für die Planung und Steuerung der Fakultät. Es führt die [Raumplanung](https://github.com/kamo23de/iui_raumplanung) und die [Personalplanung](https://github.com/kamo23de/iui_planung) schrittweise zusammen.
+Interaktives Werkzeug für die Planung und Steuerung der Fakultät. Es führt die [Raumplanung](https://github.com/kamo23de/iui_raumplanung) und die [Personalplanung](https://github.com/kamo23de/iui_planung) zusammen und löst beide ab.
 Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gespeichert oder übertragen.
 
 ## Stand
@@ -12,9 +12,9 @@ Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gesp
 | 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | fertig |
 | 3 | Personalplanung umziehen, Startseite mit Kennzahlen | fertig |
 | 4 | Gemeinsame Planung von Stellen und Räumen | fertig |
-| 5 | Umstellung auf die neue Adresse | offen |
+| 5 | Umstellung auf die neue Adresse, Hinweise auf den bisherigen Seiten | fertig |
 
-Bis zur Etappe 5 bleiben die beiden bisherigen Anwendungen die gültigen Fassungen. Sie erhalten nur noch Fehlerkorrekturen.
+Die beiden bisherigen Anwendungen bleiben erreichbar, verweisen aber auf diese und werden nicht mehr weiterentwickelt. Ihre Dateien lassen sich weiter verwenden, siehe „Gemeinsame Planung“.
 
 ## Benutzung
 
@@ -25,6 +25,8 @@ Bis zur Etappe 5 bleiben die beiden bisherigen Anwendungen die gültigen Fassung
 Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Raumplanung, Raum-Forecast und Raumbelegung brauchen die Raumplanungstabelle, Personal und Stellenplanung die Personalliste.
 
 Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx` und `Testdaten_Personalliste.xlsx`, mit absichtlich eingebauten Fehlern).
+
+Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bildschirm“ wie eine App ablegen.
 
 ## Funktionen
 
@@ -144,7 +146,7 @@ Der Knopf **Feedback** in der Kopfzeile nimmt Fehler, Verbesserungen und allgeme
 
 ## Datenschutz
 
-- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS und Chart.js sind eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt.
+- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS und Chart.js sind eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt. App-Symbole und Manifest lädt der Browser vom eigenen Speicherort.
 - Der Bereich Personal liest die ganze Personaldatei in den Arbeitsspeicher, auch Tarifgruppen, Deputate und Gründe für Ermäßigungen. „Neu beginnen“ oder das Schließen des Fensters entfernt alles. Im Browser gespeichert wird nur, ob die WIP-Bereiche eingeblendet sind.
 - **Echte Excel-Dateien gehören nicht in dieses Repository**, es ist öffentlich. Die `.gitignore` schließt sie aus.
 
@@ -163,6 +165,7 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 | `src/js/raeume/` | Raummodell, Flächenbilanz, Prüfungen, Forecast, Raumbelegung und ihre Ansichten |
 | `src/js/personal/` | Bereich Personal: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung |
 | `feedback-worker/` | Weiterleitungsdienst für Rückmeldungen (Cloudflare Worker) |
+| `icons/`, `manifest.webmanifest` | Symbole und Angaben für den Home-Bildschirm |
 | `docs/` | Beschreibung des Bereichs Personal |
 | `tests/referenz/` | Vergleichswerte beider Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026 |
 
