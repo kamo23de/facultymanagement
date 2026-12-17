@@ -14,25 +14,30 @@ const pe = [['Standort', 'Gebäude', 'Raum', 'Raum', 'Bezeichnung', 'Nachname', 
 const fp = [['Büroräume mit freien Arbeitsplätzen (fiktive Testdaten)'], ['Raum-Nr.', 'Raumbezeichnung', 'Aktuelle Org.-Zuordnung', 'Soll Arbeitsplätze Büro', 'Belegte Anzahl Arbeitsplätze', 'Freie Anzahl Arbeitsplätze']];
 const fl = [['Alle Flächen (fiktive Testdaten)'], ['Raum-Nr.', 'Raumbez.', 'Raumnutzung durch', 'DIN 277-1 Nutzungsflächengliederung', 'Anteilige Nutzungsfläche [m²]', 'Laborbereich', 'Labor']];
 
+// Erfundene Organisationsstruktur: Gebäude → Laborbereich, je Etage ein Labor; das jeweils erste Büro gehört zum Labor
+const BEREICH = {AA: 'Musterbereich Nord', AD: 'Musterbereich Nord', SB: 'Musterbereich Süd', SI: 'Musterbereich West', SD: 'Musterbereich West', SO: 'Musterbereich West'};
+const LABOR = ['Musterlabor Grundlagen', 'Musterlabor Messen', 'Musterlabor Simulation', 'Musterlabor Robotik'];
+
 let person = 0;
 for (const [geb, etagen] of [['AA', 3], ['AD', 2], ['SB', 4], ['SI', 2], ['SD', 2], ['SO', 2], ['MA', 1]]) {
   for (let e = 0; e < etagen; e++) {
+    const org = BEREICH[geb] ? [BEREICH[geb], LABOR[e]] : ['', ''];
     for (let i = 1; i <= 6; i++) {   // Büros
       const nr = `${geb} 0${e}${60 + i}`, soll = 1 + rnd(3), belegt = Math.min(soll, rnd(soll + 3));
       fp.push([nr, 'Büroraum', 'FAK IuI', soll, belegt, soll - belegt]);
-      fl.push([nr, 'Büroraum', 'FAK IuI', 'NUF 2', 10 + soll * 5 + rnd(40) / 10, '', '']);
+      fl.push([nr, 'Büroraum', 'FAK IuI', 'NUF 2', 10 + soll * 5 + rnd(40) / 10, ...(i === 1 ? org : ['', ''])]);
       for (let k = 0; k < belegt; k++) { pe.push([geb[0], `${geb[0]}_${geb}`, `${nr}, Büroraum`, nr, 'Büroraum', nn[person % nn.length], vn[Math.floor(person / nn.length) % vn.length], FAK]); person++; }
     }
     [['Seminarraum', 'NUF 5', 70, 40], ['Labor', 'NUF 3', 90, 16], ['PC-Pool', 'NUF 5', 60, 24]].forEach(([typ, din, qm, pl], i) => {
       const f = qm + rnd(300) / 10, nr = `0${e}${80 + i}`;
       vl.push([FAK, geb, geb + nr, typ, 1, pl, f]);
-      fl.push([`${geb} ${nr}`, typ, 'FAK IuI', din, f, typ === 'Labor' ? 'Musterlaborbereich' : '', typ === 'Labor' ? `Musterlabor ${geb}` : '']);
+      fl.push([`${geb} ${nr}`, typ, 'FAK IuI', din, f, ...(typ === 'Labor' ? org : ['', ''])]);
     });
     fl.push([`${geb} 0${e}90`, 'Lager', 'FAK IuI', 'NUF 4', 12 + rnd(80) / 10, '', '']);
   }
-  fl.push([`${geb} -101`, 'Werkstatt', 'FAK IuI', 'NUF 3', 45 + rnd(200) / 10, '', '']);
+  fl.push([`${geb} -101`, 'Werkstatt', 'FAK IuI', 'NUF 3', 45 + rnd(200) / 10, ...(geb === 'SO' ? ['', 'Musterwerkstatt'] : [BEREICH[geb] || '', BEREICH[geb] ? 'Musterwerkstatt' : ''])]);
 }
-// Absichtliche Fehler
+// Absichtliche Fehler (dazu oben: Musterwerkstatt in SO ohne Laborbereich)
 vl.push([...vl[1]]);                                                           // identische Wiederholung
 vl.push([FAK, 'SB', 'SB0099', 'Hörsaal', 1, 120, 0]);                          // Fläche 0, nicht in der Flächenliste
 fp.push(['AA 0071', 'Büroraum', 'FAK IuI', 2, 1, 5]);                          // Rechenfehler

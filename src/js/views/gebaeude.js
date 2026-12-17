@@ -2,17 +2,21 @@
 import {$, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
 import {S} from '../state.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
-import {kennzahlen, nachGebaeude} from '../model.js';
+import {ORG, orgEbenen} from '../org.js';
+import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
+import {sortiere, tabelleHtml} from '../liste.js';
 
 const farbe = id => `var(${nutzungById(id).color})`;
 /** Balken mit Flächenanteilen je Nutzungsart; breite = Anteil am größten Gebäude */
-function balken(liste, breite) {
+export function balken(liste, breite) {
   const ges = sumBy(liste, r => r.flaeche);
   return `<div class="stapel" style="width:${breite}%">` + NUTZUNG.map(n => {
     const l = liste.filter(r => r.nutzung === n.id), f = sumBy(l, r => r.flaeche);
     return f ? `<i style="flex:${f} 1 0;background:${farbe(n.id)}" data-tip="${esc(`${n.name}\n${qm(f)} (${pct(f, ges)} %)\n${l.length} Räume`)}"></i>` : '';
   }).join('') + '</div>';
 }
+
+export const nutzungLegende = liste => NUTZUNG.filter(n => liste.some(r => r.nutzung === n.id)).map(n => `<span><i style="background:${farbe(n.id)}"></i>${n.name}</span>`).join('');
 
 export function renderGebaeude() {
   const gs = nachGebaeude(S.raeume);
@@ -23,16 +27,20 @@ export function renderGebaeude() {
     ['Büroarbeitsplätze', k.apRaeume ? nf0.format(k.soll) : '–', k.apRaeume ? `in ${nf0.format(k.apRaeume)} Räumen` : 'keine Angaben'], ['davon frei', k.apRaeume ? nf0.format(k.frei) : '–', k.ueber ? `${nf0.format(k.ueber)} überzählig belegt` : '']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
   const vorh = NUTZUNG.filter(n => liste.some(r => r.nutzung === n.id));
-  $('#gbLegend').innerHTML = vorh.map(n => `<span><i style="background:${farbe(n.id)}"></i>${n.name}</span>`).join('');
+  $('#gbLegend').innerHTML = nutzungLegende(liste);
 
   const max = Math.max(1, ...gs.map(g => g.flaeche));
   $('#gbBars').innerHTML = S.geb ? (k.flaeche ? balken(liste, 100) : '')
     : gs.filter(g => g.flaeche).map(g => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join('');
   if (!k.flaeche) $('#gbBars').innerHTML = '<p class="note">Für diese Auswahl sind keine Flächen hinterlegt.</p>';
-  $('#gbNutz').innerHTML = '<table><thead><tr><th>Nutzungsart</th><th class="n">Räume</th><th class="n">Fläche</th><th class="n">Anteil</th><th class="n">ohne Fläche</th></tr></thead><tbody>' + vorh.map(n => {
-    const l = liste.filter(r => r.nutzung === n.id), x = kennzahlen(l);
-    return `<tr><td><i class="sw" style="background:${farbe(n.id)}"></i>${n.name}</td><td class="n">${nf0.format(x.raeume)}</td><td class="n">${x.ohneFlaeche === x.raeume ? '–' : qm(x.flaeche)}</td><td class="n">${k.flaeche ? pct(x.flaeche, k.flaeche) + ' %' : '–'}</td><td class="n">${x.ohneFlaeche || ''}</td></tr>`;
-  }).join('') + `</tbody><tfoot><tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${qm(k.flaeche)}</td><td class="n"></td><td class="n">${k.ohneFlaeche || ''}</td></tr></tfoot></table>`;
+  $('#gbNutz').innerHTML = tabelleHtml('nutzung', [
+    {id: 'name', t: 'Nutzungsart', w: x => x.n.name, z: x => `<i class="sw" style="background:${farbe(x.n.id)}"></i>${x.n.name}`},
+    {id: 'raeume', t: 'Räume', n: true, w: x => x.raeume, z: x => nf0.format(x.raeume)},
+    {id: 'flaeche', t: 'Fläche', n: true, w: x => x.ohneFlaeche === x.raeume ? null : x.flaeche, z: x => x.ohneFlaeche === x.raeume ? '–' : qm(x.flaeche)},
+    {id: 'anteil', t: 'Anteil', n: true, w: x => k.flaeche ? x.flaeche / k.flaeche : null, z: x => k.flaeche ? pct(x.flaeche, k.flaeche) + ' %' : '–'},
+    {id: 'ohne', t: 'ohne Fläche', n: true, w: x => x.ohneFlaeche || null}
+  ], vorh.map(n => ({n, ...kennzahlen(liste.filter(r => r.nutzung === n.id))})),
+  {fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${qm(k.flaeche)}</td><td class="n"></td><td class="n">${k.ohneFlaeche || ''}</td></tr>`});
 
   // Etagen: Kachelbreite wächst mit der Fläche
   $('#gbEtagenCard').classList.toggle('hidden', !S.geb);
@@ -44,14 +52,23 @@ export function renderGebaeude() {
         `<button class="kachel${r.flaeche == null ? ' ohne' : ''}" data-raum="${esc(r.key)}" style="--f:${farbe(r.nutzung)};width:${Math.round(Math.min(260, Math.max(62, (r.flaeche || 0) * 1.6)))}px" data-tip="${esc(`${r.label}\n${r.name || 'ohne Bezeichnung'}\n${r.flaeche == null ? 'Fläche unbekannt' : nf2.format(r.flaeche) + ' m²'}${r.soll != null ? `\nArbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ''}`)}">${esc(r.label.slice(3))}</button>`).join('') + '</div></div>';
     }).join('');
   }
-  $('#gbList').innerHTML = raumTabelle(liste);
+  $('#gbList').innerHTML = raumTabelle('gebRaeume', liste);
 }
 
-export function raumTabelle(liste) {
-  return '<table><thead><tr><th>Raum</th><th>Etage</th><th>Bezeichnung</th><th>Nutzungsart</th><th class="n">Fläche</th><th class="n">Sitzplätze</th><th class="n">Arbeitsplätze</th><th class="n">belegt</th><th class="n">frei</th></tr></thead><tbody>' +
-    liste.map(r => `<tr class="click" data-raum="${esc(r.key)}" tabindex="0"><td class="nw"><b>${esc(r.label)}</b></td><td class="nw">${etageName(r.etage)}</td><td>${esc(r.name)}</td><td><i class="sw" style="background:${farbe(r.nutzung)}"></i>${nutzungById(r.nutzung).name}</td>` +
-      `<td class="n">${r.flaeche == null ? '–' : nf2.format(r.flaeche) + ' m²'}</td><td class="n">${r.plaetze ?? ''}</td><td class="n">${r.soll ?? ''}</td><td class="n">${r.belegt ?? ''}</td><td class="n">${r.frei ?? ''}${r.ueber ? ` <span class="pill sev-W">+${r.ueber} überbelegt</span>` : ''}</td></tr>`).join('') + '</tbody></table>';
-}
+const raumSpalten = () => [
+  {id: 'raum', t: 'Raum', nw: true, w: raumRang, z: r => `<b>${esc(r.label)}</b>`},
+  {id: 'etage', t: 'Etage', nw: true, w: r => r.etage, z: r => etageName(r.etage)},
+  {id: 'name', t: 'Bezeichnung', w: r => r.name},
+  {id: 'nutzung', t: 'Nutzungsart', w: r => nutzungById(r.nutzung).name, z: r => `<i class="sw" style="background:${farbe(r.nutzung)}"></i>${nutzungById(r.nutzung).name}`},
+  ...orgEbenen(S.raeume).map(e => ({id: e.id, t: e.name, w: r => r.org[e.id]})),
+  {id: 'flaeche', t: 'Fläche', n: true, w: r => r.flaeche, z: r => r.flaeche == null ? '–' : nf2.format(r.flaeche) + ' m²'},
+  {id: 'plaetze', t: 'Sitzplätze', n: true, w: r => r.plaetze}, {id: 'soll', t: 'Arbeitsplätze', n: true, w: r => r.soll}, {id: 'belegt', t: 'belegt', n: true, w: r => r.belegt},
+  // überbelegte Räume ordnen sich unterhalb von „0 frei“ ein
+  {id: 'frei', t: 'frei', n: true, w: r => r.soll == null ? null : r.frei - r.ueber, z: r => `${r.frei ?? ''}${r.ueber ? ` <span class="pill sev-W">+${r.ueber} überbelegt</span>` : ''}`}
+];
+/** Raumliste; id trennt die Sortierung der einzelnen Ansichten */
+export const raumTabelle = (id, liste) => tabelleHtml(id, raumSpalten(), liste, {zeile: r => `class="click" data-raum="${esc(r.key)}" tabindex="0"`});
+export const sortiereRaeume = (id, liste) => sortiere(id, raumSpalten(), liste);
 
 /** Raumfenster mit allen Angaben und den zugeordneten Personen */
 export function zeigeRaum(key) {
@@ -61,8 +78,7 @@ export function zeigeRaum(key) {
   if (r.din) z.push(['DIN 277-1', r.din]);
   if (r.plaetze) z.push(['Sitzplätze', r.plaetze]);
   if (r.soll != null) z.push(['Arbeitsplätze', `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
-  if (r.laborbereich) z.push(['Laborbereich', r.laborbereich]);
-  if (r.labor) z.push(['Labor', r.labor]);
+  ORG.forEach(e => { if (r.org[e.id]) z.push([e.name, r.org[e.id]]); });
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl><h3>Zugeordnete Personen</h3>' +
     (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}<br><span class="note">${esc(p.oe)}</span></li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');

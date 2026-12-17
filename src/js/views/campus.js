@@ -2,6 +2,7 @@
 import {$, esc, nf0, qm} from '../util.js';
 import {S} from '../state.js';
 import {nachGebaeude} from '../model.js';
+import {tabelleHtml} from '../liste.js';
 import {GEBAEUDE, NAMEN, ORTE, STRASSEN, UMFELD} from '../campusplan.js';
 
 const KARTE = {
@@ -29,6 +30,11 @@ export function renderCampus() {
     NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join('') +
     ORTE.map(o => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join('') + geb + '</svg>';
   $('#cpLegend').innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
-  $('#cpTable').innerHTML = '<table><thead><tr><th>Gebäude</th><th class="n">Räume</th><th class="n">Fläche</th><th class="n">Arbeitsplätze</th><th class="n">frei</th></tr></thead><tbody>' +
-    gs.map(g => `<tr class="click" data-geb="${esc(g.geb)}" tabindex="0"><td><b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? '' : ' <span class="note">nicht auf dem Plan</span>'}</td><td class="n">${nf0.format(g.raeume)}</td><td class="n">${g.ohneFlaeche === g.raeume ? '–' : qm(g.flaeche)}</td><td class="n">${g.apRaeume ? nf0.format(g.soll) : '–'}</td><td class="n">${g.apRaeume ? nf0.format(g.frei) : '–'}</td></tr>`).join('') + '</tbody></table>';
+  $('#cpTable').innerHTML = tabelleHtml('campus', [
+    {id: 'geb', t: 'Gebäude', w: g => g.geb, z: g => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? '' : ' <span class="note">nicht auf dem Plan</span>'}`},
+    {id: 'raeume', t: 'Räume', n: true, w: g => g.raeume, z: g => nf0.format(g.raeume)},
+    {id: 'flaeche', t: 'Fläche', n: true, w: g => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: g => g.ohneFlaeche === g.raeume ? '–' : qm(g.flaeche)},
+    {id: 'soll', t: 'Arbeitsplätze', n: true, w: g => g.apRaeume ? g.soll : null, z: g => g.apRaeume ? nf0.format(g.soll) : '–'},
+    {id: 'frei', t: 'frei', n: true, w: g => g.apRaeume ? g.frei : null, z: g => g.apRaeume ? nf0.format(g.frei) : '–'}
+  ], gs, {zeile: g => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`});
 }

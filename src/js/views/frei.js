@@ -1,13 +1,14 @@
 // Ansicht „Freie Plätze“: freie Kapazitäten an Büroarbeitsplätzen
 import {$, esc, nf0, pct, toCsv} from '../util.js';
 import {S} from '../state.js';
+import {ORG, orgText} from '../org.js';
 import {kennzahlen, nachGebaeude} from '../model.js';
-import {raumTabelle} from './gebaeude.js';
+import {raumTabelle, sortiereRaeume} from './gebaeude.js';
 
 const apListe = () => S.raeume.filter(r => r.soll != null);
 export function freieRaeume() {
   const q = S.frei.suche.trim().toLowerCase();
-  return apListe().filter(r => r.frei >= S.frei.min && (!S.frei.geb || r.geb === S.frei.geb) && (!q || `${r.label} ${r.key} ${r.name}`.toLowerCase().includes(q)))
+  return apListe().filter(r => r.frei >= S.frei.min && (!S.frei.geb || r.geb === S.frei.geb) && (!q || `${r.label} ${r.key} ${r.name} ${orgText(r)}`.toLowerCase().includes(q)))
     .sort((a, b) => b.frei - a.frei || a.key.localeCompare(b.key));
 }
 export function renderFrei() {
@@ -30,6 +31,6 @@ export function renderFrei() {
 export function renderFreiListe() {
   const l = freieRaeume();
   $('#frCount').textContent = `${nf0.format(l.length)} Räume mit ${nf0.format(l.reduce((t, r) => t + r.frei, 0))} freien Arbeitsplätzen`;
-  $('#frList').innerHTML = l.length ? raumTabelle(l) : '<p class="note">Kein Raum passt zur Auswahl.</p>';
+  $('#frList').innerHTML = l.length ? raumTabelle('freiRaeume', l) : '<p class="note">Kein Raum passt zur Auswahl.</p>';
 }
-export const freiCsv = () => toCsv([['Raum', 'Gebäude', 'Bezeichnung', 'Fläche m²', 'Soll', 'Belegt', 'Frei'], ...freieRaeume().map(r => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei])]);
+export const freiCsv = () => toCsv([['Raum', 'Gebäude', 'Bezeichnung', 'Fläche m²', 'Soll', 'Belegt', 'Frei', ...ORG.map(e => e.name)], ...sortiereRaeume('freiRaeume', freieRaeume()).map(r => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...ORG.map(e => r.org[e.id])])]);

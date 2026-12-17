@@ -1,13 +1,16 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
 import {$, $$, download} from './util.js';
 import {S} from './state.js';
+import {ORG} from './org.js';
 import {leseDateien} from './parse.js';
 import {baueRaeume} from './model.js';
+import {sortKlick} from './liste.js';
 import {pruefe} from './checks.js';
 import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
 import {checkCsv} from './views/check.js';
 import {freiCsv, renderFrei, renderFreiListe} from './views/frei.js';
 import {zeigeRaum} from './views/gebaeude.js';
+import {waehleOrg, waehleOrgEbene} from './views/organisation.js';
 import {renderPlan} from './views/plan.js';
 import {renderAll} from './render.js';
 
@@ -25,7 +28,7 @@ export function uebernehme(dateien, demo = false) {
   if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
   S.raw = raw; S.raeume = baueRaeume(raw); S.issues = pruefe(raw, S.raeume);
   planLeeren();
-  Object.assign(S, {demo, sev: 'all', geb: '', frei: {geb: '', min: 1, suche: ''}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, sev: 'all', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {ebene: ORG[0].id, wahl: {}}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   const fehler = S.issues.filter(i => i.sev === 'E').length;
@@ -67,10 +70,13 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-sort],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
-  if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
+  if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
+  else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
+  else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
+  else if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
   else if (d.plundo) { zuruecknehmen(d.plundo); renderPlan(); }
@@ -102,6 +108,7 @@ export function init() {
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); klick(e); } });
   document.addEventListener('pointermove', tooltip);
   $('#gbSel').onchange = e => { S.geb = e.target.value; renderAll(); };
+  $('#orFilter').onchange = e => { waehleOrgEbene(e.target.dataset.orgwahl, e.target.value); renderAll(); };
   $('#frGeb').onchange = e => { S.frei.geb = e.target.value; renderFreiListe(); };
   $('#frMin').oninput = e => { S.frei.min = Math.max(1, +e.target.value || 1); renderFreiListe(); };
   $('#frSuche').oninput = e => { S.frei.suche = e.target.value; renderFreiListe(); };
