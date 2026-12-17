@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung (connect-src 'none'). Alle Daten bleiben lokal. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
+<title>Raumplanung Fakultät IuI</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>Raumplanung Fakultät IuI</h1>
+  <span class="file" id="fileInfo"></span>
+  <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
+  <button id="reload" class="hidden" data-loaded>Andere Datei laden</button>
+</header>
+<nav class="tabs hidden" id="tabs" data-loaded>
+  <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
+  <button data-t="campus">Campus</button>
+  <button data-t="geb">Gebäude &amp; Flächen</button>
+  <button data-t="frei">Freie Plätze</button>
+  <button data-t="plan">Planung<span class="wip-tab">folgt</span></button>
+</nav>
+
+<div id="start">
+  <div class="drop" id="drop">
+    <h2>Excel-Datei einlesen</h2>
+    <p>Datei hierher ziehen oder auswählen. Mehrere Dateien ergänzen sich, zum Beispiel die Raumplanung und die Liste aller Flächen.</p>
+    <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
+    <p class="err" id="loadErr" role="alert"></p>
+    <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
+  </div>
+  <p class="note">Alle Daten bleiben auf diesem Rechner. Sie liegen nur im Arbeitsspeicher und sind nach dem Schließen des Fensters weg.</p>
+</div>
+
+<main>
+<section class="view" id="v-check">
+  <div class="kpis" id="ckKpis" data-inhalt></div>
+  <div class="card"><h2>Eingelesene Blätter</h2><div class="scroll" id="ckSheets" data-inhalt></div></div>
+  <div class="card">
+    <h2>Analysebericht</h2>
+    <div class="row"><div class="seg" id="ckFilter" data-inhalt></div>
+      <button id="ckPrint">Drucken / als PDF sichern</button><button id="ckCsv">Als CSV speichern</button></div>
+    <div class="scroll hoch" id="ckList" data-inhalt></div>
+  </div>
+</section>
+
+<section class="view" id="v-campus">
+  <div class="campus">
+    <div class="card">
+      <div class="row"><h2>Campus Westerberg</h2>
+        <div class="seg" id="cpSeg"><button data-karte="frei" class="on">Freie Arbeitsplätze</button><button data-karte="flaeche">Fläche</button><button data-karte="raeume">Räume</button></div></div>
+      <div class="legend" id="cpLegend" data-inhalt></div>
+      <div id="cpMap" data-inhalt></div>
+    </div>
+    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-geb">
+  <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label></div>
+  <div class="kpis" id="gbKpis" data-inhalt></div>
+  <div class="card"><h2>Fläche nach Nutzungsart</h2>
+    <div class="legend" id="gbLegend" data-inhalt></div>
+    <div id="gbBars" class="mb" data-inhalt></div>
+    <div class="scroll" id="gbNutz" data-inhalt></div></div>
+  <div class="card" id="gbEtagenCard"><h2>Räume je Etage</h2><p class="sub">Die Breite folgt der Fläche, die Farbe der Nutzungsart. Gestrichelt: Fläche unbekannt. Die Anordnung entspricht der Raumnummer, nicht der Lage im Gebäude.</p><div id="gbEtagen" data-inhalt></div></div>
+  <div class="card"><h2>Raumliste</h2><div class="scroll hoch" id="gbList" data-inhalt></div></div>
+</section>
+
+<section class="view" id="v-frei">
+  <div class="kpis" id="frKpis" data-inhalt></div>
+  <div class="card"><h2>Büroarbeitsplätze je Gebäude</h2>
+    <div class="legend"><span><i style="background:var(--s0)"></i>belegt</span><span><i style="background:var(--s1)"></i>frei</span></div>
+    <div id="frBars" data-inhalt></div></div>
+  <div class="card"><h2>Räume mit freien Arbeitsplätzen</h2>
+    <div class="row">
+      <label class="ctl">Gebäude <select id="frGeb" data-inhalt></select></label>
+      <label class="ctl">mindestens frei <input type="number" id="frMin" min="1" value="1"></label>
+      <label class="ctl">Suche <input type="search" id="frSuche" placeholder="Raum oder Bezeichnung"></label>
+      <button id="frCsv">Als CSV speichern</button><span class="note" id="frCount" data-inhalt></span></div>
+    <div class="scroll hoch" id="frList" data-inhalt></div></div>
+</section>
+
+<section class="view" id="v-plan">
+  <div class="card"><h2>Planung</h2><p>Dieser Bereich ist noch leer. Hier werden später Personen den Räumen und Arbeitsplätzen zugeordnet und die Planung als PDF und Excel ausgegeben.</p></div>
+</section>
+</main>
+
+<dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
+<div id="tip" class="hidden" aria-hidden="true"></div>
+<script>/*XLSX*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

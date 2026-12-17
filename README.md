@@ -1,2 +1,63 @@
-# iui_raumplanung
-Fakultätsmanagement: Visuelle Werkzeug für die Raumplanung einer Fakultät mit mehreren Gebäudeteilen
+# Raumplanung Fakultät IuI
+
+Interaktives Werkzeug für die Raumplanung der Fakultät, Gegenstück zur [Personalplanung](https://github.com/kamo23de/iui_planung).
+Es läuft **vollständig lokal im Browser**. Es werden keine Daten gespeichert oder übertragen.
+
+## Benutzung
+
+1. `Raumplanung_IuI.html` herunterladen und per Doppelklick im Browser öffnen.
+2. Excel-Datei auswählen oder in das Fenster ziehen. Mehrere Dateien auf einmal ergänzen sich.
+3. Zuerst den Reiter **Datenprüfung** ansehen, dann die Auswertungen.
+
+Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx`, mit absichtlich eingebauten Fehlern).
+
+## Funktionen
+
+| Reiter | Inhalt |
+|---|---|
+| Datenprüfung | Gefundene Blätter und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
+| Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
+| Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
+| Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
+| Planung | folgt |
+
+## Erwarteter Aufbau der Excel-Datei
+
+Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
+
+| Blatt | Nötige Spalten | Weitere Spalten |
+|---|---|---|
+| IuI_Vorlesungsraeume | room_name, room_type_name | building_name, room_number_of_seats, room_base_area |
+| IuI_Personal | Raum („AA 0006, Büroraum“), Nachname | Gebäude, Bezeichnung, Vorname, Org-Einheit |
+| IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
+| IuI_Flaechen (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
+
+Das vierte Blatt liefert die Flächen der Büros und Nebenräume. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
+
+## Rechenregeln
+
+- Räume werden über die Raumnummer zusammengeführt: „AA 0006“, „AA0006“ und „AA 0006, Büroraum“ sind derselbe Raum.
+- Etage: die ersten beiden Ziffern der Nummer, mit Minus das Untergeschoss („-120“ = 1. UG; Annahme: „-008“ = ebenfalls 1. UG).
+- Freie Plätze = Soll − belegt, mindestens 0. Überbelegte Räume werden getrennt gezählt und nicht verrechnet.
+- „Belegt“ stammt aus dem Blatt IuI_freiePlätze. Abweichungen vom Personalblatt meldet die Datenprüfung.
+- Die Nutzungsart wird aus der Raumbezeichnung abgeleitet, ersatzweise aus der DIN-277-Angabe (Regeln in `src/js/raum.js`).
+- Bei abweichenden Flächen hat die Flächenliste Vorrang.
+
+## Datenschutz
+
+- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS ist eingebettet.
+- **Echte Excel-Dateien gehören nicht in dieses Repository**, es ist öffentlich. Die `.gitignore` schließt sie aus.
+
+## Entwicklung
+
+```
+npm install
+npm run build      # schreibt Raumplanung_IuI.html aus src/
+npm test
+npm run testdaten  # erzeugt die fiktiven Testdaten neu
+```
+
+## Nächste Schritte
+
+1. Planung: Personen Räumen und Arbeitsplätzen zuordnen, Ausgabe als PDF und Excel
+2. Organisationsstruktur: Räume nach Laborbereich und Labor

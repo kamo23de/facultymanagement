@@ -1,0 +1,11 @@
+// Gemeinsamer Anwendungszustand – lebt nur im Arbeitsspeicher, es wird nichts gespeichert.
+export const S = {
+  raw: null,        // eingelesene Blätter (parse.js)
+  raeume: [],       // zusammengeführtes Raummodell (model.js)
+  issues: [],       // Befunde der Datenprüfung (checks.js)
+  demo: false, tab: 'check',
+  sev: 'all',       // Datenprüfung: angezeigter Schweregrad
+  karte: 'frei',    // Campus: eingefärbte Kennzahl
+  geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
+  frei: {geb: '', min: 1, suche: ''}
+};
