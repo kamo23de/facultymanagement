@@ -35,3 +35,11 @@ test('styles.css: keine Deklarationen außerhalb von Regeln (sonst verwirft der 
   }
   assert.equal(depth, 0, 'nicht geschlossene Klammer');
 });
+
+test('Home-Bildschirm: Manifest und alle verlinkten Symbole sind vorhanden', () => {
+  const root = require('path').join(__dirname, '..'), da = f => assert.ok(fs.existsSync(require('path').join(root, f)), f);
+  const links = [...html.matchAll(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(links.includes('manifest.webmanifest') && links.length > 4);
+  links.forEach(da);
+  JSON.parse(fs.readFileSync(require('path').join(root, 'manifest.webmanifest'), 'utf8')).icons.forEach(i => da(i.src));
+});
