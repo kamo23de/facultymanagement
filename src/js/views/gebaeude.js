@@ -1,0 +1,70 @@
+// Ansicht „Gebäude & Flächen“: Flächen nach Nutzungsart, Räume je Etage, Raumliste
+import {$, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
+import {S} from '../state.js';
+import {etageName, NUTZUNG, nutzungById} from '../raum.js';
+import {kennzahlen, nachGebaeude} from '../model.js';
+
+const farbe = id => `var(${nutzungById(id).color})`;
+/** Balken mit Flächenanteilen je Nutzungsart; breite = Anteil am größten Gebäude */
+function balken(liste, breite) {
+  const ges = sumBy(liste, r => r.flaeche);
+  return `<div class="stapel" style="width:${breite}%">` + NUTZUNG.map(n => {
+    const l = liste.filter(r => r.nutzung === n.id), f = sumBy(l, r => r.flaeche);
+    return f ? `<i style="flex:${f} 1 0;background:${farbe(n.id)}" data-tip="${esc(`${n.name}\n${qm(f)} (${pct(f, ges)} %)\n${l.length} Räume`)}"></i>` : '';
+  }).join('') + '</div>';
+}
+
+export function renderGebaeude() {
+  const gs = nachGebaeude(S.raeume);
+  if (S.geb && !gs.some(g => g.geb === S.geb)) S.geb = '';
+  $('#gbSel').innerHTML = '<option value="">Alle Gebäude</option>' + gs.map(g => `<option${g.geb === S.geb ? ' selected' : ''}>${esc(g.geb)}</option>`).join('');
+  const liste = S.geb ? S.raeume.filter(r => r.geb === S.geb) : S.raeume, k = kennzahlen(liste);
+  $('#gbKpis').innerHTML = [['Räume', nf0.format(k.raeume), ''], ['Fläche', k.ohneFlaeche === k.raeume ? '–' : qm(k.flaeche), k.ohneFlaeche ? `${nf0.format(k.ohneFlaeche)} Räume ohne Flächenangabe` : 'alle Räume mit Flächenangabe'],
+    ['Büroarbeitsplätze', k.apRaeume ? nf0.format(k.soll) : '–', k.apRaeume ? `in ${nf0.format(k.apRaeume)} Räumen` : 'keine Angaben'], ['davon frei', k.apRaeume ? nf0.format(k.frei) : '–', k.ueber ? `${nf0.format(k.ueber)} überzählig belegt` : '']]
+    .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  const vorh = NUTZUNG.filter(n => liste.some(r => r.nutzung === n.id));
+  $('#gbLegend').innerHTML = vorh.map(n => `<span><i style="background:${farbe(n.id)}"></i>${n.name}</span>`).join('');
+
+  const max = Math.max(1, ...gs.map(g => g.flaeche));
+  $('#gbBars').innerHTML = S.geb ? (k.flaeche ? balken(liste, 100) : '')
+    : gs.filter(g => g.flaeche).map(g => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join('');
+  if (!k.flaeche) $('#gbBars').innerHTML = '<p class="note">Für diese Auswahl sind keine Flächen hinterlegt.</p>';
+  $('#gbNutz').innerHTML = '<table><thead><tr><th>Nutzungsart</th><th class="n">Räume</th><th class="n">Fläche</th><th class="n">Anteil</th><th class="n">ohne Fläche</th></tr></thead><tbody>' + vorh.map(n => {
+    const l = liste.filter(r => r.nutzung === n.id), x = kennzahlen(l);
+    return `<tr><td><i class="sw" style="background:${farbe(n.id)}"></i>${n.name}</td><td class="n">${nf0.format(x.raeume)}</td><td class="n">${x.ohneFlaeche === x.raeume ? '–' : qm(x.flaeche)}</td><td class="n">${k.flaeche ? pct(x.flaeche, k.flaeche) + ' %' : '–'}</td><td class="n">${x.ohneFlaeche || ''}</td></tr>`;
+  }).join('') + `</tbody><tfoot><tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${qm(k.flaeche)}</td><td class="n"></td><td class="n">${k.ohneFlaeche || ''}</td></tr></tfoot></table>`;
+
+  // Etagen: Kachelbreite wächst mit der Fläche
+  $('#gbEtagenCard').classList.toggle('hidden', !S.geb);
+  if (S.geb) {
+    const etagen = [...new Set(liste.map(r => r.etage))].sort((a, b) => b - a);
+    $('#gbEtagen').innerHTML = etagen.map(e => {
+      const l = liste.filter(r => r.etage === e);
+      return `<div class="etage"><div class="en"><b>${etageName(e)}</b><span>${qm(sumBy(l, r => r.flaeche))}</span></div><div class="kacheln">` + l.map(r =>
+        `<button class="kachel${r.flaeche == null ? ' ohne' : ''}" data-raum="${esc(r.key)}" style="--f:${farbe(r.nutzung)};width:${Math.round(Math.min(260, Math.max(62, (r.flaeche || 0) * 1.6)))}px" data-tip="${esc(`${r.label}\n${r.name || 'ohne Bezeichnung'}\n${r.flaeche == null ? 'Fläche unbekannt' : nf2.format(r.flaeche) + ' m²'}${r.soll != null ? `\nArbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ''}`)}">${esc(r.label.slice(3))}</button>`).join('') + '</div></div>';
+    }).join('');
+  }
+  $('#gbList').innerHTML = raumTabelle(liste);
+}
+
+export function raumTabelle(liste) {
+  return '<table><thead><tr><th>Raum</th><th>Etage</th><th>Bezeichnung</th><th>Nutzungsart</th><th class="n">Fläche</th><th class="n">Sitzplätze</th><th class="n">Arbeitsplätze</th><th class="n">belegt</th><th class="n">frei</th></tr></thead><tbody>' +
+    liste.map(r => `<tr class="click" data-raum="${esc(r.key)}" tabindex="0"><td class="nw"><b>${esc(r.label)}</b></td><td class="nw">${etageName(r.etage)}</td><td>${esc(r.name)}</td><td><i class="sw" style="background:${farbe(r.nutzung)}"></i>${nutzungById(r.nutzung).name}</td>` +
+      `<td class="n">${r.flaeche == null ? '–' : nf2.format(r.flaeche) + ' m²'}</td><td class="n">${r.plaetze ?? ''}</td><td class="n">${r.soll ?? ''}</td><td class="n">${r.belegt ?? ''}</td><td class="n">${r.frei ?? ''}${r.ueber ? ` <span class="pill sev-W">+${r.ueber} überbelegt</span>` : ''}</td></tr>`).join('') + '</tbody></table>';
+}
+
+/** Raumfenster mit allen Angaben und den zugeordneten Personen */
+export function zeigeRaum(key) {
+  const r = S.raeume.find(x => x.key === key);
+  if (!r) return;
+  const z = [['Bezeichnung', r.name || '–'], ['Nutzungsart', nutzungById(r.nutzung).name], ['Etage', etageName(r.etage)], ['Fläche', r.flaeche == null ? 'nicht angegeben' : nf2.format(r.flaeche) + ' m²']];
+  if (r.din) z.push(['DIN 277-1', r.din]);
+  if (r.plaetze) z.push(['Sitzplätze', r.plaetze]);
+  if (r.soll != null) z.push(['Arbeitsplätze', `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
+  if (r.laborbereich) z.push(['Laborbereich', r.laborbereich]);
+  if (r.labor) z.push(['Labor', r.labor]);
+  $('#rdTitle').textContent = 'Raum ' + r.label;
+  $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl><h3>Zugeordnete Personen</h3>' +
+    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}<br><span class="note">${esc(p.oe)}</span></li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
+  $('#raumDlg').showModal();
+}

@@ -1,0 +1,113 @@
+// Datenprüfung: Fehler (E), Warnungen (W) und Hinweise (I) mit Blatt, Excel-Zeile und Raum
+import {nf2, text, zahl} from './util.js';
+import {parseRaum} from './raum.js';
+import {BLAETTER, FELDNAME} from './parse.js';
+import {GEBAEUDE} from './campusplan.js';
+
+export const SEV = {E: 'Fehler', W: 'Warnung', I: 'Hinweis'};
+
+export function pruefe(raw, raeume) {
+  const out = [];
+  const add = (sev, thema, art, zeile, raum, msg) => out.push({sev, thema, blatt: art ? raw.blaetter[art]?.blatt || BLAETTER[art].name : '', zeile, raum: raum || '', msg});
+  const B = raw.blaetter, byKey = new Map(raeume.map(r => [r.key, r]));
+
+  // --- Aufbau der Datei ---
+  for (const [art, def] of Object.entries(BLAETTER)) {
+    if (!B[art]) {
+      if (!def.optional) add('E', 'Aufbau', art, null, '', `Blatt „${def.name}“ (${def.inhalt}) wurde nicht gefunden.`);
+    } else {
+      if (B[art].fehlend.length) add('W', 'Aufbau', art, B[art].kopfzeile + 1, '', 'Spalten nicht gefunden: ' + B[art].fehlend.map(f => FELDNAME[f] || f).join(', '));
+      if (!B[art].zeilen.length) add('W', 'Aufbau', art, null, '', 'Das Blatt enthält keine Datenzeilen.');
+    }
+  }
+  raw.unbekannt.forEach(u => out.push({sev: 'I', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Blatt nicht zugeordnet (Datei ${u.datei}). Gelesene Überschriften: ${u.kopf.join(', ')}`}));
+  raw.doppelt.forEach(u => out.push({sev: 'W', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Zweites Blatt der Art „${BLAETTER[u.art].name}“ (Datei ${u.datei}) wird ignoriert; verwendet wird „${B[u.art].blatt}“ aus ${B[u.art].datei}.`}));
+
+  // --- Raumnummern und Doppelungen ---
+  const ohneSchluessel = {zeile: 1};
+  for (const art of Object.keys(B)) {
+    const gesehen = new Map();
+    let gleich = 0;
+    const gleicheRaeume = new Set();
+    for (const z of B[art].zeilen) {
+      const p = parseRaum(z.raum);
+      if (!p) { add('E', 'Raumnummer', art, z.zeile, text(z.raum), text(z.raum) ? 'Raumnummer nicht lesbar – die Zeile wird nicht ausgewertet.' : 'Raumnummer fehlt – die Zeile wird nicht ausgewertet.'); continue; }
+      if (art === 'vl' && p.rest && !gesehen.has(p.key)) add('I', 'Raumnummer', art, z.zeile, p.label, `Zusatz in der Raumnummer: „${p.rest}“`);
+      if (art === 'pe') continue;
+      const inhalt = JSON.stringify(Object.entries(z).filter(([k]) => !(k in ohneSchluessel)).map(([k, v]) => [k, text(v)]));
+      const alt = gesehen.get(p.key);
+      if (!alt) gesehen.set(p.key, {inhalt, zeile: z.zeile});
+      else if (alt.inhalt === inhalt) { gleich++; gleicheRaeume.add(p.key); }
+      else add('W', 'Doppelte Einträge', art, z.zeile, p.label, `Raum steht schon in Zeile ${alt.zeile}, aber mit anderen Angaben. Verwendet wird Zeile ${alt.zeile}.`);
+    }
+    if (gleich) add('I', 'Doppelte Einträge', art, null, '', `${gleich} Zeilen wiederholen ${gleicheRaeume.size} Räume mit denselben Angaben. Jeder Raum wird einmal gezählt.`);
+  }
+
+  // --- Personen ---
+  const person = new Map(), inRaum = new Set();
+  for (const z of B.pe?.zeilen || []) {
+    const p = parseRaum(z.raum), nn = text(z.nachname), name = [nn, text(z.vorname)].filter(Boolean).join(', ');
+    if (!nn) { add('W', 'Personen', 'pe', z.zeile, p?.label, 'Nachname fehlt – die Zeile zählt nicht als Person.'); continue; }
+    if (!p) continue;
+    const g = text(z.geb).toUpperCase();
+    if (g && g.split('_').pop() !== p.geb) add('W', 'Personen', 'pe', z.zeile, p.label, `Gebäude „${g}“ passt nicht zur Raumnummer.`);
+    if (inRaum.has(name + '|' + p.key)) { add('W', 'Doppelte Einträge', 'pe', z.zeile, p.label, `${name} ist diesem Raum mehrfach zugeordnet und wird einmal gezählt.`); continue; }
+    inRaum.add(name + '|' + p.key);
+    if (!person.has(name)) person.set(name, []);
+    person.get(name).push({label: p.label, zeile: z.zeile});
+  }
+  for (const [name, l] of person) if (l.length > 1)
+    add('I', 'Personen', 'pe', l[1].zeile, l[1].label, `${name} hat ${l.length} Räume: ${l.map(x => x.label).join(', ')}`);
+
+  // --- Arbeitsplätze ---
+  const fpGesehen = new Set();
+  for (const z of B.fp?.zeilen || []) {
+    const p = parseRaum(z.raum);
+    if (!p || fpGesehen.has(p.key)) continue;
+    fpGesehen.add(p.key);
+    const werte = ['soll', 'belegt', 'frei'].filter(f => f in B.fp.map).map(f => [f, zahl(z[f])]);
+    const schlecht = werte.filter(([, n]) => n == null || isNaN(n) || n !== Math.round(n));
+    if (schlecht.length) { add('E', 'Arbeitsplätze', 'fp', z.zeile, p.label, 'Keine ganze Zahl in: ' + schlecht.map(([f]) => FELDNAME[f]).join(', ')); continue; }
+    const {soll, belegt, frei} = Object.fromEntries(werte);
+    if (soll < 0 || belegt < 0) add('E', 'Arbeitsplätze', 'fp', z.zeile, p.label, `Negative Anzahl: Soll ${soll}, belegt ${belegt}`);
+    if (belegt != null && frei != null && soll - belegt !== frei) add('E', 'Arbeitsplätze', 'fp', z.zeile, p.label, `Rechnung geht nicht auf: Soll ${soll} − belegt ${belegt} ≠ frei ${frei}. Gerechnet wird mit Soll − belegt.`);
+    if (belegt > soll) add('W', 'Arbeitsplätze', 'fp', z.zeile, p.label, soll === 0 ? `${belegt} belegt, aber kein Arbeitsplatz (Soll 0) eingetragen.` : `Überbelegt: ${belegt} belegt bei ${soll} Arbeitsplätzen.`);
+    const n = byKey.get(p.key)?.personen.length ?? 0;
+    if (B.pe && belegt != null && n !== belegt) add('W', 'Abgleich Personen', 'fp', z.zeile, p.label, `Belegt laut Tabelle: ${belegt}, Personen im Personalblatt: ${n}`);
+  }
+  if (B.fp && B.pe) for (const r of raeume) if (r.personen.length && r.soll == null)
+    add('W', 'Abgleich Personen', 'pe', null, r.label, `${r.personen.length} Person(en) zugeordnet, aber der Raum fehlt im Blatt „${B.fp.blatt}“.`);
+
+  // --- Flächen und Nutzung ---
+  for (const art of ['vl', 'fl']) {
+    const ges = new Set();
+    for (const z of B[art]?.zeilen || []) {
+      const p = parseRaum(z.raum);
+      if (!p || ges.has(p.key)) continue;
+      ges.add(p.key);
+      const n = zahl(z.flaeche), r = byKey.get(p.key);
+      if (n > 0) continue;
+      if (n != null && (isNaN(n) || n < 0)) add('E', 'Flächen', art, z.zeile, p.label, `Fläche nicht lesbar: „${text(z.flaeche)}“`);
+      else if ('flaeche' in B[art].map) add(r.flaeche ? 'I' : 'W', 'Flächen', art, z.zeile, p.label, r.flaeche ? 'Fläche fehlt oder ist 0 – ergänzt aus dem anderen Blatt.' : 'Fläche fehlt oder ist 0.');
+    }
+  }
+  for (const r of raeume) {
+    if (r.flaecheFl && r.flaecheVl && Math.abs(r.flaecheFl - r.flaecheVl) > 1)
+      add('W', 'Flächen', 'vl', null, r.label, `Fläche weicht ab: ${nf2.format(r.flaecheVl)} m² hier, ${nf2.format(r.flaecheFl)} m² in der Flächenliste (verwendet).`);
+    if (r.quellen.includes('vl') && r.quellen.includes('fp'))
+      add('I', 'Nutzung', 'vl', null, r.label, 'Raum ist zugleich als Lehrraum/Labor und mit Büroarbeitsplätzen geführt.');
+    if (r.nutzung === 'offen') add('I', 'Nutzung', null, null, r.label, r.name ? `Nutzungsart aus „${r.name}“ nicht erkennbar.` : 'Keine Raumbezeichnung vorhanden.');
+  }
+  const ohne = raeume.filter(r => r.flaeche == null && !r.quellen.includes('vl') && !r.quellen.includes('fl'));
+  if (ohne.length) add('W', 'Flächen', null, null, '', B.fl
+    ? `${ohne.length} Räume fehlen in der Flächenliste und haben keine Fläche: ${ohne.map(r => r.label).join(', ')}`
+    : `Für ${ohne.length} Räume (vor allem Büros) ist keine Fläche hinterlegt. Die Flächenauswertung ist deshalb unvollständig. Abhilfe: zusätzlich die Liste aller Flächen laden oder als Blatt „${BLAETTER.fl.name}“ aufnehmen.`);
+
+  // --- Gebäude ---
+  const fremd = new Map();
+  for (const r of raeume) if (!GEBAEUDE[r.geb]) fremd.set(r.geb, (fremd.get(r.geb) || 0) + 1);
+  for (const [g, n] of fremd) add('I', 'Gebäude', null, null, '', `Gebäude „${g}“ (${n} ${n === 1 ? 'Raum' : 'Räume'}) ist auf dem Campusplan Westerberg nicht verzeichnet.`);
+
+  const rang = {E: 0, W: 1, I: 2};
+  return out.sort((a, b) => rang[a.sev] - rang[b.sev]);
+}
