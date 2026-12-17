@@ -1,10 +1,10 @@
 // Ansicht „Planung“: links Personen, rechts Räume mit Arbeitsplätzen, darunter die Änderungen; dazu der Druckbericht
-import {$, esc, nf0, nf2, sumBy} from '../util.js';
-import {S} from '../state.js';
+import {$, esc, nf0, nf2, sumBy} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {orgText} from '../../kern/org.js';
+import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {nutzungById} from '../raum.js';
-import {orgText} from '../org.js';
 import {raumRang} from '../model.js';
-import {sortAttr, sortiere, tabelleHtml} from '../liste.js';
 import {aenderungen, betroffen, planBelegung, zuordnungen} from '../plan.js';
 
 const name = p => [p.nachname, p.vorname].filter(Boolean).join(', ');

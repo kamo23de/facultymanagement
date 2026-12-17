@@ -1,9 +1,9 @@
 // Datenprüfung: Fehler (E), Warnungen (W) und Hinweise (I) mit Blatt, Excel-Zeile und Raum
-import {nf2, norm, text, zahl} from './util.js';
+import {nf2, norm, text, zahl} from '../kern/util.js';
+import {ORG, orgEbenen, orgText} from '../kern/org.js';
+import {BLAETTER, FELDNAME} from '../kern/parse.js';
 import {parseRaum} from './raum.js';
 import {dinGruppe, istIuI} from './bilanz.js';
-import {ORG, orgEbenen, orgText} from './org.js';
-import {BLAETTER, FELDNAME} from './parse.js';
 import {bezAusRaum} from './model.js';
 import {gleicheAb} from './abgleich.js';
 import {pruefePersonal} from './personalpruefung.js';

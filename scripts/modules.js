@@ -15,7 +15,8 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', 'src', 'js');
 
 // Schichtenfolge – bestimmt nur die Reihenfolge der import-Zeilen; neue Module ohne Eintrag stehen am Ende.
-const LAYERS = ['util.js', 'state.js', 'raum.js', 'bilanz.js', 'org.js', 'parse.js', 'model.js', 'liste.js', 'personal.js', 'forecast.js', 'abgleich.js', 'personalpruefung.js', 'checks.js', 'plan.js', 'campusplan.js', 'feedback.js', 'views/', 'render.js', 'main.js', 'app.js'];
+const LAYERS = ['kern/util.js', 'kern/state.js', 'kern/org.js', 'kern/parse.js', 'kern/liste.js', 'kern/personal.js', 'kern/', 'raeume/raum.js', 'raeume/bilanz.js', 'raeume/model.js',
+  'raeume/forecast.js', 'raeume/abgleich.js', 'raeume/personalpruefung.js', 'raeume/checks.js', 'raeume/plan.js', 'raeume/campusplan.js', 'raeume/', 'personal/', 'render.js', 'main.js', 'app.js'];
 const rank = f => { const i = LAYERS.findIndex(l => l.endsWith('/') ? f.startsWith(l) : f === l); return i < 0 ? LAYERS.length : i; };
 
 /** Alle Module unter src/js/ (ohne package.json), in Schichtenfolge. */

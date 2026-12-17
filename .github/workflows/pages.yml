@@ -25,11 +25,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - run: npm ci --prefix personalplanung
+      - run: npm test --prefix personalplanung
       - name: Seite zusammenstellen
         run: |
           mkdir -p _site
-          cp Raumplanung_IuI.html _site/index.html
-          cp Raumplanung_IuI.html _site/
+          cp Fakultaetsmanagement.html _site/index.html
+          cp Fakultaetsmanagement.html _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1,5 +1,5 @@
 // Raumnummern und Nutzungsarten: einheitliche Schreibweise über alle Blätter
-import {text} from './util.js';
+import {text} from '../kern/util.js';
 
 /** Raumnummer zerlegen. Die Blätter schreiben sie unterschiedlich: „AA 0006“, „SB0315“, „AA-105“, „AA -120“, „SL0007b“,
  *  auch mit Zusatz („SI0036 - nicht buchen“). Ergebnis: einheitlicher Schlüssel, Gebäude, Etage – oder null. */

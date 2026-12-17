@@ -1,11 +1,11 @@
 // Ansicht „Gebäude & Flächen“: Flächen nach Nutzungsart, Räume je Etage, Raumliste
-import {$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
-import {S} from '../state.js';
+import {$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {ORG, orgEbenen} from '../../kern/org.js';
+import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
-import {ORG, orgEbenen} from '../org.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
-import {sortiere, tabelleHtml} from '../liste.js';
 
 const farbe = id => `var(${nutzungById(id).color})`;
 /** Balken mit Flächenanteilen je Nutzungsart; breite = Anteil am größten Gebäude */

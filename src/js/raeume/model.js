@@ -1,8 +1,8 @@
 // Raummodell: führt alle Blätter über die Raumnummer zu einer Liste von Räumen zusammen
-import {sumBy, text, zahl} from './util.js';
+import {sumBy, text, zahl} from '../kern/util.js';
+import {ORG, orgAus} from '../kern/org.js';
 import {nutzungsart, parseRaum} from './raum.js';
 import {istIuI} from './bilanz.js';
-import {ORG, orgAus} from './org.js';
 
 const positiv = v => { const n = zahl(v); return n > 0 ? n : null; };
 /** Personalblatt: „AA 0006, Büroraum“ → Bezeichnung hinter dem Komma */

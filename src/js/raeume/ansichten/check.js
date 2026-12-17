@@ -1,10 +1,10 @@
 // Ansicht „Datenprüfung“: eingelesene Blätter und Analysebericht
-import {$, esc, nf0, qm, toCsv} from '../util.js';
-import {S} from '../state.js';
+import {$, esc, nf0, qm, toCsv} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {BLAETTER} from '../../kern/parse.js';
+import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {parseRaum} from '../raum.js';
-import {BLAETTER} from '../parse.js';
 import {kennzahlen, raumRang} from '../model.js';
-import {sortiere, tabelleHtml} from '../liste.js';
 import {ANGABEN} from '../abgleich.js';
 import {SEV} from '../checks.js';
 

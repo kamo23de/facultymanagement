@@ -6,12 +6,12 @@
 <!-- Datenschutz: Diese Richtlinie verbietet dem Browser jede Datenverbindung. Einzige Ausnahme ist die Adresse des Feedback-Dienstes
      aus feedback.config.json, die der Build in connect-src einträgt. Nur der Feedback-Dialog nutzt sie und sendet nur seinen eigenen Inhalt. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
-<title>Raumplanung Fakultät IuI</title>
+<title>Fakultätsmanagement IuI</title>
 <style>/*CSS*/</style>
 </head>
 <body>
 <header>
-  <h1>Raumplanung Fakultät IuI</h1>
+  <h1>Fakultätsmanagement IuI</h1>
   <span class="file" id="fileInfo"></span>
   <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
   <button id="fbBtn" title="Fehler melden, Verbesserung vorschlagen oder allgemeine Rückmeldung geben">Feedback</button>
@@ -20,16 +20,20 @@
   <button id="ergaenzen" class="hidden" data-loaded title="Zweite Tabelle hinzufügen oder eine geladene durch einen neuen Stand ersetzen">Datei ergänzen</button>
   <button id="reload" class="hidden" data-loaded>Neu beginnen</button>
 </header>
-<nav class="tabs hidden" id="tabs" data-loaded>
-  <button data-t="check">Datenprüfung<span class="badge hidden" id="errBadge"></span></button>
-  <button data-t="campus">Campus</button>
-  <button data-t="geb">Gebäude &amp; Flächen</button>
-  <button data-t="bil">Flächenbilanz</button>
-  <button data-t="org">Organisation</button>
-  <button data-t="frei">Freie Plätze</button>
-  <button data-t="fc">Forecast</button>
-  <button data-t="plan">Planung</button>
-</nav>
+<div class="leiste hidden" id="leiste" data-loaded>
+  <nav class="bereiche" id="bereiche" aria-label="Bereiche" data-inhalt></nav>
+  <nav class="tabs" id="tabs" aria-label="Reiter">
+    <button data-t="check">Datenprüfung</button>
+    <button data-t="campus">Campus</button>
+    <button data-t="geb">Gebäude &amp; Flächen</button>
+    <button data-t="bil">Flächenbilanz</button>
+    <button data-t="org">Organisation</button>
+    <button data-t="frei">Freie Plätze</button>
+    <button data-t="pers">Übersicht</button>
+    <button data-t="fc">Forecast</button>
+    <button data-t="plan">Raumbelegung</button>
+  </nav>
+</div>
 
 <div id="start">
   <div class="drop" id="drop">
@@ -135,6 +139,14 @@
     <div class="scroll hoch" id="frList" data-inhalt></div></div>
 </section>
 
+<section class="view" id="v-pers">
+  <div class="kpis" id="psKpis" data-inhalt></div>
+  <div class="card"><h2>Personalliste</h2><div id="psBlaetter" data-inhalt></div></div>
+  <div class="card"><h2>Auswertungen zum Personal</h2>
+    <p>Dieser Bereich ist im Aufbau. Semesterverlauf, Stellenplanung, Betreuung, Kapazität und Lehrverpflichtung ziehen aus der Personalplanung hierher um.</p>
+    <p>Bis dahin gibt es sie unverändert in der <a href="https://kamo23de.github.io/iui_planung/" target="_blank" rel="noopener noreferrer">Personalplanung</a>. Die Personalliste muss dort noch einmal ausgewählt werden.</p></div>
+</section>
+
 <section class="view" id="v-fc">
   <p class="note hidden" id="fcLeer">Für den Forecast wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="fcInhalt">
@@ -179,7 +191,7 @@
     <p class="note">Ihre Rückmeldung geht direkt an das Entwicklungsteam. Ein GitHub-Konto ist nicht nötig.</p>
     <p class="err hidden" id="fbAus">Der Feedback-Dienst ist in dieser Fassung nicht eingerichtet, Senden ist nicht möglich.</p>
     <div class="seg" id="fbArt" role="group" aria-label="Kategorie"><button data-fbart="fehler">Fehler</button><button data-fbart="verbesserung">Verbesserung</button><button data-fbart="allgemein">Allgemein</button></div>
-    <label>Betreff (optional)<input id="fbBetreff" maxlength="87"></label>
+    <label>Betreff (optional)<input id="fbBetreff" maxlength="79"></label>
     <label>Beschreibung<textarea id="fbText" rows="7" maxlength="4000" placeholder="Was ist passiert, was haben Sie erwartet? Bei Fehlern: Welche Schritte führen dorthin?"></textarea></label>
     <div class="note rechts" id="fbAnzahl"></div>
     <label>Ihr Name (optional)<input id="fbName" maxlength="100" autocomplete="name"></label>

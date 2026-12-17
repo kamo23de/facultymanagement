@@ -1,8 +1,8 @@
 // Ansicht „Flächenbilanz“ und die Erläuterung der DIN 277
-import {$, esc, nf0, nf2, pct, qm, toCsv} from '../util.js';
-import {S} from '../state.js';
+import {$, esc, nf0, nf2, pct, qm, toCsv} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {bilanzNach, bilanzSumme, DIN277, dinGruppe, FORSCHUNG, istNuf, merkmalWerte, NUTZFORM, passtBilanz, RECHT} from '../bilanz.js';
-import {sortiere, tabelleHtml} from '../liste.js';
 
 const MAX_LISTE = 1500;   // längere Listen machen den Browser träge
 const GRUPPEN = {geb: 'Gebäude', lieg: 'Liegenschaft', org: 'Org.-Zuordnung'};

@@ -6,10 +6,10 @@ const {buildHtml} = require('../scripts/build');
 const {loadApp, plain} = require('./load-app');
 
 const TEXT = 'Ein ausreichend langer Text';
-test('Feedback: gesendet wird nur der Dialoginhalt, der Betreff nennt die Raumplanung', () => {
+test('Feedback: gesendet wird nur der Dialoginhalt, der Betreff nennt die Anwendung', () => {
   const f = loadApp()('fbAnfrage');
-  assert.deepEqual(plain(f({art: 'fehler', betreff: ' Titel ', beschreibung: ` ${TEXT} `, name: ' Kim '})), {category: 'fehler', title: 'Raumplanung: Titel', text: TEXT, name: 'Kim', website: ''});
-  assert.equal(f({art: 'fehler', beschreibung: TEXT}).title, 'Raumplanung: ' + TEXT);
+  assert.deepEqual(plain(f({art: 'fehler', betreff: ' Titel ', beschreibung: ` ${TEXT} `, name: ' Kim '})), {category: 'fehler', title: 'Fakultätsmanagement: Titel', text: TEXT, name: 'Kim', website: ''});
+  assert.equal(f({art: 'fehler', beschreibung: TEXT}).title, 'Fakultätsmanagement: ' + TEXT);
   assert.deepEqual(plain(f({art: 'fehler', beschreibung: TEXT}, {view: 'Campus'}).context), {view: 'Campus'});
 });
 

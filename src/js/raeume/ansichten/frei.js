@@ -1,7 +1,7 @@
 // Ansicht „Freie Plätze“: freie Kapazitäten an Büroarbeitsplätzen
-import {$, esc, nf0, pct, toCsv} from '../util.js';
-import {S} from '../state.js';
-import {ORG, orgText} from '../org.js';
+import {$, esc, nf0, pct, toCsv} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {ORG, orgText} from '../../kern/org.js';
 import {kennzahlen, nachGebaeude} from '../model.js';
 import {raumTabelle, sortiereRaeume} from './gebaeude.js';
 

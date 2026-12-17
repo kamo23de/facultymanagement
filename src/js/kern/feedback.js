@@ -1,5 +1,5 @@
 // Feedback ohne GitHub-Konto, wie in der Personalplanung: Der Dialog schickt nur seinen eigenen Inhalt an einen kleinen
-// Weiterleitungsdienst, der daraus ein Issue in einem privaten Repository anlegt. Dienst: iui_planung/feedback-worker/.
+// Weiterleitungsdienst, der daraus ein Issue in einem privaten Repository anlegt. Dienst: personalplanung/feedback-worker/.
 // Die Adresse trägt der Build aus feedback.config.json ein; nur zu ihr erlaubt die Content-Security-Policy eine Verbindung.
 import {$, $$, esc, text} from './util.js';
 import {S} from './state.js';
@@ -7,8 +7,8 @@ import {pnrKey} from './personal.js';
 
 export const FEEDBACK_URL = '/*FEEDBACK_URL*/';
 export const feedbackUrl = () => FEEDBACK_URL.startsWith('/*') ? '' : FEEDBACK_URL;
-// Personalplanung und Raumplanung teilen sich den Dienst; der Betreff zeigt, woher die Rückmeldung kommt
-const HERKUNFT = 'Raumplanung: ';
+// Alle Anwendungen der Fakultät teilen sich den Dienst; der Betreff zeigt, woher die Rückmeldung kommt
+const HERKUNFT = 'Fakultätsmanagement: ';
 const FB_ARTEN = ['fehler', 'verbesserung', 'allgemein'];
 /** Längen in Zeichen; der Dienst erlaubt für den Betreff einschließlich Herkunft 100 */
 export const FB_GRENZEN = {textMin: 10, textMax: 4000, betreff: 100 - HERKUNFT.length, name: 100};
@@ -17,7 +17,7 @@ const FB = {art: 'fehler', bestaetigt: false, sendet: false};
 /** Technische Angaben ohne Raum- und Personendaten */
 function fbKontext() {
   return {view: S.raw ? $('#tabs button.on').childNodes[0].textContent.trim() : 'Startseite', data: !S.raw ? 'keine Daten geladen' : S.demo ? 'Demodaten' : 'eigene Tabellen',
-    version: 'Raumplanung', screen: `${innerWidth} × ${innerHeight}`, browser: navigator.userAgent};
+    version: 'Fakultätsmanagement', screen: `${innerWidth} × ${innerHeight}`, browser: navigator.userAgent};
 }
 /** Inhalt der Anfrage. website = Lockfeld für Bots (bleibt bei Menschen leer) */
 export function fbAnfrage({art, betreff = '', beschreibung = '', name = '', website = ''}, kontext = null) {

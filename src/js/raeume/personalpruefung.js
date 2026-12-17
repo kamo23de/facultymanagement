@@ -1,6 +1,6 @@
 // Prüfung der Personendaten: Personalliste in sich und im Abgleich mit den Personen der Raumtabelle
-import {datum, datumText, text} from './util.js';
-import {einheitKey, PEBENEN, pnrKey, vollName} from './personal.js';
+import {datum, datumText, text} from '../kern/util.js';
+import {einheitKey, PEBENEN, pnrKey, vollName} from '../kern/personal.js';
 import {ohneRaum} from './forecast.js';
 
 const T_LISTE = 'Personalliste';

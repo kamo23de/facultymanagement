@@ -1,9 +1,9 @@
 // Ansicht „Forecast“: frei werdende Arbeitsplätze und Räume bis zu einem Zieldatum
-import {$, datumText, esc, isoText, nf0, qm, semesterBeginn, semesterEnde, semesterName, semesterNr, sumBy, toCsv} from '../util.js';
-import {S} from '../state.js';
+import {$, datumText, esc, isoText, nf0, qm, semesterBeginn, semesterEnde, semesterName, semesterNr, sumBy, toCsv} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {sortiere, tabelleHtml} from '../../kern/liste.js';
+import {vollName} from '../../kern/personal.js';
 import {raumRang} from '../model.js';
-import {sortiere, tabelleHtml} from '../liste.js';
-import {vollName} from '../personal.js';
 import {belegungAm, freiwerdend, ohneRaum} from '../forecast.js';
 
 const SEMESTER = 20;

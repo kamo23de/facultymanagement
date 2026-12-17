@@ -1,36 +1,47 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
-import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './util.js';
-import {S} from './state.js';
-import {bilanzZeilen, istIuI} from './bilanz.js';
-import {ORG} from './org.js';
-import {leseDateien} from './parse.js';
-import {baueRaeume} from './model.js';
-import {sortKlick} from './liste.js';
-import {lesePersonal, verknuepfe} from './personal.js';
-import {gleicheAb} from './abgleich.js';
-import {personalPaare} from './personalpruefung.js';
-import {pruefe} from './checks.js';
-import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
-import {initFeedback} from './feedback.js';
-import {bilanzCsv, zeigeDin} from './views/bilanz.js';
-import {checkCsv} from './views/check.js';
-import {forecastCsv} from './views/forecast.js';
-import {freiCsv, renderFrei, renderFreiListe} from './views/frei.js';
-import {zeigeRaum} from './views/gebaeude.js';
-import {waehleOrg, waehleOrgEbene} from './views/organisation.js';
-import {renderPlan} from './views/plan.js';
+import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './kern/util.js';
+import {S} from './kern/state.js';
+import {ORG} from './kern/org.js';
+import {leseDateien} from './kern/parse.js';
+import {sortKlick} from './kern/liste.js';
+import {lesePersonal, verknuepfe} from './kern/personal.js';
+import {BEREICHE, bereicheFuer, bereichVon} from './kern/bereiche.js';
+import {initFeedback} from './kern/feedback.js';
+import {bilanzZeilen, istIuI} from './raeume/bilanz.js';
+import {baueRaeume} from './raeume/model.js';
+import {gleicheAb} from './raeume/abgleich.js';
+import {personalPaare} from './raeume/personalpruefung.js';
+import {pruefe} from './raeume/checks.js';
+import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './raeume/plan.js';
+import {bilanzCsv, zeigeDin} from './raeume/ansichten/bilanz.js';
+import {checkCsv} from './raeume/ansichten/check.js';
+import {forecastCsv} from './raeume/ansichten/forecast.js';
+import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
+import {zeigeRaum} from './raeume/ansichten/gebaeude.js';
+import {waehleOrg, waehleOrgEbene} from './raeume/ansichten/organisation.js';
+import {renderPlan} from './raeume/ansichten/plan.js';
 import {renderAll} from './render.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
 const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
 
+/** Bereichsleiste: nur Bereiche, für die Daten geladen sind */
+function zeichneBereiche(aktiv) {
+  const fehler = S.issues.filter(i => i.sev === 'E').length;
+  $('#bereiche').innerHTML = bereicheFuer(S.raw).map(b => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ''}>${b.name}${b.id === 'daten' && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ''}</button>`).join('');
+}
 export function showTab(t) {
-  S.tab = t;
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  const b = bereichVon(t);
+  S.tab = t; S.zuletzt[b.id] = t;
+  zeichneBereiche(b.id);
+  $('#tabs').classList.toggle('hidden', b.reiter.length < 2);   // ein einzelner Reiter braucht keine zweite Leiste
+  $$('#tabs button').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.classList.toggle('hidden', !b.reiter.includes(x.dataset.t)); });
   $$('section.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   renderAll();
   window.scrollTo(0, 0);
 }
+/** Bereich öffnen, mit dem dort zuletzt gezeigten Reiter */
+function zeigeBereich(id) { showTab(S.zuletzt[id] || BEREICHE.find(b => b.id === id).reiter[0]); $('#bereiche .on')?.focus({preventScroll: true}); }
 /** Neue Dateien zu den geladenen: Was nur andere Blätter enthält, ergänzt sie, sonst ersetzt die neue Datei die alte. */
 export function ergaenze(alt, neu) {
   const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
@@ -42,12 +53,9 @@ export function uebernehme(dateien, demo = false) {
   const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
-  Object.assign(S, {demo, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
-  const fehler = S.issues.filter(i => i.sev === 'E').length;
-  $('#errBadge').textContent = fehler || '';
-  $('#errBadge').classList.toggle('hidden', !fehler);
   $('#fileInfo').textContent = demo ? '' : raw.dateien.join(' + ');
   $('#demoBadge').classList.toggle('hidden', !demo);
   $('#start').classList.add('hidden');
@@ -87,7 +95,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -109,6 +117,7 @@ function klick(e) {
   else if (d.frgeb) { S.frei.geb = S.frei.geb === d.frgeb ? '' : d.frgeb; renderFrei(); }
   else if (d.sev) { S.sev = d.sev; renderAll(); }
   else if (d.karte) { S.karte = d.karte; $$('#cpSeg button').forEach(b => b.classList.toggle('on', b === t)); renderAll(); }
+  else if (d.bereich) zeigeBereich(d.bereich);
   else if (d.t) showTab(d.t);
 }
 function tooltip(e) {

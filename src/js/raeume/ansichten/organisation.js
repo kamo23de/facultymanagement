@@ -1,9 +1,9 @@
 // Ansicht „Organisation“: Räume, Flächen und Arbeitsplätze nach den Ebenen der Organisationsstruktur (org.js)
-import {$, esc, nf0, pct, qm} from '../util.js';
-import {S} from '../state.js';
-import {OHNE, ORG, orgEbenen, passtOrg} from '../org.js';
+import {$, esc, nf0, pct, qm} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {OHNE, ORG, orgEbenen, passtOrg} from '../../kern/org.js';
+import {tabelleHtml} from '../../kern/liste.js';
 import {kennzahlen, nachOrg} from '../model.js';
-import {tabelleHtml} from '../liste.js';
 import {balken, nutzungLegende, raumTabelle} from './gebaeude.js';
 import {renderNutzung} from './nutzung.js';
 

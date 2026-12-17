@@ -8,7 +8,7 @@ const path = require('path');
 const esbuild = require('esbuild');
 
 const root = path.join(__dirname, '..');
-const OUT = path.join(root, 'Raumplanung_IuI.html');
+const OUT = path.join(root, 'Fakultaetsmanagement.html');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 
@@ -40,7 +40,7 @@ function buildHtml() {
   app = put(app, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, demo('Testdaten_Raumplanung.xlsx'), 'src/js/main.js');
   app = put(app, /(['"])\/\*DEMO_PERSONAL_B64\*\/\1/, demo('Testdaten_Personalliste.xlsx'), 'src/js/main.js');
   const fb = feedbackUrl();
-  app = put(app, /(['"])\/\*FEEDBACK_URL\*\/\1/, JSON.stringify(fb), 'src/js/feedback.js');
+  app = put(app, /(['"])\/\*FEEDBACK_URL\*\/\1/, JSON.stringify(fb), 'src/js/kern/feedback.js');
   let html = read('src/index.html');
   if (fb) html = put(html, /connect-src 'none'(?=; form-action)/, 'connect-src ' + new URL(fb).origin, 'src/index.html');
   html = put(html, '<style>/*CSS*/</style>', `<style>\n${read('src/styles.css')}</style>`, 'src/index.html');
@@ -51,6 +51,6 @@ function buildHtml() {
 if (require.main === module) {
   const html = buildHtml();
   fs.writeFileSync(OUT, html);
-  console.log('Raumplanung_IuI.html geschrieben,', (html.length / 1024).toFixed(0), 'KB');
+  console.log('Fakultaetsmanagement.html geschrieben,', (html.length / 1024).toFixed(0), 'KB');
 }
 module.exports = {buildHtml, bundle, OUT};

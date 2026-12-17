@@ -1,9 +1,9 @@
 // Blattabgleich: Stehen Angaben, die auf mehreren Blättern vorkommen, überall gleich da?
 // Verglichen wird je Raum und Blattpaar. Das Ergebnis ist eine Übersicht je Paar und eine Liste der Abweichungen.
-import {nf2, text, zahl} from './util.js';
+import {nf2, text, zahl} from '../kern/util.js';
+import {ORG} from '../kern/org.js';
 import {parseRaum} from './raum.js';
 import {istIuI} from './bilanz.js';
-import {ORG} from './org.js';
 
 const ARTEN = ['vl', 'pe', 'fp', 'fl', 'fb'];
 /** Angaben in fester Reihenfolge; id verbindet Übersicht und Befunde der Datenprüfung */

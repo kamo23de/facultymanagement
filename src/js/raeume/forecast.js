@@ -1,5 +1,5 @@
 // Forecast: Wann werden Arbeitsplätze und Räume durch auslaufende Verträge oder Ruhestand frei?
-// Grundlage sind die eingelesenen Daten; geplante Umzüge aus dem Reiter „Planung“ sind nicht enthalten.
+// Grundlage sind die eingelesenen Daten; geplante Umzüge aus dem Reiter „Raumbelegung“ sind nicht enthalten.
 
 /** Ein Eintrag je Person und Raum mit bekanntem Ende: ab = erster freier Tag. Nach Datum geordnet.
  *  danach = Plätze, die im Raum ab diesem Tag frei sind; leer = ab dann ist niemand mehr im Raum */

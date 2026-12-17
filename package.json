@@ -1,8 +1,8 @@
 {
-  "name": "iui-raumplanung",
+  "name": "iui-fakultaetsmanagement",
   "version": "0.1.0",
   "private": true,
-  "description": "Lokales, interaktives Werkzeug für die Raumplanung der Fakultät IuI",
+  "description": "Lokales, interaktives Werkzeug für Personal und Räume der Fakultät IuI",
   "scripts": {
     "testdaten": "node scripts/make_testdata.js",
     "build": "node scripts/build.js",

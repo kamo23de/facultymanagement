@@ -7,8 +7,8 @@ const {buildHtml, OUT} = require('../scripts/build');
 const {analyze} = require('../scripts/modules');
 
 const html = fs.readFileSync(OUT, 'utf8');
-test('Raumplanung_IuI.html entspricht dem Quelltext (sonst: npm run build)', () => {
-  assert.ok(buildHtml() === html, 'Raumplanung_IuI.html ist veraltet – bitte „npm run build“ ausführen und mit einchecken.');
+test('Fakultaetsmanagement.html entspricht dem Quelltext (sonst: npm run build)', () => {
+  assert.ok(buildHtml() === html, 'Fakultaetsmanagement.html ist veraltet – bitte „npm run build“ ausführen und mit einchecken.');
 });
 test('Content-Security-Policy verbietet Netzwerkverbindungen außer zum Feedback-Dienst, keine externen Quellen', () => {
   const dienst = `connect-src ${new URL(require('../feedback.config.json').url).origin};`, roh = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];

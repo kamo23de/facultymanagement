@@ -1,5 +1,5 @@
 // Flächenbilanz: wertet jede Zeile des Blatts IuI_Flaechen aus (Rechtsverhältnis, Nutzung, DIN 277), auch die anderer Einheiten
-import {sumBy, text, zahl} from './util.js';
+import {sumBy, text, zahl} from '../kern/util.js';
 import {parseRaum} from './raum.js';
 
 /** Gliederung nach DIN 277. ziffer = erste Stelle der DIN 277-1 ID */

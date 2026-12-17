@@ -1,9 +1,9 @@
 // Teil der Ansicht „Organisation“: Nutzung der Räume nach den Einheiten der Personen (Personalliste)
-import {$, datumText, esc, nf0, pct, qm, sumBy} from '../util.js';
-import {S} from '../state.js';
+import {$, datumText, esc, nf0, pct, qm, sumBy} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {tabelleHtml} from '../../kern/liste.js';
+import {PEBENEN, platzNutzung, vollName} from '../../kern/personal.js';
 import {raumRang} from '../model.js';
-import {tabelleHtml} from '../liste.js';
-import {PEBENEN, platzNutzung, vollName} from '../personal.js';
 import {freiwerdend} from '../forecast.js';
 
 const REST = {ohneDaten: 'Person nicht in der Personalliste', ungenannt: 'belegt, Person nicht genannt', frei: 'freie Arbeitsplätze'};

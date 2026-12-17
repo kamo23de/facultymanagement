@@ -1,7 +1,7 @@
 // Planung: Personen Räumen zuordnen. Die eingelesenen Daten bleiben unverändert, gemerkt werden nur die Abweichungen.
-import {norm, text} from './util.js';
-import {S} from './state.js';
-import {BLAETTER, PLAN_TITEL} from './parse.js';
+import {norm, text} from '../kern/util.js';
+import {S} from '../kern/state.js';
+import {BLAETTER, PLAN_TITEL} from '../kern/parse.js';
 
 export const PLAN = {
   ziele: new Map(),   // Personen-Id → geplanter Raum (Schlüssel) oder null = ohne Raum

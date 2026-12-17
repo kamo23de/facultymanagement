@@ -1,8 +1,8 @@
 // Ansicht „Campus“: Gebäudeplan, eingefärbt nach einer Kennzahl, mit Tabelle je Gebäude
-import {$, esc, nf0, qm} from '../util.js';
-import {S} from '../state.js';
+import {$, esc, nf0, qm} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {tabelleHtml} from '../../kern/liste.js';
 import {nachGebaeude} from '../model.js';
-import {tabelleHtml} from '../liste.js';
 import {GEBAEUDE, NAMEN, ORTE, STRASSEN, UMFELD} from '../campusplan.js';
 
 const KARTE = {

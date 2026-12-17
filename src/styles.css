@@ -27,8 +27,13 @@ button,select,input{font:inherit;font-size:13px;color:var(--text-primary);backgr
 button{cursor:pointer}
 input[type=number]{width:64px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-nav.tabs{display:flex;gap:2px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:9;overflow-x:auto}
-nav.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:10px 14px;color:var(--text-secondary);white-space:nowrap}
+.leiste{position:sticky;top:0;z-index:9;background:var(--surface);border-bottom:1px solid var(--border)}
+.bereiche{display:flex;gap:6px;padding:8px 20px;overflow-x:auto}
+.bereiche button{border-color:transparent;background:transparent;font-size:14px;font-weight:600;color:var(--text-secondary);white-space:nowrap}
+.bereiche button:hover{background:var(--neutral-mid)}
+.bereiche button.on{background:var(--accent);color:#fff}
+nav.tabs{display:flex;gap:2px;padding:0 20px;overflow-x:auto}
+nav.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:6px 14px 8px;color:var(--text-secondary);white-space:nowrap}
 nav.tabs button.on{border-bottom-color:var(--accent);color:var(--text-primary);font-weight:600}
 .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:11px;background:#d03b3b;color:#fff}
 main{padding:20px;max-width:1500px;margin:0 auto}
@@ -150,7 +155,7 @@ dialog ul{margin:0;padding-left:18px}
 .plp.on,.platz.on{background:var(--accent);color:#fff}
 .plp.on span{color:#fff}
 .plneu{display:grid;gap:6px;margin-top:8px}
-.plwahl{position:sticky;top:42px;z-index:5;background:var(--card);margin:0 0 10px;padding:8px 0;border-bottom:1px solid var(--grid)}
+.plwahl{position:sticky;top:84px;z-index:5;background:var(--card);margin:0 0 10px;padding:8px 0;border-bottom:1px solid var(--grid)}
 #plRaeume{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .plraum{border:1px solid var(--border);border-radius:8px;padding:8px 10px}
 .plraum.ueber{border-color:var(--warning)}
