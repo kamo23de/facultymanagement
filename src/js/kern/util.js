@@ -44,17 +44,35 @@ const zwei = n => String(n).padStart(2, '0');
 export const datumText = n => { if (n == null) return '–'; const d = ausTag(n); return `${zwei(d.t)}.${zwei(d.m)}.${d.j}`; };
 export const isoText = n => { const d = ausTag(n); return `${d.j}-${zwei(d.m)}-${zwei(d.t)}`; };
 export const heuteNr = () => { const d = new Date(); return tagNr(d.getFullYear(), d.getMonth() + 1, d.getDate()); };
-/** Datum lesen (Excel-Zahl, „28.02.2027“, „2027-02-28“). Leer, „unbefristet“ oder ab 2100 → null, nicht lesbar → NaN. */
-export function datum(v) {
-  if (typeof v === 'number') return v > 2 && v < 73051 ? Math.floor(v) - 25569 : v >= 73051 && v <= 2958465 ? null : NaN;
+/** Datum lesen (Excel-Zahl, „28.02.2027“, „28.02.27“, „2027-02-28“). Ergebnis {v: Tag oder null, err: nicht lesbar, open: ab 2100, gilt als offen} */
+export function parseDate(v) {
+  if (v == null || v === '') return {v: null};
+  if (typeof v === 'number' && isFinite(v)) {
+    const n = Math.floor(v) - 25569;   // Excel-Seriennummer → Tage seit 1970
+    if (n < tagNr(1900, 1, 2) || v > 2958465) return {err: true};
+    return ausTag(n).j >= 2100 ? {v: null, open: true} : {v: n};
+  }
   const s = text(v);
-  if (!s || /^(-|–|offen|unbefristet)$/i.test(s)) return null;
+  if (!s || /^(-|–|offen|unbefristet|n\/a)$/i.test(s)) return {v: null};
   const a = /^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$/.exec(s), b = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
-  if (!a && !b) return NaN;
-  const [j, m, t] = a ? [+a[3] < 100 ? 2000 + +a[3] : +a[3], +a[2], +a[1]] : [+b[1], +b[2], +b[3]];
+  if (!a && !b) return {err: true};
+  const [j, m, t] = a ? [+a[3] < 100 ? +a[3] + (+a[3] < 70 ? 2000 : 1900) : +a[3], +a[2], +a[1]] : [+b[1], +b[2], +b[3]];
   const n = tagNr(j, m, t), d = ausTag(n);
-  return d.m !== m || d.t !== t ? NaN : j >= 2100 ? null : n;
+  return d.m !== m || d.t !== t ? {err: true} : j >= 2100 ? {v: null, open: true} : {v: n};
 }
+/** Kurzform von parseDate: Tag, null = leer oder offen, NaN = nicht lesbar */
+export const datum = v => { const d = parseDate(v); return d.err ? NaN : d.v; };
+/** Zahl lesen („1.234,5“, „50 %“). Ergebnis {v: Zahl oder null, pct: mit Prozentzeichen, err: nicht lesbar} */
+export function parseNum(v) {
+  if (v == null || v === '') return {v: null};
+  if (typeof v === 'number') return {v};
+  let s = String(v).trim().replace('%', '').replace(/\s/g, '');
+  s = /^\d{1,3}(\.\d{3})*(,\d+)?$/.test(s) && s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
+  const n = Number(s);
+  return isFinite(n) && s !== '' ? {v: n, pct: String(v).includes('%')} : {err: true};
+}
+/** Auf zwei Nachkommastellen runden */
+export const r2 = x => x == null || !isFinite(x) ? x : Math.round((x + Math.sign(x) * Number.EPSILON) * 100) / 100;
 // Semester wie in der Personalplanung: Sommer ab 1. März, Winter ab 1. September. Laufende Nummer: Jahr × 2, Winter + 1
 export const semesterNr = n => { const {j, m} = ausTag(n); return m >= 9 ? j * 2 + 1 : m <= 2 ? (j - 1) * 2 + 1 : j * 2; };
 export const semesterBeginn = i => tagNr(Math.floor(i / 2), i % 2 ? 9 : 3, 1);

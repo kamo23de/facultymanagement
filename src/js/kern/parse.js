@@ -1,6 +1,7 @@
 // Einlesen der Excel-Datei(en): Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen
 import {norm, text} from './util.js';
 import {ORG} from './org.js';
+import {vertragsKopf} from './vertrag.js';
 
 /** Erwartete Blätter. Spalten: Muster auf der vereinheitlichten Überschrift (norm); pflicht = zum Erkennen nötig. */
 export const BLAETTER = {
@@ -10,10 +11,9 @@ export const BLAETTER = {
     raum: /^raum(nr|nummer)?$/, geb: /^gebaeude$/, bez: /^bezeichnung$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, oe: /^orgeinheit|^organisationseinheit/}},
   fp: {name: 'IuI_freiePlätze', inhalt: 'Arbeitsplätze in Büroräumen', pflicht: ['raum', 'soll'], soll: ['bez', 'belegt', 'frei'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, org: /orgzuordnung/, soll: /^soll.*arbeitsplaetze/, belegt: /^belegt/, frei: /^freie?/}},
-  // Aus der Personalplanung; gelesen werden nur die hier genannten Spalten (keine Tarifgruppen, Deputate usw.)
-  pl: {name: 'Personal', datei: 'Personalliste', inhalt: 'Personalliste: Verträge und Organisationseinheiten', optional: true, pflicht: ['nachname', 'vertragsart', 'ende'], soll: ['pnr', 'vorname', 'kreis', 'beginn', 'ruhestand', 'kw', 'oe', 'laborbereich'], felder: {
-    pnr: /^personal(nr|nummer)$|^pnr$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, kreis: /^mitarbeiterkreis$/, vz: /^vzae$/, vertragsart: /^vertragsart$/, beginn: /^(vertrags)?beginn$/, ende: /^vertragsende$/, ruhestand: /^ruhestand$/,
-    ruht: /^ruhtbis$/, ruheanteil: /^ruheanteil$/, vertretung: /^vertretungfuer$/, kw: /^kw$/, cluster: /^cluster$/, oe: /^org(anisations)?einheit$/, laborbereich: /^laborbereich$/}},
+  // Personalliste: Spalten erkennt vertrag.js mit den Schreibweisen der Personalplanung
+  pl: {name: 'Personal', datei: 'Personalliste', inhalt: 'Personalliste: Verträge und Organisationseinheiten', optional: true, kopf: vertragsKopf,
+    soll: ['pnr', 'vorname', 'kreis', 'vart', 'beginn', 'ende', 'ruhestand', 'kw', 'oe', 'labor']},
   fb: {name: 'IuI_Flaechen', inhalt: 'Flächen mit Rechtsverhältnis und Nutzung', optional: true, pflicht: ['raum', 'flaeche', 'orgzu'], soll: ['bez', 'din', 'nutzart', 'recht', 'forschung', 'summe'], felder: {
     raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,
     forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}},
@@ -25,13 +25,18 @@ export const PLAN_TITEL = 'Raumplanung IuI –';
 export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze: 'Sitzplätze', flaeche: 'Fläche', nachname: 'Nachname', vorname: 'Vorname',
   oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277 - Flächengliederung',
   nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung',
-  pnr: 'Personalnummer', kreis: 'Mitarbeiterkreis', vertragsart: 'Vertragsart', beginn: 'Beginn', ende: 'Vertragsende', ruhestand: 'Ruhestand', kw: 'kw', laborbereich: 'Laborbereich'};
+  laborbereich: 'Laborbereich'};
 
 /** Überschriftenzeile eines Blatts suchen (erste 10 Zeilen) und das Blatt einer Art zuordnen. */
 export function erkenneBlatt(rows) {
   for (let z = 0; z < Math.min(rows.length, 10); z++) {
     const kopf = (rows[z] || []).map(norm);
     for (const [art, def] of Object.entries(BLAETTER)) {
+      if (def.kopf) {
+        const map = def.kopf(rows[z] || []);
+        if (map) return {art, kopfzeile: z, map, fehlend: def.soll.filter(f => !(f in map))};
+        continue;
+      }
       const map = {};
       for (const [feld, re] of Object.entries(def.felder)) {
         const i = kopf.findIndex(k => k && re.test(k));   // bei doppelter Überschrift („Raum“) zählt die erste Spalte
@@ -56,6 +61,12 @@ export function zeilen(rows, erk) {
   return out;
 }
 
+/** Vollständig gleiche Zeilen der Personalliste: dupOf = Excel-Zeile der ersten. Verglichen werden alle Spalten, auch die nicht übernommenen. */
+function markiereDoppelte(rows, daten) {
+  const gesehen = new Map();
+  for (const z of daten) { const k = JSON.stringify(rows[z.zeile - 1]); if (gesehen.has(k)) z.dupOf = gesehen.get(k); else gesehen.set(k, z.zeile); }
+}
+
 /** Dateien [{name, data: Uint8Array}] einlesen. Mehrere Dateien ergänzen sich (z. B. Modell + Flächenliste). */
 export function leseDateien(dateien) {
   const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], uebergangen: []};
@@ -71,7 +82,11 @@ export function leseDateien(dateien) {
       if (!erk) raw.unbekannt.push({...ort, kopf: (rows.find(r => r.some(c => text(c))) || []).map(text).filter(Boolean).slice(0, 8)});
       else if (raw.blaetter[erk.art]) raw.doppelt.push({...ort, art: erk.art});
       // Von der Personalliste bleiben nur die benötigten Spalten im Speicher
-      else raw.blaetter[erk.art] = {...ort, ...erk, rows: erk.art === 'pl' ? [] : rows, zeilen: zeilen(rows, erk)};
+      else {
+        const daten = zeilen(rows, erk);
+        if (erk.art === 'pl') markiereDoppelte(rows, daten);
+        raw.blaetter[erk.art] = {...ort, ...erk, rows: erk.art === 'pl' ? [] : rows, zeilen: daten};
+      }
     }
   }
   // Die übrigen Blätter der Personalliste (Studierende, Ermäßigungen) gehören zur Personalplanung und werden hier nicht gebraucht

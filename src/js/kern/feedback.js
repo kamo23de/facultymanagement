@@ -3,7 +3,7 @@
 // Die Adresse trägt der Build aus feedback.config.json ein; nur zu ihr erlaubt die Content-Security-Policy eine Verbindung.
 import {$, $$, esc, text} from './util.js';
 import {S} from './state.js';
-import {pnrKey} from './personal.js';
+import {pnrKey} from './vertrag.js';
 
 export const FEEDBACK_URL = '/*FEEDBACK_URL*/';
 export const feedbackUrl = () => FEEDBACK_URL.startsWith('/*') ? '' : FEEDBACK_URL;

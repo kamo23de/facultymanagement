@@ -1,45 +1,36 @@
 // Personalliste: Verträge je Person, Abgleich mit den Personen der Raumtabelle, daraus Nutzung der Räume durch Einheiten
-import {datum, norm, text, zahl} from './util.js';
+import {norm, text} from './util.js';
+import {inContract, isResting, leseVertraege, nieAktiv, stelleEntfaellt} from './vertrag.js';
 
 /** Einheiten der Personalliste von oben nach unten */
 export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'oe', name: 'Organisationseinheit', mehrzahl: 'Organisationseinheiten'}];
 
-const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc']);
+const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc', 'mult', 'jur', 'oec', 'pol']);
 /** Namensteile ohne Titel; Schreibweisen von Umlauten („ü“, „ue“), Akzente, Groß- und Kleinschreibung zählen nicht */
 export const namensTeile = v => text(v).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([aou])e/g, '$1').split(/[^a-z0-9]+/).filter(w => w && !TITEL_WORT.has(w));
 const nameKey = p => namensTeile(p.nachname).join(' ') + '|' + namensTeile(p.vorname).join(' ');
-export const pnrKey = v => text(v).replace(/\s|\.0+$/g, '').replace(/^0+(?=\d)/, '');
 export const vollName = p => [p.nachname, p.vorname].filter(Boolean).join(', ');
 /** Laborbereiche vergleichbar machen: „Messen/Prüfen“ = „Messen und Prüfen“ */
 export const einheitKey = v => norm(text(v).replace(/[/&+]/g, ' und '));
 
-/** Vertrag aus einer Zeile. bis = maßgebliches Ende: das frühere aus Vertragsende und Ruhestand (wie in der Personalplanung) */
-function vertragAus(z) {
-  const d = f => { const n = datum(z[f]); return Number.isNaN(n) ? null : n; };
-  const ende = d('ende'), ruhestand = d('ruhestand'), unbefristet = /^unbefr/i.test(text(z.vertragsart));
-  const bis = ende == null ? ruhestand : ruhestand == null ? ende : Math.min(ende, ruhestand);
-  return {zeile: z.zeile, beginn: d('beginn'), bis, grund: bis == null ? '' : bis === ruhestand || unbefristet ? 'Ruhestand' : 'Vertragsende', vertragsart: text(z.vertragsart), kreis: text(z.kreis),
-    // Stellen mit kw-Vermerk und Vertretungen werden nicht nachbesetzt
-    entfaellt: !!text(z.kw) || !!text(z.vertretung), kw: !!text(z.kw), ruht: d('ruht'), ruhtGanz: zahl(z.ruheanteil) == null || zahl(z.ruheanteil) >= (zahl(z.vz) || 1),
-    cluster: text(z.cluster), laborbereich: text(z.laborbereich), oe: text(z.oe)};
-}
-/** Personen der Personalliste. Mehrere Verträge derselben Person (Nummer und Name gleich) werden zusammengefasst. */
+/** Personen der Personalliste aus den Verträgen (vertrag.js). Mehrere Verträge derselben Person (Nummer und Name gleich) werden zusammengefasst.
+ *  bis, grund, entfaellt stammen aus dem Vertrag mit dem spätesten Ende, die Einheiten aus dem laufenden oder nächsten Vertrag.
+ *  aktiv = beschäftigt, auch wenn der Vertrag ruht: Der Arbeitsplatz bleibt belegt. */
 export function lesePersonal(raw, heute) {
   const m = new Map();
-  for (const z of raw.blaetter.pl?.zeilen || []) {
-    const p = {pnr: text(z.pnr), nachname: text(z.nachname), vorname: text(z.vorname)};
-    if (!p.nachname) continue;
-    const k = pnrKey(p.pnr) + '|' + nameKey(p);
-    if (!m.has(k)) m.set(k, {...p, id: 'p' + z.zeile, vertraege: [], raeume: []});
-    m.get(k).vertraege.push(vertragAus(z));
+  for (const r of leseVertraege(raw.blaetter.pl)) {
+    if (!r.name || r.excluded) continue;
+    const p = {pnr: r.pnr, nachname: r.name, vorname: r.vorname}, k = r.pk + '|' + nameKey(p);
+    if (!m.has(k)) m.set(k, {...p, id: 'p' + r.row, vertraege: [], raeume: []});
+    m.get(k).vertraege.push(r);
   }
   for (const p of m.values()) {
-    const v = p.vertraege, offen = v.find(x => x.bis == null), letzter = offen || v.reduce((a, b) => b.bis > a.bis ? b : a);
-    const laeuft = x => (x.beginn == null || x.beginn <= heute) && (x.bis == null || x.bis >= heute);
-    const jetzt = v.find(laeuft) || [...v].filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
-    Object.assign(p, {bis: letzter.bis, grund: letzter.grund, entfaellt: letzter.entfaellt, beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
-      aktiv: v.some(laeuft), kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.laborbereich, oe: jetzt.oe,
-      ruhtBis: v.filter(laeuft).length && v.filter(laeuft).every(x => x.ruht >= heute && x.ruht != null && x.ruhtGanz) ? Math.max(...v.filter(laeuft).map(x => x.ruht)) : null});
+    const gueltig = p.vertraege.filter(x => !nieAktiv(x)), v = gueltig.length ? gueltig : p.vertraege;   // Verträge mit Beginn nach dem Ende zählen nur, wenn es keinen anderen gibt
+    const laufend = v.filter(x => inContract(x, heute)), letzter = v.find(x => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
+    const jetzt = laufend[0] || v.filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
+    Object.assign(p, {bis: letzter.ende, grund: letzter.endType || '', entfaellt: stelleEntfaellt(letzter), beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
+      aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe,
+      ruhtBis: laufend.length && laufend.every(x => isResting(x, heute)) ? Math.max(...laufend.map(x => x.ruht)) : null});
   }
   return [...m.values()];
 }
