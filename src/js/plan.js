@@ -91,7 +91,7 @@ export function planBlaetter() {
     }
     out.push([BLAETTER.fp.name, rows]);
   }
-  if (B.fl) out.push([BLAETTER.fl.name, kopie('fl')]);
+  for (const art of ['fb', 'fl']) if (B[art]) out.push([BLAETTER[art].name, kopie(art)]);
   out.push(['Planung', [[PLAN_TITEL + ' Änderungen'], ['Art', 'Nachname', 'Vorname', 'Org-Einheit', 'Von Raum', 'Nach Raum'],
     ...ch.map(z => [z.art, z.nachname, z.vorname, z.oe, raumLabel(z.von), raumLabel(z.nach)])]]);
   out.push(['Betroffene Räume', [[PLAN_TITEL + ' Betroffene Räume'], ['Raum', 'Bezeichnung', 'Soll', 'Belegt bisher', 'Belegt geplant', 'Frei geplant', 'Überbelegt geplant'],

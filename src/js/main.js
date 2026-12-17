@@ -1,12 +1,14 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
 import {$, $$, download} from './util.js';
 import {S} from './state.js';
+import {bilanzZeilen, istIuI} from './bilanz.js';
 import {ORG} from './org.js';
 import {leseDateien} from './parse.js';
 import {baueRaeume} from './model.js';
 import {sortKlick} from './liste.js';
 import {pruefe} from './checks.js';
 import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
+import {bilanzCsv, zeigeDin} from './views/bilanz.js';
 import {checkCsv} from './views/check.js';
 import {freiCsv, renderFrei, renderFreiListe} from './views/frei.js';
 import {zeigeRaum} from './views/gebaeude.js';
@@ -26,9 +28,9 @@ export function showTab(t) {
 export function uebernehme(dateien, demo = false) {
   const raw = leseDateien(dateien);
   if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
-  S.raw = raw; S.raeume = baueRaeume(raw); S.issues = pruefe(raw, S.raeume);
+  S.raw = raw; S.raeume = baueRaeume(raw); S.issues = pruefe(raw, S.raeume); S.bilanz = bilanzZeilen(raw);
   planLeeren();
-  Object.assign(S, {demo, sev: 'all', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {ebene: ORG[0].id, wahl: {}}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, sev: 'all', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {ebene: ORG[0].id, wahl: {}}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   const fehler = S.issues.filter(i => i.sev === 'E').length;
@@ -56,7 +58,7 @@ async function ladeDateien(list) {
 function entladen() {
   if (!planVerwerfen()) return;
   planLeeren();
-  Object.assign(S, {raw: null, raeume: [], issues: [], demo: false});
+  Object.assign(S, {raw: null, raeume: [], bilanz: [], issues: [], demo: false});
   $$('[data-loaded]').forEach(e => e.classList.add('hidden'));
   $$('section.view').forEach(v => v.classList.remove('on'));
   // Auch die gezeichneten Inhalte entfernen, damit keine Personendaten im Fenster verbleiben
@@ -70,10 +72,13 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-sort],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-sort],[data-din],[data-bilgruppe],[data-bilziel],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
+  else if ('din' in d) zeigeDin();
+  else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
+  else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
   else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
   else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
   else if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
@@ -109,6 +114,9 @@ export function init() {
   document.addEventListener('pointermove', tooltip);
   $('#gbSel').onchange = e => { S.geb = e.target.value; renderAll(); };
   $('#orFilter').onchange = e => { waehleOrgEbene(e.target.dataset.orgwahl, e.target.value); renderAll(); };
+  $('#blFilter').onchange = e => { S.bil[e.target.dataset.bilwahl] = e.target.value; renderAll(); };
+  $('#blCsv').onclick = () => download('Flaechenbilanz.csv', bilanzCsv());
+  $('#blPrint').onclick = () => window.print();
   $('#frGeb').onchange = e => { S.frei.geb = e.target.value; renderFreiListe(); };
   $('#frMin').oninput = e => { S.frei.min = Math.max(1, +e.target.value || 1); renderFreiListe(); };
   $('#frSuche').oninput = e => { S.frei.suche = e.target.value; renderFreiListe(); };
@@ -136,5 +144,6 @@ export function init() {
   $('#plExcel').onclick = () => download('IuI_Raumplanung_Plan.xlsx', planDatei(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   $('#plPdf').onclick = () => window.print();
   window.addEventListener('beforeunload', e => { if (aenderungen().length) e.preventDefault(); });
+  $('#dinClose').onclick = () => $('#dinDlg').close();
   $('#rdClose').onclick = () => $('#raumDlg').close();
 }

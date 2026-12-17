@@ -2,6 +2,7 @@
 import {$, esc, nf0, nf2, pct, qm, sumBy} from '../util.js';
 import {S} from '../state.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
+import {dinGruppe} from '../bilanz.js';
 import {ORG, orgEbenen} from '../org.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
 import {sortiere, tabelleHtml} from '../liste.js';
@@ -75,12 +76,16 @@ export function zeigeRaum(key) {
   const r = S.raeume.find(x => x.key === key);
   if (!r) return;
   const z = [['Bezeichnung', r.name || '–'], ['Nutzungsart', nutzungById(r.nutzung).name], ['Etage', etageName(r.etage)], ['Fläche', r.flaeche == null ? 'nicht angegeben' : nf2.format(r.flaeche) + ' m²']];
-  if (r.din) z.push(['DIN 277-1', r.din]);
+  if (r.fb) {
+    if (r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05) z.push(['Ganzer Raum', nf2.format(r.flaecheGanz) + ' m², geteilt genutzt']);
+    z.push(['Org.-Zuordnung', r.fb.orgs.join(', ')], ['Rechtsverhältnis', r.fb.recht || '–'], ['Nutzung', (r.fb.nutzart || '–') + (r.fb.forschung ? ', drittmittelfinanzierte Forschung' : '')]);
+  }
+  if (r.din) z.push(['DIN 277', [r.din, dinGruppe(r.din)?.name].filter(Boolean).join(', ')]);
   if (r.plaetze) z.push(['Sitzplätze', r.plaetze]);
   if (r.soll != null) z.push(['Arbeitsplätze', `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
   ORG.forEach(e => { if (r.org[e.id]) z.push([e.name, r.org[e.id]]); });
   $('#rdTitle').textContent = 'Raum ' + r.label;
-  $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl><h3>Zugeordnete Personen</h3>' +
+  $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +
     (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}<br><span class="note">${esc(p.oe)}</span></li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
   $('#raumDlg').showModal();
 }

@@ -1,6 +1,7 @@
 // Raummodell: führt alle Blätter über die Raumnummer zu einer Liste von Räumen zusammen
 import {sumBy, text, zahl} from './util.js';
 import {nutzungsart, parseRaum} from './raum.js';
+import {istIuI} from './bilanz.js';
 import {ORG, orgAus} from './org.js';
 
 const positiv = v => { const n = zahl(v); return n > 0 ? n : null; };
@@ -13,7 +14,7 @@ export function baueRaeume(raw) {
     const p = parseRaum(v);
     if (!p) return null;
     if (!raeume.has(p.key)) raeume.set(p.key, {key: p.key, label: p.label, geb: p.geb, etage: p.etage, quellen: [], personen: [],
-      bez: {}, din: '', flaecheFl: null, flaecheVl: null, plaetze: null, soll: null, belegt: null, org: orgAus(() => '')});
+      bez: {}, din: '', flaecheFl: null, flaecheGanz: null, fb: null, flaecheVl: null, plaetze: null, soll: null, belegt: null, org: orgAus(() => '')});
     return raeume.get(p.key);
   };
   const jede = (art, f) => {
@@ -41,6 +42,27 @@ export function baueRaeume(raw) {
     const alt = r.personen.find(x => x.nachname === p.nachname && x.vorname === p.vorname);
     if (alt) alt.zeilen.push(z.zeile); else r.personen.push(p);
   });
+  // Das Blatt IuI_Flaechen enthält die ganze Hochschule. Räume der Fakultät kommen hinzu, andere werden nur ergänzt, wenn sie
+  // schon in einem der übrigen Blätter stehen. Es ist aktueller als die ältere Flächenliste und hat deshalb Vorrang.
+  const fb = new Map();
+  for (const z of raw.blaetter.fb?.zeilen || []) {
+    const key = parseRaum(z.raum)?.key;
+    if (!key || !(istIuI(z.orgzu) || raeume.has(key) || fb.has(key))) continue;
+    if (!fb.has(key)) fb.set(key, []);
+    fb.get(key).push(z);
+  }
+  for (const l of fb.values()) {
+    const eigene = l.filter(z => istIuI(z.orgzu)), z = eigene[0] || l[0], r = hole(z.raum);
+    r.quellen.push('fb');
+    // Lehrräume anderer Einheiten behalten Bezeichnung und Fläche des Vorlesungsraumblatts (Abweichungen meldet die Datenprüfung)
+    const nurAbgleich = !eigene.length && r.quellen.includes('vl');
+    if (!nurAbgleich) { r.bez.fl = text(z.bez) || r.bez.fl; r.din = text(z.din) || r.din; }
+    ORG.forEach(e => { r.org[e.id] = text(z[e.id]) || r.org[e.id]; });
+    r.flaecheGanz = positiv(z.summe) ?? positiv(sumBy(l, x => positiv(x.flaeche)));
+    // Geteilte Räume zählen mit dem Anteil der Fakultät, Räume anderer Einheiten ganz
+    if (!nurAbgleich || r.flaecheVl == null) r.flaecheFl = (eigene.length ? positiv(sumBy(eigene, x => positiv(x.flaeche))) : r.flaecheGanz) ?? r.flaecheFl;
+    r.fb = {bez: text(z.bez), din: text(z.din), recht: text(z.recht), nutzart: text(z.nutzart), forschung: /^ja$/i.test(text(z.forschung)), orgs: [...new Set(l.map(x => text(x.orgzu)))], eigen: eigene.length > 0};
+  }
   for (const r of raeume.values()) {
     r.name = r.bez.fl || r.bez.vl || r.bez.fp || r.bez.pe || '';
     r.nutzung = nutzungsart(r.name, r.din);
