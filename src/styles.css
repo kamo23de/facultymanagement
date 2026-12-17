@@ -103,6 +103,10 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .bz>span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bz.breit{grid-template-columns:minmax(120px,300px) minmax(0,1fr) 84px}
 .bz.breit b{font-weight:500}
+.bz.wahl{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.bz.sem{grid-template-columns:90px minmax(0,1fr) 40px}
+.bz.sem b{font-weight:500}
+.bz.spaeter{opacity:.45}
 .stapel{display:flex;gap:2px;height:16px}
 .stapel i{min-width:2px}
 .stapel i:last-child{border-radius:0 4px 4px 0}

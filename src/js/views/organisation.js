@@ -5,11 +5,18 @@ import {OHNE, ORG, orgEbenen, passtOrg} from '../org.js';
 import {kennzahlen, nachOrg} from '../model.js';
 import {tabelleHtml} from '../liste.js';
 import {balken, nutzungLegende, raumTabelle} from './gebaeude.js';
+import {renderNutzung} from './nutzung.js';
 
 const einheit = (g, i) => g.pfad[i] ? esc(g.pfad[i]) : `<span class="note">ohne ${ORG[i].name}</span>`;
 
 export function renderOrg() {
-  const da = orgEbenen(S.raeume).length > 0, O = S.org;
+  const O = S.org, person = O.basis === 'person';
+  $('#orBasis').innerHTML = [['person', 'Nutzung durch Personen'], ['raum', 'Zuordnung laut Flächenliste']].map(([v, t]) => `<button data-orgbasis="${v}" class="${v === O.basis ? 'on' : ''}">${t}</button>`).join('');
+  $('#nuInhalt').classList.toggle('hidden', !person || !S.personal);
+  $('#nuLeer').classList.toggle('hidden', !person || !!S.personal);
+  $('#orRaum').classList.toggle('hidden', person);
+  if (person) { if (S.personal) renderNutzung(); return; }
+  const da = orgEbenen(S.raeume).length > 0;
   $('#orInhalt').classList.toggle('hidden', !da);
   $('#orLeer').classList.toggle('hidden', da);
   if (!da) return;

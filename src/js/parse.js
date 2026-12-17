@@ -10,6 +10,10 @@ export const BLAETTER = {
     raum: /^raum(nr|nummer)?$/, geb: /^gebaeude$/, bez: /^bezeichnung$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, oe: /^orgeinheit|^organisationseinheit/}},
   fp: {name: 'IuI_freiePlätze', inhalt: 'Arbeitsplätze in Büroräumen', pflicht: ['raum', 'soll'], soll: ['bez', 'belegt', 'frei'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, org: /orgzuordnung/, soll: /^soll.*arbeitsplaetze/, belegt: /^belegt/, frei: /^freie?/}},
+  // Aus der Personalplanung; gelesen werden nur die hier genannten Spalten (keine Tarifgruppen, Deputate usw.)
+  pl: {name: 'Personal', datei: 'Personalliste', inhalt: 'Personalliste: Verträge und Organisationseinheiten', optional: true, pflicht: ['nachname', 'vertragsart', 'ende'], soll: ['pnr', 'vorname', 'kreis', 'beginn', 'ruhestand', 'kw', 'oe', 'laborbereich'], felder: {
+    pnr: /^personal(nr|nummer)$|^pnr$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, kreis: /^mitarbeiterkreis$/, vz: /^vzae$/, vertragsart: /^vertragsart$/, beginn: /^(vertrags)?beginn$/, ende: /^vertragsende$/, ruhestand: /^ruhestand$/,
+    ruht: /^ruhtbis$/, ruheanteil: /^ruheanteil$/, vertretung: /^vertretungfuer$/, kw: /^kw$/, cluster: /^cluster$/, oe: /^org(anisations)?einheit$/, laborbereich: /^laborbereich$/}},
   fb: {name: 'IuI_Flaechen', inhalt: 'Flächen mit Rechtsverhältnis und Nutzung', optional: true, pflicht: ['raum', 'flaeche', 'orgzu'], soll: ['bez', 'din', 'nutzart', 'recht', 'forschung', 'summe'], felder: {
     raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,
     forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/, ...Object.fromEntries(ORG.map(e => [e.id, e.spalte]))}},
@@ -20,7 +24,8 @@ export const BLAETTER = {
 export const PLAN_TITEL = 'Raumplanung IuI –';
 export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze: 'Sitzplätze', flaeche: 'Fläche', nachname: 'Nachname', vorname: 'Vorname',
   oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277 - Flächengliederung',
-  nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung'};
+  nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung',
+  pnr: 'Personalnummer', kreis: 'Mitarbeiterkreis', vertragsart: 'Vertragsart', beginn: 'Beginn', ende: 'Vertragsende', ruhestand: 'Ruhestand', kw: 'kw', laborbereich: 'Laborbereich'};
 
 /** Überschriftenzeile eines Blatts suchen (erste 10 Zeilen) und das Blatt einer Art zuordnen. */
 export function erkenneBlatt(rows) {
@@ -53,7 +58,7 @@ export function zeilen(rows, erk) {
 
 /** Dateien [{name, data: Uint8Array}] einlesen. Mehrere Dateien ergänzen sich (z. B. Modell + Flächenliste). */
 export function leseDateien(dateien) {
-  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: []};
+  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], uebergangen: []};
   for (const d of dateien) {
     const wb = XLSX.read(d.data, {type: 'array'});
     for (const sn of wb.SheetNames) {
@@ -65,8 +70,13 @@ export function leseDateien(dateien) {
       const ort = {datei: d.name, blatt: sn};
       if (!erk) raw.unbekannt.push({...ort, kopf: (rows.find(r => r.some(c => text(c))) || []).map(text).filter(Boolean).slice(0, 8)});
       else if (raw.blaetter[erk.art]) raw.doppelt.push({...ort, art: erk.art});
-      else raw.blaetter[erk.art] = {...ort, ...erk, rows, zeilen: zeilen(rows, erk)};
+      // Von der Personalliste bleiben nur die benötigten Spalten im Speicher
+      else raw.blaetter[erk.art] = {...ort, ...erk, rows: erk.art === 'pl' ? [] : rows, zeilen: zeilen(rows, erk)};
     }
   }
+  // Die übrigen Blätter der Personalliste (Studierende, Ermäßigungen) gehören zur Personalplanung und werden hier nicht gebraucht
+  const plDatei = raw.blaetter.pl?.datei, fremd = u => u.datei === plDatei;
+  raw.uebergangen = raw.unbekannt.filter(fremd).map(u => u.blatt);
+  raw.unbekannt = raw.unbekannt.filter(u => !fremd(u));
   return raw;
 }

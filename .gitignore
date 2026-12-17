@@ -9,3 +9,4 @@ node_modules/
 *.[pP][dD][fF]
 Infomaterial/
 !testdaten/Testdaten_Raumplanung.xlsx
+!testdaten/Testdaten_Personalliste.xlsx

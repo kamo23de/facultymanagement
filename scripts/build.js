@@ -25,8 +25,10 @@ function bundle(options) {
 }
 
 function buildHtml() {
-  const demo = fs.readFileSync(path.join(root, 'testdaten/Testdaten_Raumplanung.xlsx')).toString('base64');
-  const app = put(bundle({entryPoints: [path.join(root, 'src/js/app.js')]}), /(['"])\/\*DEMO_XLSX_B64\*\/\1/, `'${demo}'`, 'src/js/main.js');
+  const demo = n => `'${fs.readFileSync(path.join(root, 'testdaten', n)).toString('base64')}'`;
+  let app = bundle({entryPoints: [path.join(root, 'src/js/app.js')]});
+  app = put(app, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, demo('Testdaten_Raumplanung.xlsx'), 'src/js/main.js');
+  app = put(app, /(['"])\/\*DEMO_PERSONAL_B64\*\/\1/, demo('Testdaten_Personalliste.xlsx'), 'src/js/main.js');
   let html = read('src/index.html');
   html = put(html, '<style>/*CSS*/</style>', `<style>\n${read('src/styles.css')}</style>`, 'src/index.html');
   html = put(html, '<script>/*XLSX*/</script>', `<script>${safe(read('node_modules/xlsx/dist/xlsx.core.min.js'))}</script>`, 'src/index.html');

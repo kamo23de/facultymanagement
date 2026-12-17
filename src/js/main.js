@@ -1,16 +1,19 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
-import {$, $$, download} from './util.js';
+import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './util.js';
 import {S} from './state.js';
 import {bilanzZeilen, istIuI} from './bilanz.js';
 import {ORG} from './org.js';
 import {leseDateien} from './parse.js';
 import {baueRaeume} from './model.js';
 import {sortKlick} from './liste.js';
+import {lesePersonal, verknuepfe} from './personal.js';
 import {gleicheAb} from './abgleich.js';
+import {personalPaare} from './personalpruefung.js';
 import {pruefe} from './checks.js';
 import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './plan.js';
 import {bilanzCsv, zeigeDin} from './views/bilanz.js';
 import {checkCsv} from './views/check.js';
+import {forecastCsv} from './views/forecast.js';
 import {freiCsv, renderFrei, renderFreiListe} from './views/frei.js';
 import {zeigeRaum} from './views/gebaeude.js';
 import {waehleOrg, waehleOrgEbene} from './views/organisation.js';
@@ -18,6 +21,7 @@ import {renderPlan} from './views/plan.js';
 import {renderAll} from './render.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
+const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
 
 export function showTab(t) {
   S.tab = t;
@@ -26,12 +30,18 @@ export function showTab(t) {
   renderAll();
   window.scrollTo(0, 0);
 }
+/** Neue Dateien zu den geladenen: Was nur andere Blätter enthält, ergänzt sie, sonst ersetzt die neue Datei die alte. */
+export function ergaenze(alt, neu) {
+  const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
+  return da.length ? [...neu, ...alt.filter(d => !neu.some(n => n.name === d.name) && !arten([d]).some(a => da.includes(a)))] : null;
+}
 export function uebernehme(dateien, demo = false) {
   const raw = leseDateien(dateien);
   if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
-  S.raw = raw; S.raeume = baueRaeume(raw); S.issues = pruefe(raw, S.raeume); S.bilanz = bilanzZeilen(raw); S.abgleich = gleicheAb(raw, S.raeume).paare;
+  const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
+  Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
-  Object.assign(S, {demo, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {ebene: ORG[0].id, wahl: {}}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, org: {basis: personal ? 'person' : 'raum', ebene: ORG[0].id, wahl: {}}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', lab: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   const fehler = S.issues.filter(i => i.sev === 'E').length;
@@ -48,23 +58,26 @@ const planVerwerfen = () => !aenderungen().length || confirm('Die Planung wurde 
 async function ladeDateien(list) {
   const files = [...list];
   if (!files.length || !planVerwerfen()) return;
-  $('#loadErr').textContent = '';
+  const melde = t => { $('#loadErr').textContent = t; $('#ergErr').textContent = S.raw ? t : ''; };
+  melde('');
   try {
     const dateien = [];
     for (const f of files) dateien.push({name: f.name, data: new Uint8Array(await f.arrayBuffer())});
-    uebernehme(dateien);
-  } catch (e) { $('#loadErr').textContent = 'Einlesen nicht möglich: ' + e.message; }
-  $('#file').value = '';
+    const alle = S.raw && !S.demo ? ergaenze(S.dateien, dateien) : dateien;
+    if (!alle) throw new Error('Keines der erwarteten Blätter gefunden. Die geladenen Daten bleiben unverändert.');
+    uebernehme(alle);
+  } catch (e) { melde('Einlesen nicht möglich: ' + e.message); }
+  $('#file').value = ''; $('#fileErg').value = '';
 }
 function entladen() {
   if (!planVerwerfen()) return;
   planLeeren();
-  Object.assign(S, {raw: null, raeume: [], bilanz: [], abgleich: [], issues: [], demo: false});
+  Object.assign(S, {raw: null, raeume: [], personal: null, abgleichP: null, dateien: [], bilanz: [], abgleich: [], issues: [], demo: false});
   $$('[data-loaded]').forEach(e => e.classList.add('hidden'));
   $$('section.view').forEach(v => v.classList.remove('on'));
   // Auch die gezeichneten Inhalte entfernen, damit keine Personendaten im Fenster verbleiben
   $$('[data-inhalt]').forEach(e => { e.innerHTML = ''; });
-  $('#fileInfo').textContent = '';
+  $('#fileInfo').textContent = ''; $('#ergErr').textContent = '';
   $('#start').classList.remove('hidden');
 }
 
@@ -73,7 +86,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-orgbasis],[data-nuebene],[data-nuwahl],[data-orgebene],[data-orgpfad],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -81,6 +94,9 @@ function klick(e) {
   else if ('din' in d) zeigeDin();
   else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
   else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
+  else if (d.orgbasis) { S.org.basis = d.orgbasis; renderAll(); }
+  else if (d.nuebene) { S.nutz = {ebene: d.nuebene, wahl: ''}; renderAll(); }
+  else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
   else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
   else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
   else if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
@@ -105,11 +121,13 @@ function tooltip(e) {
 
 export function init() {
   $('#file').onchange = e => ladeDateien(e.target.files);
+  $('#fileErg').onchange = e => ladeDateien(e.target.files);
+  $('#ergaenzen').onclick = () => $('#fileErg').click();
   const drop = $('#drop');
   document.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   document.addEventListener('dragleave', () => drop.classList.remove('over'));
   document.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); ladeDateien(e.dataTransfer.files); });
-  $('#demo').onclick = () => uebernehme([{name: 'Testdaten_Raumplanung.xlsx', data: Uint8Array.from(atob(DEMO), c => c.charCodeAt(0))}], true);
+  $('#demo').onclick = () => uebernehme([['Testdaten_Raumplanung.xlsx', DEMO], ['Testdaten_Personalliste.xlsx', DEMO_PERSONAL]].map(([name, b64]) => ({name, data: Uint8Array.from(atob(b64), c => c.charCodeAt(0))})), true);
   $('#reload').onclick = entladen;
   document.addEventListener('click', klick);
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); klick(e); } });
@@ -123,6 +141,14 @@ export function init() {
   $('#frMin').oninput = e => { S.frei.min = Math.max(1, +e.target.value || 1); renderFreiListe(); };
   $('#frSuche').oninput = e => { S.frei.suche = e.target.value; renderFreiListe(); };
   $('#frCsv').onclick = () => download('Freie_Arbeitsplaetze.csv', freiCsv());
+  $('#fcFilter').onchange = e => {
+    const d = e.target.dataset, v = e.target.value;
+    if ('fcwahl' in d) S.fc[d.fcwahl] = v;
+    else { const n = 'fcsem' in d ? (v ? +v : null) : datum(v); if (n == null || Number.isNaN(n)) return; S.fc.ziel = Math.max(n, S.heute); }
+    renderAll();
+  };
+  $('#fcCsv').onclick = () => download('Forecast_frei_werdende_Arbeitsplaetze.csv', forecastCsv());
+  $('#fcPrint').onclick = () => window.print();
   $('#ckCsv').onclick = () => download('Analysebericht_Raumdaten.csv', checkCsv());
   $('#ckPrint').onclick = () => window.print();
   // Planung: Ziehen und Ablegen

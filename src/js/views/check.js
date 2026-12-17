@@ -27,7 +27,7 @@ export function renderCheck() {
   const angabe = id => ANGABEN.find(a => a.id === id).name;
   $('#ckAbgl').innerHTML = !S.abgleich.length ? '<p class="note">Es ist nur ein Blatt geladen, es gibt nichts zu vergleichen.</p>' : tabelleHtml('abgleich', [
     {id: 'was', t: 'Angabe', w: p => ANGABEN.findIndex(a => a.id === p.id), z: p => `<b>${angabe(p.id)}</b>`}, {id: 'a', t: 'Blatt', w: p => p.a}, {id: 'b', t: 'verglichen mit', w: p => p.b},
-    {id: 'n', t: 'Räume verglichen', n: true, w: p => p.verglichen}, {id: 'gleich', t: 'stimmt überein', n: true, w: p => p.gleich},
+    {id: 'n', t: 'verglichen', n: true, w: p => p.verglichen}, {id: 'gleich', t: 'stimmt überein', n: true, w: p => p.gleich},
     {id: 'abw', t: 'weicht ab', n: true, w: p => p.abweichend, z: p => p.abweichend ? `<span class="pill sev-W">${nf0.format(p.abweichend)}</span>` : '0'},
     {id: 'offen', t: 'nicht vergleichbar', n: true, w: p => p.offen}
   ], S.abgleich, {zeile: p => `class="click${p.id === S.abgl ? ' wahl' : ''}" data-abgl="${p.id}" tabindex="0"`});

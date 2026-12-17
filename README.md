@@ -6,10 +6,10 @@ Es läuft **vollständig lokal im Browser**. Es werden keine Daten gespeichert o
 ## Benutzung
 
 1. https://kamo23de.github.io/iui_raumplanung/ öffnen, oder `Raumplanung_IuI.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
-2. Excel-Datei auswählen oder in das Fenster ziehen. Mehrere Dateien auf einmal ergänzen sich.
+2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste** der Personalplanung. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten.
 3. Zuerst den Reiter **Datenprüfung** ansehen, dann die Auswertungen.
 
-Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx`, mit absichtlich eingebauten Fehlern).
+Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx` und `Testdaten_Personalliste.xlsx`, mit absichtlich eingebauten Fehlern).
 
 ## Funktionen
 
@@ -19,8 +19,9 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
 | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
-| Organisation | Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
+| Organisation | Nutzung durch Personen: genutzte Fläche und Plätze je Cluster, Laborbereich oder Organisationseinheit der Personalliste. Zuordnung laut Flächenliste: Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
 | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
+| Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; filterbar, CSV und Druck |
 | Planung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
 
 Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung.
@@ -36,8 +37,9 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
 | IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²], Laborbereich, Labor |
 | Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
+| Personal (eigene Datei: Personalliste) | Name, Vertragsart, Vertragsende | Personalnummer, Vorname, Mitarbeiterkreis, VZÄ, Beginn, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich |
 
-Das vierte Blatt liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
+Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
 ## Rechenregeln
 
@@ -57,6 +59,18 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 - Der Raumtyp der Vorlesungsräume wird mit der DIN-Gruppe verglichen: Hörsäle, Seminarräume und PC-Pools gehören zu NUF 5, Besprechungsräume zu NUF 2, Labore und Werkstätten zu NUF 3 oder NUF 5. „Sonderräume“ sind nicht vergleichbar.
 - Org.-Zuordnung: verglichen wird, ob der Raum auf beiden Blättern zur Fakultät gehört.
 - Belegte Arbeitsplätze werden mit der Zahl der Personen im Personalblatt verglichen.
+
+## Personalliste und Forecast
+
+- Personen der Raumtabelle und der Personalliste werden über den Namen verbunden, weil die Raumtabelle keine Personalnummer enthält. Umlaute, Akzente und Titel zählen nicht. Ein zusätzlicher Vorname oder ein Doppelname gilt als Treffer, wenn er eindeutig ist, und wird gemeldet.
+- Die Nutzung endet mit dem früheren Datum aus Vertragsende und Ruhestand. Bei mehreren Verträgen zählt das späteste Ende. Der Platz ist ab dem Folgetag frei. Verlängerungen und Nachbesetzungen sind nicht eingerechnet.
+- „Stelle entfällt“: kw-Vermerk oder Vertretung. Alle anderen gelten als voraussichtlich nachbesetzt.
+- Ruhende Beschäftigungen belegen ihren Platz weiter; die Datenprüfung nennt sie.
+- Personen, die nicht in der Personalliste stehen oder kein Ende haben, fehlen im Forecast und werden dort als Anzahl ausgewiesen.
+- Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze, bei Überbelegung auf die Personen. So ergibt sich die genutzte Fläche je Einheit.
+- Semester: Sommer ab 1. März, Winter ab 1. September, wie in der Personalplanung.
+- Geplante Umzüge aus dem Reiter „Planung“ berücksichtigt der Forecast nicht.
+- Aus der Personalliste bleiben nur die oben genannten Spalten im Speicher. Die Excel-Ausgabe der Planung enthält keine Daten der Personalliste.
 
 ## Flächenbilanz
 
