@@ -8,6 +8,8 @@ import {freiwerdend} from '../forecast.js';
 
 const REST = {ohneDaten: 'Person nicht in der Personalliste', ungenannt: 'belegt, Person nicht genannt', frei: 'freie Arbeitsplätze', leer: 'Räume ohne Personen und Arbeitsplätze'};
 const einheitVon = (x, ebene) => x.art === 'person' ? x.pl[ebene] || 'ohne Angabe' : REST[x.art];
+/** Raum, den sich die Fakultät mit anderen teilt: Als Raumfläche zählt nur ihr Anteil */
+const istGeteilt = r => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
 
 export function renderNutzung() {
   const N = S.nutz, ebene = PEBENEN.find(e => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter(e => e.ab <= S.fc.ziel);
@@ -34,6 +36,8 @@ export function renderNutzung() {
   if (!N.wahl) return;
   $('#nuTitel').textContent = N.wahl;
   $('#nuListe').innerHTML = tabelleHtml('nutzungListe', [{id: 'raum', t: 'Raum', nw: true, w: x => raumRang(x.r), z: x => `<b>${esc(x.r.label)}</b>`}, {id: 'bez', t: 'Bezeichnung', w: x => x.r.name}, {id: 'person', t: 'Person', w: x => x.p ? vollName(x.p) : null},
-    {id: 'kreis', t: 'Mitarbeiterkreis', w: x => x.pl?.kreis}, {id: 'bis', t: 'Nutzung bis', nw: true, w: x => x.pl?.bis, z: x => x.pl ? datumText(x.pl.bis) : '–'}, {id: 'flaeche', t: 'Fläche (Anteil)', n: true, w: x => x.flaeche || null, z: x => x.flaeche ? qm(x.flaeche) : '–'}],
+    {id: 'kreis', t: 'Mitarbeiterkreis', w: x => x.pl?.kreis}, {id: 'bis', t: 'Nutzung bis', nw: true, w: x => x.pl?.bis, z: x => x.pl ? datumText(x.pl.bis) : '–'}, {id: 'flaeche', t: 'Fläche (Anteil)', n: true, w: x => x.flaeche || null, z: x => x.flaeche ? qm(x.flaeche) : '–'},
+    {id: 'gesamt', t: 'Gesamtfläche Raum', n: true, w: x => x.r.flaeche, z: x => x.r.flaeche == null ? '–' : qm(x.r.flaeche) + (istGeteilt(x.r) ? `<br><span class="note">Anteil an ${qm(x.r.flaecheGanz)}</span>` : '')},
+    {id: 'soll', t: 'Arbeitsplätze vorhanden', n: true, w: x => x.r.soll, z: x => x.r.soll ?? '–'}, {id: 'genutzt', t: 'Arbeitsplätze genutzt', n: true, w: x => x.genutzt, z: x => x.genutzt ?? '–'}],
   m.get(N.wahl), {zeile: x => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"`});
 }

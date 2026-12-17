@@ -43,6 +43,16 @@ test('Angaben zur Einheit aus der Raumplanungstabelle erscheinen in keiner Ansic
   }
 });
 
+test('Organisation: Liste einer Einheit zeigt Anteil, Gesamtfläche, vorhandene und genutzte Arbeitsplätze des Raums', () => {
+  const {S, html} = ladeBeide(), zeile = (wahl, raum) => {
+    S.nutz.wahl = wahl;
+    const l = html('org').match(new RegExp(`<tr[^>]*data-raum="${raum}".*?</tr>`, 's'))[0];
+    return [...l.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].slice(-4).map(m => m[1].replace(/\u00a0/g, ' '));
+  };
+  assert.deepEqual(zeile('B1', 'AA0001'), ['10 m²', '30 m²', '3', '2']);
+  assert.deepEqual(zeile('Räume ohne Personen und Arbeitsplätze', 'SB0003').slice(1), ['50 m²', '–', '–']);
+});
+
 test('Organisation: alle Räume kommen vor, die Summe ist die Gesamtfläche; Suche findet die Einheit', () => {
   const {get, S, html} = ladeBeide();
   const seite = html('org');

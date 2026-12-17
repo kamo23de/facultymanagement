@@ -38,7 +38,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Raumplanung | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Raumplanung | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
 | Raumplanung | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
-| Raumplanung | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Laborbereich oder Organisationseinheit; Klick auf eine Einheit zeigt ihre Räume und Personen |
+| Raumplanung | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Laborbereich oder Organisationseinheit; Klick auf eine Einheit zeigt ihre Räume und Personen mit Flächenanteil, Gesamtfläche des Raums sowie vorhandenen und genutzten Arbeitsplätzen |
 | Raumplanung | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
 | Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
 | Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |

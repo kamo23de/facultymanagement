@@ -575,7 +575,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="kpis" id="nuKpis" data-inhalt></div>
     <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
     <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
-    <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
+    <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><p class="note">Gesamtfläche und Arbeitsplätze gelten für den ganzen Raum und stehen deshalb bei jeder Person des Raums. Der Flächenanteil ist die Gesamtfläche geteilt durch die Arbeitsplätze, bei Überbelegung durch die genutzten Plätze.</p><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
   </div>
 </section>
 
@@ -1629,7 +1629,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       const n = r.personen.length, belegt = Math.max(n, r.belegt || 0), plaetze = Math.max(belegt, r.soll || 0), flaeche = r.flaeche == null ? 0 : r.flaeche / plaetze;
       return Array.from({ length: plaetze }, (_, i) => {
         const p = r.personen[i] || null;
-        return { r, p, pl: p?.pl || null, art: p ? p.pl ? "person" : "ohneDaten" : i < belegt ? "ungenannt" : "frei", flaeche };
+        return { r, p, pl: p?.pl || null, art: p ? p.pl ? "person" : "ohneDaten" : i < belegt ? "ungenannt" : "frei", flaeche, genutzt: belegt };
       });
     });
   }
@@ -3751,6 +3751,7 @@ Keine Räume in den Daten`;
   // src/js/raeume/ansichten/nutzung.js
   var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
   var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
+  var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
   function renderNutzung() {
     const N = S.nutz, ebene = PEBENEN.find((e) => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter((e) => e.ab <= S.fc.ziel);
     $("#nuSeg").innerHTML = PEBENEN.map((e) => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
@@ -3801,7 +3802,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         { id: "person", t: "Person", w: (x) => x.p ? vollName(x.p) : null },
         { id: "kreis", t: "Mitarbeiterkreis", w: (x) => x.pl?.kreis },
         { id: "bis", t: "Nutzung bis", nw: true, w: (x) => x.pl?.bis, z: (x) => x.pl ? datumText(x.pl.bis) : "–" },
-        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" }
+        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" },
+        { id: "gesamt", t: "Gesamtfläche Raum", n: true, w: (x) => x.r.flaeche, z: (x) => x.r.flaeche == null ? "–" : qm(x.r.flaeche) + (istGeteilt(x.r) ? `<br><span class="note">Anteil an ${qm(x.r.flaecheGanz)}</span>` : "") },
+        { id: "soll", t: "Arbeitsplätze vorhanden", n: true, w: (x) => x.r.soll, z: (x) => x.r.soll ?? "–" },
+        { id: "genutzt", t: "Arbeitsplätze genutzt", n: true, w: (x) => x.genutzt, z: (x) => x.genutzt ?? "–" }
       ],
       m.get(N.wahl),
       { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }

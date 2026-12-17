@@ -69,13 +69,13 @@ export const raumEinheiten = (r, ebene) => [...new Set(r.personen.map(p => p.pl?
 export const einheitenText = r => PEBENEN.flatMap(e => raumEinheiten(r, e.id)).join(' ');
 
 /** Fläche je Arbeitsplatz aufteilen: Jede Person nutzt einen Platz, unbesetzte Plätze bleiben frei.
- *  Ergebnis je Platz: {r, p, pl, art: 'person' | 'ohneDaten' | 'ungenannt' | 'frei', flaeche}. Räume ohne Arbeitsplatz und ohne Person entfallen. */
+ *  Ergebnis je Platz: {r, p, pl, art: 'person' | 'ohneDaten' | 'ungenannt' | 'frei', flaeche, genutzt: genutzte Plätze des Raums}. Räume ohne Arbeitsplatz und ohne Person entfallen. */
 export function platzNutzung(raeume) {
   return raeume.flatMap(r => {
     const n = r.personen.length, belegt = Math.max(n, r.belegt || 0), plaetze = Math.max(belegt, r.soll || 0), flaeche = r.flaeche == null ? 0 : r.flaeche / plaetze;
     return Array.from({length: plaetze}, (_, i) => {
       const p = r.personen[i] || null;
-      return {r, p, pl: p?.pl || null, art: p ? p.pl ? 'person' : 'ohneDaten' : i < belegt ? 'ungenannt' : 'frei', flaeche};
+      return {r, p, pl: p?.pl || null, art: p ? p.pl ? 'person' : 'ohneDaten' : i < belegt ? 'ungenannt' : 'frei', flaeche, genutzt: belegt};
     });
   });
 }
