@@ -1,38 +1,20 @@
-// Prüfung der Personendaten: Personalliste in sich und im Abgleich mit den Personen der Raumtabelle
-import {datumText, text} from '../kern/util.js';
-import {leseVertraege, nieAktiv, vertragSpalte} from '../kern/vertrag.js';
+// Personalliste im Abgleich mit der Raumtabelle und der Flächenliste
+import {datumText} from '../kern/util.js';
+import {leseVertraege, vertragSpalte} from '../kern/vertrag.js';
 import {einheitKey, vollName} from '../kern/personal.js';
 import {ohneRaum} from './forecast.js';
 
 const T_LISTE = 'Personalliste';
 const T_ABGL = 'Abgleich Personal';
-const DATUMSFELDER = {beginn: ['Beginn', 'beginnErr'], ende: ['Vertragsende', 'endeErr'], ruhestand: ['Ruhestand', 'ruhestandErr'], ruht: ['ruht bis', 'ruhtErr']};
 
-/** Personalliste in sich prüfen, soweit es die Raumnutzung betrifft. add wie in checks.js */
+/** Einheiten der Personalliste, soweit sie die Raumnutzung betreffen. Alles andere an der Liste prüft der Bereich Personal (personal/checks.js). */
 function pruefeListe(raw, raeume, add) {
-  const B = raw.blaetter.pl, alle = leseVertraege(B), nummern = new Map(), hat = f => f in B.map, roh = new Map(B.zeilen.map(z => [z.zeile, z]));
-  const nameVon = r => vollName({nachname: r.name, vorname: r.vorname}), l = alle.filter(r => !r.excluded);
-  for (const r of alle) if (r.excluded) add('E', T_LISTE, 'pl', r.row, '', `${nameVon(r) || 'Zeile'}: identisch mit Zeile ${r.dupOf}. Die Zeile wird nur einmal gezählt.`);
-  for (const r of l) if (r.pk) (nummern.get(r.pk) || nummern.set(r.pk, []).get(r.pk)).push(r);
+  const B = raw.blaetter.pl, l = leseVertraege(B).filter(r => !r.excluded && r.name), felder = ['oe', 'labor'].filter(f => f in B.map);
   const bereichFl = new Map(raeume.filter(r => r.org.laborbereich).map(r => [einheitKey(r.org.laborbereich), r.org.laborbereich]));
-  const schreibweise = {labor: new Map(), oe: new Map(), cluster: new Map()}, fremdeBereiche = new Set();
+  const schreibweise = {labor: new Map(), oe: new Map()}, fremdeBereiche = new Set();
   for (const r of l) {
-    const name = nameVon(r), melde = (sev, msg) => add(sev, T_LISTE, 'pl', r.row, '', msg);
-    if (!r.name) { melde('W', 'Name fehlt – die Zeile wird nicht ausgewertet.'); continue; }
-    if (hat('pnr') && !r.pnr) melde('W', `${name}: Personalnummer fehlt.`);
-    for (const [f, [titel, err]] of Object.entries(DATUMSFELDER)) if (r[err]) melde('E', `${name}: ${titel} „${text(roh.get(r.row)[f])}“ ist kein lesbares Datum und wird nicht berücksichtigt.`);
-    if (nieAktiv(r)) melde('E', `${name}: ${r.endType} ${datumText(r.ende)} liegt vor dem Beginn ${datumText(r.beginn)}. Der Vertrag ist nie aktiv.`);
-    if (!r.vart) melde('W', `${name}: Vertragsart fehlt.`);
-    else if (r.befr == null) melde('W', `${name}: Vertragsart „${r.vart}“ ist nicht als befristet oder unbefristet erkennbar.`);
-    if (r.befr && r.vertragsende == null) melde('W', `${name}: Zeitvertrag ohne Vertragsende. ${r.ruhestand == null ? 'Die Raumnutzung gilt als unbegrenzt.' : 'Die Raumnutzung endet erst mit dem Ruhestand.'}`);
-    else if (r.befr === false && r.vertragsende != null) melde('I', `${name}: unbefristet, aber mit Vertragsende ${datumText(r.vertragsende)}. Das Datum gilt als Ruhestand.`);
-    else if (r.ende == null) melde('I', `${name}: weder Vertragsende noch Ruhestand angegeben. Die Raumnutzung gilt als unbegrenzt.`);
-    if (r.vertragsende != null && r.ruhestand != null && r.vertragsende > r.ruhestand) melde('I', `${name}: Vertragsende ${datumText(r.vertragsende)} liegt nach dem Ruhestand ${datumText(r.ruhestand)}. Es gilt das frühere Datum.`);
-    if (r.kwUnclear) melde('W', `${name}: kw-Wert „${r.kwRaw}“ nicht erkannt, er gilt als „kein kw“. Erwartet: x, ja oder leer.`);
-    if (r.clusterCase) melde('I', `${name}: Cluster „${r.clusterCase}“ wird als „${r.cluster}“ gezählt.`);
-    const leer = ['oe', 'labor'].filter(f => hat(f) && !r[f]);
-    if (leer.length) melde('W', `${name}: Angabe fehlt: ${leer.map(vertragSpalte).join(', ')}. Die Raumnutzung lässt sich dort nicht zuordnen.`);
-    if (/^\d+$/.test(r.vertretungPk) && !nummern.has(r.vertretungPk)) melde('W', `${name}: Vertretung für Personalnummer ${r.vertretungFuer}, die in der Liste nicht vorkommt.`);
+    const melde = (sev, msg) => add(sev, T_LISTE, 'pl', r.row, '', msg), leer = felder.filter(f => !r[f]);
+    if (leer.length) melde('W', `${vollName({nachname: r.name, vorname: r.vorname})}: Angabe fehlt: ${leer.map(vertragSpalte).join(', ')}. Die Raumnutzung lässt sich dort nicht zuordnen.`);
     for (const [f, m] of Object.entries(schreibweise)) {
       const w = r[f], k = einheitKey(w), alt = m.get(k);
       if (!w) continue;
@@ -44,11 +26,6 @@ function pruefeListe(raw, raeume, add) {
     }
   }
   if (fremdeBereiche.size) add('I', T_LISTE, 'pl', null, '', `${fremdeBereiche.size} Laborbereiche der Personalliste kommen in der Flächenliste nicht vor: ${[...fremdeBereiche].join(', ')}`);
-  for (const g of nummern.values()) if (g.length > 1) {
-    const namen = [...new Set(g.map(nameVon))], wo = `Zeilen ${g.map(r => r.row).join(', ')}`;
-    if (namen.length > 1) add('W', T_LISTE, 'pl', g[1].row, '', `Personalnummer ${g[0].pnr} steht bei verschiedenen Namen: ${namen.join(' und ')} (${wo}).`);
-    else add('I', T_LISTE, 'pl', g[1].row, '', `${namen[0]} steht mehrfach in der Liste (${wo}). Für die Raumnutzung zählt das späteste Ende.`);
-  }
 }
 
 /** Personalliste und Raumtabelle gegeneinander prüfen; abgl = Ergebnis von verknuepfe */

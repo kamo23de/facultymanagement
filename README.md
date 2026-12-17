@@ -10,7 +10,7 @@ Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gesp
 | 0 | Vergleichswerte beider Anwendungen festhalten | fertig |
 | 1 | Rahmen mit Bereichen, gemeinsames Laden, Raumplanung | fertig |
 | 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | fertig |
-| 3 | Personalplanung umziehen | offen |
+| 3 | Personalplanung umziehen, Startseite mit Kennzahlen | fertig |
 | 4 | Gemeinsame Planung von Stellen und Räumen | offen |
 | 5 | Umstellung auf die neue Adresse | offen |
 
@@ -20,9 +20,9 @@ Bis zur Etappe 5 bleiben die beiden bisherigen Anwendungen die gültigen Fassung
 
 1. https://kamo23de.github.io/facultymanagement/ öffnen, oder `Fakultaetsmanagement.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
 2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste**. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten.
-3. Zuerst den Bereich **Datenprüfung** ansehen, dann die Auswertungen.
+3. Die **Startseite** zeigt die Bereiche Personal und Raumplanung mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
 
-Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Räume und Planung brauchen die Raumplanung, Personal braucht die Personalliste.
+Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Raumplanung, Raum-Forecast und Raumbelegung brauchen die Raumplanungstabelle, Personal und Stellenplanung die Personalliste.
 
 Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx` und `Testdaten_Personalliste.xlsx`, mit absichtlich eingebauten Fehlern).
 
@@ -30,17 +30,26 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 
 | Bereich | Reiter | Inhalt |
 |---|---|---|
-| Datenprüfung | – | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
-| Räume | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
-| Räume | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
-| Räume | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
-| Räume | Organisation | Nutzung durch Personen: genutzte Fläche und Plätze je Cluster, Laborbereich oder Organisationseinheit der Personalliste. Zuordnung laut Flächenliste: Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
-| Räume | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
-| Personal | Übersicht | Stand der geladenen Personalliste; die Auswertungen der Personalplanung folgen in Etappe 3 |
-| Planung | Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; filterbar, CSV und Druck |
+| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Raumplanung: genutzte Fläche und Zahl der Gebäude |
+| Datenprüfung | Räume | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
+| Datenprüfung | Personal | Prüfung der Personaldatei: Verträge, Studierende, Ermäßigungen und Lehre; CSV |
+| Raumplanung | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
+| Raumplanung | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
+| Raumplanung | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
+| Raumplanung | Organisation | Nutzung durch Personen: genutzte Fläche und Plätze je Cluster, Laborbereich oder Organisationseinheit der Personalliste. Zuordnung laut Flächenliste: Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
+| Raumplanung | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
+| Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
+| Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |
+| Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur |
+| Personal | Detailansicht | Personen nach Cluster, Laborbereich und Organisationseinheit, mit Personenfenster |
+| Personal | Kapazität, Lehrverpflichtung | In Arbeit, einblendbar über „WIP-Bereiche“: Lehrangebot, LVVO, Zeitkonto, Dokumentation nach § 18 |
+| Planung | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte; Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
+| Planung | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; filterbar, CSV und Druck |
 | Planung | Raumbelegung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
 
-Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung.
+Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung. Im Bereich Personal wechselt der Klick zwischen auf- und absteigend.
+
+Die Funktionen und Rechenregeln des Bereichs Personal beschreibt [docs/Personal.md](docs/Personal.md).
 
 ## Erwarteter Aufbau der Excel-Datei
 
@@ -53,7 +62,8 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
 | IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²], Laborbereich, Labor |
 | Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
-| Personal (eigene Datei: Personalliste) | Name, dazu mindestens sechs bekannte Spalten, darunter eine Vertragsangabe | Personalnummer, Vorname, Mitarbeiterkreis, ArbAnteil, VZÄ, Vertragsart, Beginn, Vertragsende, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich. Andere Schreibweisen wie in der Personalplanung |
+| Personal (eigene Datei: Personalliste) | Name, dazu mindestens sechs bekannte Spalten, darunter eine Vertragsangabe | Personalnummer, Vorname, Mitarbeiterkreis, ArbAnteil, VZÄ, Vertragsart, Beginn, Vertragsende, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich, TrfGr, Deputat, LVVO-Gruppe |
+| Studierende, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 
 Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
@@ -79,15 +89,17 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 ## Personalliste und Forecast
 
 - Personen der Raumtabelle und der Personalliste werden über den Namen verbunden, weil die Raumtabelle keine Personalnummer enthält. Umlaute, Akzente und Titel zählen nicht. Ein zusätzlicher Vorname oder ein Doppelname gilt als Treffer, wenn er eindeutig ist, und wird gemeldet.
-- Für Verträge gelten die Regeln der Personalplanung (`src/js/kern/vertrag.js`): Spalten und Schreibweisen, Daten ab 2100 als offen, kw nur bei „x“ oder „ja“, Vertragsende unbefristeter Verträge als Ruhestand, Ruheanteil. Vollständig doppelte Zeilen zählen einmal, Verträge mit Beginn nach dem Ende bestimmen die Nutzung nicht. `tests/vertrag.test.js` vergleicht jeden Vertrag mit der Personalplanung.
+- Für Verträge gelten in allen Bereichen dieselben Regeln (`src/js/kern/vertrag.js`): Spalten und Schreibweisen, Daten ab 2100 als offen, kw nur bei „x“ oder „ja“, Vertragsende unbefristeter Verträge als Ruhestand, Ruheanteil. Vollständig doppelte Zeilen zählen einmal, Verträge mit Beginn nach dem Ende bestimmen die Nutzung nicht.
 - Die Nutzung endet mit dem früheren Datum aus Vertragsende und Ruhestand. Bei mehreren Verträgen zählt das späteste Ende. Der Platz ist ab dem Folgetag frei. Verlängerungen und Nachbesetzungen sind nicht eingerechnet.
 - „Stelle entfällt“: kw-Vermerk oder Vertretung. Alle anderen gelten als voraussichtlich nachbesetzt.
 - Ruhende Beschäftigungen belegen ihren Platz weiter; die Datenprüfung nennt sie.
 - Personen, die nicht in der Personalliste stehen oder kein Ende haben, fehlen im Forecast und werden dort als Anzahl ausgewiesen.
 - Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze, bei Überbelegung auf die Personen. So ergibt sich die genutzte Fläche je Einheit.
-- Semester: Sommer ab 1. März, Winter ab 1. September, wie in der Personalplanung.
+- Genutzte Fläche auf der Startseite: Eigennutzung und drittmittelfinanzierte Forschung der Fakultät laut IuI_Flaechen, ohne vermietete Flächen. Fehlt das Blatt, zählen die Räume der übrigen Blätter.
+- Semester: Sommer ab 1. März, Winter ab 1. September.
+- Die Maßnahmen der Stellenplanung wirken noch nicht auf die Räume (Etappe 4).
 - Geplante Umzüge aus dem Reiter „Raumbelegung“ berücksichtigt der Forecast nicht.
-- Aus der Personalliste bleiben nur die oben genannten Spalten im Speicher. Die Excel-Ausgabe der Planung enthält keine Daten der Personalliste.
+- Die Excel-Ausgabe der Planung enthält keine Daten der Personalliste.
 
 ## Flächenbilanz
 
@@ -115,12 +127,13 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 Der Knopf **Feedback** in der Kopfzeile nimmt Fehler, Verbesserungen und allgemeine Rückmeldungen entgegen. Ein GitHub-Konto ist nicht nötig: Ein Weiterleitungsdienst legt daraus ein Issue in einem privaten Repository an.
 
 - Gesendet werden nur der Dialoginhalt und, abwählbar, Ansicht, Art der Daten (Demo oder eigene Tabellen), Bildschirmgröße und Browser. Enthält der Text Namen oder Personalnummern aus den geladenen Tabellen, warnt der Dialog vor dem Senden.
-- Es ist derselbe Dienst wie für die bisherigen Anwendungen; Code und [Anleitung](personalplanung/feedback-worker/ANLEITUNG.md) liegen im Ordner `personalplanung/`. Rückmeldungen beider Anwendungen landen im selben Repository; die der Raumplanung beginnen im Betreff mit „Raumplanung:“.
+- Es ist derselbe Dienst wie für die bisherigen Anwendungen; Code und [Anleitung](feedback-worker/ANLEITUNG.md) liegen im Ordner `feedback-worker/`. Rückmeldungen beider Anwendungen landen im selben Repository; die der Raumplanung beginnen im Betreff mit „Raumplanung:“.
 - Die Adresse steht in `feedback.config.json`. Ist sie leer, ist Senden gesperrt und die Anwendung hat keinerlei Netzwerkzugriff.
 
 ## Datenschutz
 
-- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS ist eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt.
+- Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS und Chart.js sind eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt.
+- Der Bereich Personal liest die ganze Personaldatei in den Arbeitsspeicher, auch Tarifgruppen, Deputate und Gründe für Ermäßigungen. „Neu beginnen“ oder das Schließen des Fensters entfernt alles. Im Browser gespeichert wird nur, ob die WIP-Bereiche eingeblendet sind.
 - **Echte Excel-Dateien gehören nicht in dieses Repository**, es ist öffentlich. Die `.gitignore` schließt sie aus.
 
 ## Entwicklung
@@ -136,8 +149,9 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 |---|---|
 | `src/js/kern/` | Einlesen, Personen, Einheiten, Tabellen, Bereiche, Feedback; hängt von keinem Fachbereich ab |
 | `src/js/raeume/` | Raummodell, Flächenbilanz, Prüfungen, Forecast, Raumbelegung und ihre Ansichten |
-| `src/js/personal/` | Bereich Personal |
-| `personalplanung/` | Die Personalplanung unverändert, mit eigenen Tests (`npm ci && npm test` im Ordner). Sie wird in Etappe 3 übernommen und der Ordner danach entfernt. |
+| `src/js/personal/` | Bereich Personal: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung und steht unter der GPL 3.0 (`LICENSE` im Ordner) |
+| `feedback-worker/` | Weiterleitungsdienst für Rückmeldungen (Cloudflare Worker) |
+| `docs/` | Beschreibung des Bereichs Personal |
 | `tests/referenz/` | Vergleichswerte beider Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026 |
 
 Ein neuer Bereich oder Reiter braucht einen Eintrag in `src/js/kern/bereiche.js`.

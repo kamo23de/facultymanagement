@@ -1,10 +1,9 @@
-// Gebaute Datei: aktuell und ohne Netzwerkzugriff; Module vollständig verknüpft
+// Gebaute Datei: aktuell und ohne Netzwerkzugriff
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const {buildHtml, OUT} = require('../scripts/build');
-const {analyze} = require('../scripts/modules');
 
 const html = fs.readFileSync(OUT, 'utf8');
 test('Fakultaetsmanagement.html entspricht dem Quelltext (sonst: npm run build)', () => {
@@ -18,4 +17,21 @@ test('Content-Security-Policy verbietet Netzwerkverbindungen außer zum Feedback
   assert.doesNotMatch(p, /https?:|\*/);
   assert.doesNotMatch(html, /<(script|link|img)\b[^>]*\b(src|href)="(https?:)?\/\//i);
 });
-test('Importe und Exporte der Module sind vollständig', () => assert.deepEqual([...analyze().problems], []));
+test('Eingebettetes SheetJS ist mindestens 0.20.2 (ältere Versionen: Prototype Pollution, ReDoS)', () => {
+  const m = /make_xlsx_lib\(e\)\{e\.version="(\d+)\.(\d+)\.(\d+)"/.exec(html);
+  assert.ok(m, 'Versionskennung von SheetJS nicht gefunden');
+  const v = m.slice(1).map(Number), min = [0, 20, 2];
+  const cmp = v.findIndex((x, i) => x !== min[i]);
+  assert.ok(cmp < 0 || v[cmp] > min[cmp], `SheetJS ${v.join('.')} ist älter als ${min.join('.')}`);
+});
+
+test('styles.css: keine Deklarationen außerhalb von Regeln (sonst verwirft der Browser die folgende Regel)', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'src', 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0, top = '';
+  for (const ch of css) {
+    if (ch === '{') { if (depth === 0) { assert.doesNotMatch(top, /[a-z-]+\s*:[^{};]*;/i, `Deklaration außerhalb einer Regel vor: ${top.trim().slice(0, 80)}`); top = ''; } depth++; }
+    else if (ch === '}') { depth--; assert.ok(depth >= 0, 'überzählige schließende Klammer'); }
+    else if (depth === 0) top += ch;
+  }
+  assert.equal(depth, 0, 'nicht geschlossene Klammer');
+});

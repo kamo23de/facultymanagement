@@ -30,7 +30,6 @@ export function pruefe(raw, raeume, pliste = null) {
   }
   raw.unbekannt.forEach(u => out.push({sev: 'I', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Blatt nicht zugeordnet (Datei ${u.datei}). Gelesene Überschriften: ${u.kopf.join(', ')}`}));
   if (!B.pl) add('I', 'Aufbau', 'pl', null, '', 'Die Personalliste ist nicht geladen. Nutzung nach Organisationseinheiten, Prüfung der Personendaten und Forecast fehlen deshalb.');
-  else if (raw.uebergangen.length) add('I', 'Aufbau', 'pl', null, '', `Weitere Blätter der Personalliste werden hier nicht gebraucht: ${raw.uebergangen.join(', ')}`);
   raw.doppelt.forEach(u => out.push({sev: 'W', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Zweites Blatt der Art „${BLAETTER[u.art].name}“ (Datei ${u.datei}) wird ignoriert; verwendet wird „${B[u.art].blatt}“ aus ${B[u.art].datei}.`}));
 
   // --- Raumnummern und Doppelungen ---

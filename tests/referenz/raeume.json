@@ -18,17 +18,15 @@
   },
   "befunde": {
    "E Arbeitsplätze": 2,
-   "E Personalliste": 3,
    "E Raumnummer": 1,
    "I Abgleich Flächen": 1,
    "I Abgleich Personal": 2,
-   "I Aufbau": 1,
    "I Blattabgleich": 1,
    "I Doppelte Einträge": 1,
    "I Flächenbestand": 1,
    "I Gebäude": 1,
    "I Organisation": 5,
-   "I Personalliste": 3,
+   "I Personalliste": 1,
    "W Abgleich Flächen": 3,
    "W Abgleich Personal": 17,
    "W Abgleich Personen": 2,
@@ -37,7 +35,7 @@
    "W Flächen": 2,
    "W Flächenbestand": 2,
    "W Organisation": 1,
-   "W Personalliste": 5,
+   "W Personalliste": 2,
    "W Personen": 1
   },
   "zuordnung": {
@@ -113,15 +111,15 @@
   "raeume": "0f4d866ff28e97e3",
   "personal": "8e30e0ea3459b5dd",
   "bilanz": "3e4dc52e39042f8d",
-  "issues": "e0f311513c55edec",
+  "issues": "4971094ad23974ed",
   "abgleich": "3f1b1e3ab230051e"
  },
  "ansichten": {
-  "check #ckKpis": "0c8e270ec61d6cea",
+  "check #ckKpis": "cb7d072f3d71e74a",
   "check #ckSheets": "11dab8f9f520b1b9",
   "check #ckAbgl": "2b92047e72405566",
-  "check #ckFilter": "64a07f00a9abec85",
-  "check #ckList": "74f2a9c252e7d411",
+  "check #ckFilter": "02769f75ca859c24",
+  "check #ckList": "f323ae0e19abe05d",
   "campus #cpMap": "67c89b5c71748dbc",
   "campus #cpLegend": "a1d9eb31fa373c12",
   "campus #cpTable": "9ad4d4607c13ebbb",
@@ -244,7 +242,7 @@
   "raum XY0001 #rdBody": "679ebeb56e1d6117"
  },
  "csv": {
-  "checkCsv": "001222060fc024f4",
+  "checkCsv": "f4954a34d82ed100",
   "bilanzCsv": "fb449f8d9d91a1b3",
   "freiCsv": "fba986ac1dd71c28",
   "forecastCsv": "be16388a7c8b77d4"

@@ -8,9 +8,29 @@ import {renderFrei} from './raeume/ansichten/frei.js';
 import {renderGebaeude} from './raeume/ansichten/gebaeude.js';
 import {renderOrg} from './raeume/ansichten/organisation.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
-import {renderPersonal} from './personal/ansichten/uebersicht.js';
+import {PS} from './personal/state.js';
+import {renderCapacity} from './personal/ansichten/capacity.js';
+import {renderPCheck} from './personal/ansichten/check.js';
+import {renderDetail} from './personal/ansichten/detail.js';
+import {renderLvvo} from './personal/ansichten/lvvo.js';
+import {renderOverview} from './personal/ansichten/overview.js';
+import {renderRatio} from './personal/ansichten/ratio.js';
+import {renderSemester} from './personal/ansichten/semester.js';
+import {runChecks} from './personal/checks.js';
+import {renderStellen} from './personal/plan/view.js';
+import {zeichneBereiche} from './main.js';
+import {renderStart} from './startseite.js';
+
+/** Reiter des Bereichs Personal und der Stellenplanung: erst prüfen (verknüpft auch Vertretungen), dann zeichnen */
+const PERSONAL = {pcheck: renderPCheck, overview: renderOverview, semester: renderSemester, forecast: renderStellen, ratio: renderRatio, detail: renderDetail, cap: renderCapacity, lvvo: renderLvvo};
 
 export function renderAll() {
   if (!S.raw) return;
-  ({check: renderCheck, campus: renderCampus, geb: renderGebaeude, org: renderOrg, bil: renderBilanz, frei: renderFrei, fc: renderForecast, plan: renderPlan, pers: renderPersonal})[S.tab]?.();
+  if (PERSONAL[S.tab]) {
+    if (!PS.raw) return;
+    runChecks(); zeichneBereiche();
+    PERSONAL[S.tab]();
+    return;
+  }
+  ({home: renderStart, check: renderCheck, campus: renderCampus, geb: renderGebaeude, org: renderOrg, bil: renderBilanz, frei: renderFrei, fc: renderForecast, plan: renderPlan})[S.tab]?.();
 }

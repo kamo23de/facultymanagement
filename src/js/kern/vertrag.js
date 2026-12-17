@@ -1,10 +1,9 @@
 // Verträge der Personalliste: Spaltenerkennung, Aufbereitung und Regeln je Vertrag.
-// Maßgeblich sind die Regeln der Personalplanung (personalplanung/src/js/parse.js und model.js). Feld- und Funktionsnamen
-// sind dieselben, damit die Auswertungen in Etappe 3 ohne Umrechnung darauf aufsetzen. tests/vertrag.test.js vergleicht beide Fassungen.
+// Die Regeln stammen aus der Personalplanung und gelten für beide Bereiche: Räume (personal.js) und Personal (personal/parse.js).
 import {parseDate, parseNum, r2, text} from './util.js';
 
-/** Spalten: [Feld, Überschrift, erkannte Schreibweisen]. Spalten mit gelesen: false werden erkannt, aber nicht in den Speicher
- *  übernommen; gebraucht werden sie erst in Etappe 3. */
+/** Spalten: [Feld, Überschrift, erkannte Schreibweisen]. Spalten mit gelesen: false wertet nur der Bereich Personal aus;
+ *  in den Daten für die Raumauswertungen fehlen sie. */
 export const VERTRAG_SPALTEN = [
   ['pnr', 'Personalnummer', ['personalnummer', 'persnr', 'personalnr', 'pnr']],
   ['vorname', 'Vorname', ['vorname']],
@@ -27,10 +26,10 @@ export const VERTRAG_SPALTEN = [
   ['deputat', 'Deputat', ['deputat', 'lehrdeputat', 'lehrverpflichtung', 'lvs', 'sws'], {gelesen: false}],
   ['lvvo', 'LVVO-Gruppe', ['lvvogruppe', 'lehrverpflichtungsgruppe', 'lvvo'], {gelesen: false}]
 ];
-const VERTRAGSANGABEN = ['vz', 'arb', 'beginn', 'ende', 'vart'];
+export const VERTRAGSANGABEN = ['vz', 'arb', 'beginn', 'ende', 'vart'];
 export const vertragSpalte = feld => VERTRAG_SPALTEN.find(s => s[0] === feld)?.[1];
 
-const normH = h => String(h ?? '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9äöü]/g, '');
+export const normH = h => String(h ?? '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9äöü]/g, '');
 /** Spalten einer Überschriftenzeile: erst genaue Treffer, dann Überschriften, die mit einer Schreibweise beginnen */
 export function mapHeaders(row, spalten) {
   const hs = row.map(normH), map = {}, belegt = new Set();
@@ -56,7 +55,7 @@ export const pnrKey = v => { const t = String(v ?? '').replace(/\s+/g, '').repla
 const ohneKomma = v => text(v).replace(/\.0+$/, '');
 
 /** Vertrag aus einer Zeile. Maßgebliches Ende (ende, endType): das frühere Datum aus Vertragsende und Ruhestand. */
-function vertragAus(z) {
+export function vertragAus(z) {
   const r = {row: z.zeile, dupOf: z.dupOf ?? null, excluded: z.dupOf != null, pnr: ohneKomma(z.pnr), vertretungFuer: ohneKomma(z.vertretung), name: text(z.name), vorname: text(z.vorname),
     kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), vart: text(z.vart)};
   r.pk = pnrKey(r.pnr); r.vertretungPk = pnrKey(r.vertretungFuer);
