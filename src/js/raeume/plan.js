@@ -42,7 +42,7 @@ export function planStellen() {
 
 /** Alle Zuordnungen mit Ist- (von) und Planraum (nach), geplante Stellen zuerst. Wer zwei Räume hat, erscheint zweimal. */
 export function zuordnungen() {
-  const ist = S.raeume.flatMap(r => r.personen.map(p => ({...p, von: r.key, nach: PLAN.ziele.has(p.id) ? PLAN.ziele.get(p.id) : r.key})));
+  const ist = S.raeume.flatMap(r => r.personen.map(p => ({...p, oe: p.pl?.oe || '', von: r.key, nach: PLAN.ziele.has(p.id) ? PLAN.ziele.get(p.id) : r.key})));
   return [...planStellen(), ...PLAN.neu.map(p => ({...p, von: null, neu: true, nach: PLAN.ziele.get(p.id) ?? null})), ...ist];
 }
 /** Umzüge, Auszüge und neue Personen, ohne geplante Stellen */

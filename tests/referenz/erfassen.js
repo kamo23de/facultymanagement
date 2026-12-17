@@ -30,12 +30,12 @@ function erfasseRaeume(app = root) {
   };
   const ohneZyklen = v => { const g = new WeakSet(); return JSON.stringify(v, (k, x) => { if (k === 'pl' && x) return x.id; if (x && typeof x === 'object') { if (g.has(x)) return '*'; g.add(x); } return x; }); };
   for (const k of ['raeume', 'personal', 'bilanz', 'issues', 'abgleich']) out.modell[k] = kurz(ohneZyklen(S[k]));
-  // Alle Reiter zeichnen, Organisation in beiden Grundlagen, Gebäude einzeln
+  // Alle Reiter zeichnen, Organisation auf jeder Ebene, Gebäude einzeln
   const merke = name => { for (const [sel, e] of elemente) if (e.innerHTML) out.ansichten[`${name} ${sel}`] = kurz(e.innerHTML); elemente.forEach(e => { e.innerHTML = ''; }); };
   elemente.forEach(e => { e.innerHTML = ''; });
   const zeichne = (name, tab, aendern = () => {}) => { S.tab = tab; aendern(); get('renderAll')(); merke(name); };
   for (const t of ['check', 'campus', 'geb', 'bil', 'frei', 'fc', 'plan']) zeichne(t, t);
-  for (const b of ['person', 'raum']) zeichne('org ' + b, 'org', () => { S.org.basis = b; });
+  for (const e of ['laborbereich', 'cluster', 'oe']) zeichne('org ' + e, 'org', () => { S.nutz = {ebene: e, wahl: ''}; });
   for (const g of Object.keys(out.kennzahlen.jeGebaeude)) zeichne('geb ' + g, 'geb', () => { S.geb = g; });
   for (const r of S.raeume.filter((x, i) => i % 25 === 0)) { elemente.get('#raumDlg') || get('$')('#raumDlg'); elemente.get('#raumDlg').showModal = () => {}; get('zeigeRaum')(r.key); merke('raum ' + r.key); }
   for (const f of ['checkCsv', 'bilanzCsv', 'freiCsv', 'forecastCsv']) out.csv[f] = kurz(get(f)());

@@ -1,6 +1,5 @@
 // Raummodell: führt alle Blätter über die Raumnummer zu einer Liste von Räumen zusammen
 import {sumBy, text, zahl} from '../kern/util.js';
-import {ORG, orgAus} from '../kern/org.js';
 import {nutzungsart, parseRaum} from './raum.js';
 import {istIuI} from './bilanz.js';
 
@@ -14,7 +13,7 @@ export function baueRaeume(raw) {
     const p = parseRaum(v);
     if (!p) return null;
     if (!raeume.has(p.key)) raeume.set(p.key, {key: p.key, label: p.label, geb: p.geb, etage: p.etage, quellen: [], personen: [],
-      bez: {}, din: '', flaecheFl: null, flaecheGanz: null, fb: null, flaecheVl: null, plaetze: null, soll: null, belegt: null, org: orgAus(() => '')});
+      bez: {}, din: '', flaecheFl: null, flaecheGanz: null, fb: null, flaecheVl: null, plaetze: null, soll: null, belegt: null});
     return raeume.get(p.key);
   };
   const jede = (art, f) => {
@@ -27,7 +26,7 @@ export function baueRaeume(raw) {
     }
   };
   // Bei doppelten Zeilen zählt die erste (die Datenprüfung meldet sie)
-  jede('fl', (r, z, neu) => { if (neu) { r.bez.fl = text(z.bez); r.din = text(z.din); r.flaecheFl = positiv(z.flaeche); r.org = orgAus(e => text(z[e])); } });
+  jede('fl', (r, z, neu) => { if (neu) { r.bez.fl = text(z.bez); r.din = text(z.din); r.flaecheFl = positiv(z.flaeche); } });
   jede('vl', (r, z, neu) => { if (neu) { r.bez.vl = text(z.typ); r.flaecheVl = positiv(z.flaeche); r.plaetze = positiv(z.plaetze); } });
   jede('fp', (r, z, neu) => {
     if (!neu) return;
@@ -57,7 +56,6 @@ export function baueRaeume(raw) {
     // Lehrräume anderer Einheiten behalten Bezeichnung und Fläche des Vorlesungsraumblatts (Abweichungen meldet die Datenprüfung)
     const nurAbgleich = !eigene.length && r.quellen.includes('vl');
     if (!nurAbgleich) { r.bez.fl = text(z.bez) || r.bez.fl; r.din = text(z.din) || r.din; }
-    ORG.forEach(e => { r.org[e.id] = text(z[e.id]) || r.org[e.id]; });
     r.flaecheGanz = positiv(z.summe) ?? positiv(sumBy(l, x => positiv(x.flaeche)));
     // Geteilte Räume zählen mit dem Anteil der Fakultät, Räume anderer Einheiten ganz
     if (!nurAbgleich || r.flaecheVl == null) r.flaecheFl = (eigene.length ? positiv(sumBy(eigene, x => positiv(x.flaeche))) : r.flaecheGanz) ?? r.flaecheFl;
@@ -87,15 +85,4 @@ export function nachGebaeude(liste) {
   const m = new Map();
   for (const r of liste) { if (!m.has(r.geb)) m.set(r.geb, []); m.get(r.geb).push(r); }
   return [...m.entries()].map(([geb, l]) => ({geb, liste: l, ...kennzahlen(l)}));
-}
-/** Räume nach Organisationseinheit bis zur Ebene tiefe (Index in ORG). Gleichnamige Labore verschiedener Bereiche bleiben getrennt. */
-export function nachOrg(liste, tiefe) {
-  const m = new Map();
-  for (const r of liste) {
-    const pfad = ORG.slice(0, tiefe + 1).map(e => r.org[e.id]), k = JSON.stringify(pfad);
-    if (!m.has(k)) m.set(k, {pfad, liste: []});
-    m.get(k).liste.push(r);
-  }
-  const rang = (a, b) => { for (let i = 0; i <= tiefe; i++) { const d = !a.pfad[i] - !b.pfad[i] || a.pfad[i].localeCompare(b.pfad[i], 'de'); if (d) return d; } return 0; };
-  return [...m.values()].map(g => ({...g, ...kennzahlen(g.liste)})).sort(rang);   // ohne Zuordnung am Ende
 }

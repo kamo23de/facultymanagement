@@ -31,11 +31,10 @@ test('Ganze Hochschule: geteilter Raum zählt einmal als Raum, seine Anteile erg
   assert.equal(d.get('bilanzSumme')(d.bilanz.filter(x => x.geb === 'SL')).flaeche, 60);
 });
 
-test('Raummodell: nur Räume der Fakultät, geteilte mit ihrem Anteil; Laborbereich wird übernommen', () => {
+test('Raummodell: nur Räume der Fakultät, geteilte mit ihrem Anteil', () => {
   const d = lade(ZEILEN);
   assert.deepEqual(plain(d.raeume.map(r => r.key)), ['AA0001', 'AA0003', 'SD0001', 'SL0001', 'SO0001']);
   assert.deepEqual([d.raum('SL0001').flaeche, d.raum('SL0001').flaecheGanz], [30, 60]);
-  assert.equal(d.raum('SO0001').org.laborbereich, 'B1');
 });
 
 test('Stimmige Daten ergeben keine Warnung zum Flächenbestand, fremde Raumnummern nur einen Hinweis', () => {
@@ -61,7 +60,7 @@ test('Abgleich: fehlende und fremde Räume, Lehrraum als Verkehrsfläche, Büro 
   assert.ok(!d.hat('W', /Fläche weicht ab/), 'Vergleich mit der ganzen Raumfläche, nicht mit dem Anteil');
 });
 
-test('Ältere Flächenliste neben IuI_Flaechen: ergänzt den Laborbereich, Flächen kommen aus IuI_Flaechen', () => {
+test('Ältere Flächenliste neben IuI_Flaechen: Flächen kommen aus IuI_Flaechen', () => {
   const d = lade(ZEILEN, {Alt: [['Raum-Nr.', 'Raumbez.', 'Anteilige Nutzungsfläche [m²]', 'Laborbereich', 'Labor'], ['AA 0001', 'Büroraum', 99, 'B2', 'L2']]});
-  assert.deepEqual([d.raum('AA0001').flaeche, d.raum('AA0001').org.labor], [20, 'L2']);
+  assert.equal(d.raum('AA0001').flaeche, 20);
 });

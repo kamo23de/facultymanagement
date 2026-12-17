@@ -1,6 +1,5 @@
 // Datenprüfung: Fehler (E), Warnungen (W) und Hinweise (I) mit Blatt, Excel-Zeile und Raum
 import {nf2, norm, text, zahl} from '../kern/util.js';
-import {ORG, orgEbenen, orgText} from '../kern/org.js';
 import {vertragSpalte} from '../kern/vertrag.js';
 import {BLAETTER, FELDNAME} from '../kern/parse.js';
 import {parseRaum} from './raum.js';
@@ -130,28 +129,11 @@ export function pruefe(raw, raeume, pliste = null) {
     : `Für ${ohne.length} Räume (vor allem Büros) ist keine Fläche hinterlegt. Die Flächenauswertung ist deshalb unvollständig. Abhilfe: zusätzlich die Liste aller Flächen laden oder als Blatt „${BLAETTER.fb.name}“ aufnehmen.`);
   if (B.fb) pruefeBestand(raw, raeume, add);
 
-  // --- Organisationsstruktur ---
-  const orgArt = B.fb ? 'fb' : 'fl';
-  if (B[orgArt] && !orgEbenen(raeume).length) add('I', 'Organisation', orgArt, null, '', `Keine Angaben zu ${ORG.map(e => e.name).join(' und ')} vorhanden.`);
-  else if (!B[orgArt]) add('I', 'Organisation', null, null, '', `${ORG.map(e => e.name).join(' und ')} stehen in der Flächenliste, die nicht geladen ist. Der Reiter „Organisation“ bleibt leer.`);
+  // --- Einheiten der Räume: allein aus den Personen der Personalliste ---
+  if (!pliste) add('I', 'Organisation', null, null, '', 'Die Einheiten der Räume folgen aus den Personen der Personalliste, die nicht geladen ist. Der Reiter „Organisation“ bleibt leer.');
   else {
-    ORG.forEach((e, i) => {
-      const schreibweise = new Map(), oberhalb = new Map(), ueber = ORG[i - 1];
-      for (const r of raeume) {
-        const v = r.org[e.id];
-        if (!v) continue;
-        const alt = schreibweise.get(norm(v));
-        if (alt == null) schreibweise.set(norm(v), v);
-        else if (alt !== v) add('W', 'Organisation', orgArt, null, r.label, `${e.name} „${v}“ ist anderswo „${alt}“ geschrieben und wird getrennt gezählt.`);
-        if (!ueber) continue;
-        const o = r.org[ueber.id];
-        if (!o) add('W', 'Organisation', orgArt, null, r.label, `${e.name} „${v}“ ohne Angabe zu ${ueber.name}.`);
-        else oberhalb.set(v, (oberhalb.get(v) || new Set()).add(o));
-      }
-      for (const [v, s] of oberhalb) if (s.size > 1) add('I', 'Organisation', orgArt, null, '', `${e.name} „${v}“ kommt in mehreren Einheiten der Ebene ${ueber.name} vor (${[...s].join(', ')}) und wird dort getrennt gezählt.`);
-    });
-    const offen = raeume.filter(r => r.nutzung === 'labor' && !orgText(r).trim());
-    if (offen.length) add('I', 'Organisation', orgArt, null, '', `${offen.length} Räume der Nutzungsart Labor sind keiner Einheit zugeordnet: ${offen.map(r => r.label).join(', ')}`);
+    const offen = raeume.filter(r => !r.personen.some(p => p.pl));
+    if (offen.length) add('I', 'Organisation', null, null, '', `${offen.length} von ${raeume.length} Räumen sind keiner Einheit zugeordnet, weil dort keine Person der Personalliste eingetragen ist.`);
   }
 
   if (B.pl && pliste) pruefePersonal(raw, raeume, pliste.personal, pliste.abgl, pliste.heute, add);

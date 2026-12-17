@@ -1,4 +1,4 @@
-// Organisationsstruktur (Laborbereich, Labor) und sortierbare Listen
+// Einheiten der Räume (aus den Personen der Personalliste) und sortierbare Listen
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,30 +15,42 @@ function lade(zeilen) {
 const ZEILEN = [['SB 0002', 'Labor A', 'NUF 3', 20, 'Bereich 1', 'Physik'], ['AA 0010', 'Labor B', 'NUF 3', 100, 'Bereich 1', 'Optik'],
   ['AA -120', 'Labor C', 'NUF 3', 9, 'Bereich 2', 'Physik'], ['AA 0003', 'Labor D', 'NUF 3', 0, '', '']];
 
-test('Gruppierung: gleichnamige Labore verschiedener Bereiche bleiben getrennt, ohne Zuordnung am Ende', () => {
-  const {get, S, issues} = lade(ZEILEN);
-  const g = t => plain(get('nachOrg')(S.raeume, t).map(x => [x.pfad.join('/'), x.raeume, x.flaeche]));
-  assert.deepEqual(g(0), [['Bereich 1', 2, 120], ['Bereich 2', 1, 9], ['', 1, 0]]);
-  assert.deepEqual(g(1), [['Bereich 1/Optik', 1, 100], ['Bereich 1/Physik', 1, 20], ['Bereich 2/Physik', 1, 9], ['/', 1, 0]]);
-  assert.ok(issues.some(i => i.sev === 'I' && /„Physik“ kommt in mehreren/.test(i.msg)));
-  assert.ok(issues.some(i => i.sev === 'I' && /1 Räume der Nutzungsart Labor sind keiner Einheit zugeordnet: AA 0003/.test(i.msg)));
+const PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Cluster', 'Organisationseinheit', 'Laborbereich'];
+/** Beide Tabellen. AA 0001: Ahorn und Buche aus zwei Bereichen; AA 0002: Zeder fehlt in der Personalliste; SB 0003: Labor ohne Person */
+function ladeBeide({liste = true} = {}) {
+  const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente});
+  const datei = (name, blaetter) => { const wb = XLSX.utils.book_new(); for (const [n, rows] of Object.entries(blaetter)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n); return {name, data: new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}))}; };
+  const sitzt = (raum, n) => ['AA', `${raum}, Büroraum`, 'Büroraum', n, 'Kim', 'Einheit laut Raumtabelle'], vertrag = (nr, n, oe, b) => [nr, n, 'Kim', 'WiMi', 1, 'unbefristet', '01.01.2020', '', 'C1', oe, b];
+  get('uebernehme')([datei('r.xlsx', {P: [['Gebäude', 'Raum', 'Bezeichnung', 'Nachname', 'Vorname', 'Org-Einheit'], sitzt('AA 0001', 'Ahorn'), sitzt('AA 0001', 'Buche'), sitzt('AA 0002', 'Zeder')],
+    F: [['Raum-Nr.', 'Raumbezeichnung', 'Soll Arbeitsplätze', 'Belegte', 'Freie'], ['AA 0001', 'Büroraum', 3, 2, 1], ['AA 0002', 'Büroraum', 1, 1, 0]],
+    L: [['Raum-Nr.', 'Raumbez.', 'Anteilige Nutzungsfläche [m²]', 'Laborbereich', 'Labor'], ['AA 0001', 'Büroraum', 30, 'Bereich laut Flächenliste', 'Labor laut Flächenliste'], ['AA 0002', 'Büroraum', 10, '', ''], ['SB 0003', 'Labor', 50, 'Bereich laut Flächenliste', '']]}),
+    ...(liste ? [datei('p.xlsx', {Personal: [PL, vertrag('1', 'Ahorn', 'OE 2', 'B2'), vertrag('2', 'Buche', 'OE 1', 'B1')]})] : [])]);
+  const S = get('S'), html = tab => { S.tab = tab; get('renderAll')(); return [...elemente.values()].map(e => e.innerHTML || '').join('\n'); };
+  return {get, S, html, raum: k => S.raeume.find(r => r.key === k)};
+}
+
+test('Einheiten eines Raums folgen allein aus seinen Personen, auch mehrere', () => {
+  const {get, raum} = ladeBeide(), e = (k, ebene) => plain(get('raumEinheiten')(raum(k), ebene));
+  assert.deepEqual([e('AA0001', 'cluster'), e('AA0001', 'laborbereich'), e('AA0001', 'oe')], [['C1'], ['B1', 'B2'], ['OE 1', 'OE 2']]);
+  assert.deepEqual([e('AA0002', 'oe'), e('SB0003', 'laborbereich')], [[], []], 'ohne Person der Personalliste keine Einheit');
 });
 
-test('Filter: Einheit wählen, auch „ohne Zuordnung“; höhere Ebene setzt die darunter zurück', () => {
-  const {get, S} = lade(ZEILEN), wer = () => plain(S.raeume.filter(r => get('passtOrg')(r, S.org.wahl)).map(r => r.key));
-  get('waehleOrg')(['Bereich 1']);
-  assert.equal(S.org.ebene, 'labor');
-  assert.deepEqual(wer(), ['AA0010', 'SB0002']);
-  get('waehleOrgEbene')('labor', 'Physik');
-  assert.deepEqual(wer(), ['SB0002']);
-  get('waehleOrgEbene')('laborbereich', get('OHNE'));
-  assert.deepEqual(wer(), ['AA0003']);
+test('Angaben zur Einheit aus der Raumplanungstabelle erscheinen in keiner Ansicht, Ausgabe oder Prüfung', () => {
+  for (const liste of [true, false]) {
+    const {get, S, html} = ladeBeide({liste});
+    for (const t of ['check', 'campus', 'geb', 'org', 'frei', 'fc', 'plan']) assert.doesNotMatch(html(t), /laut (Flächenliste|Raumtabelle)/, t);
+    assert.doesNotMatch(get('freiCsv')() + JSON.stringify(S.issues) + JSON.stringify(get('zuordnungen')()), /laut (Flächenliste|Raumtabelle)/);
+  }
 });
 
-test('Datenprüfung: Labor ohne Laborbereich und abweichende Schreibweise', () => {
-  const {issues} = lade([['AA 0001', 'x', 'NUF 3', 9, '', 'Physik'], ['AA 0002', 'x', 'NUF 3', 9, 'Bereich 1', 'Optik'], ['AA 0003', 'x', 'NUF 3', 9, 'Bereich-1', 'Optik']]);
-  assert.ok(issues.some(i => i.sev === 'W' && /Labor „Physik“ ohne Angabe zu Laborbereich/.test(i.msg)));
-  assert.ok(issues.some(i => i.sev === 'W' && /„Bereich-1“ ist anderswo „Bereich 1“/.test(i.msg)));
+test('Organisation: alle Räume kommen vor, die Summe ist die Gesamtfläche; Suche findet die Einheit', () => {
+  const {get, S, html} = ladeBeide();
+  const seite = html('org');
+  for (const t of ['B1', 'B2', 'Person nicht in der Personalliste', 'freie Arbeitsplätze', 'Räume ohne Personen und Arbeitsplätze']) assert.ok(seite.includes(t), t);
+  S.frei.suche = 'oe 2';
+  assert.deepEqual(plain(get('freieRaeume')().map(r => r.key)), ['AA0001']);
+  assert.match(get('freiCsv')(), /B1, B2/);
+  assert.ok(S.issues.some(i => i.thema === 'Organisation' && /2 von 3 Räumen sind keiner Einheit zugeordnet/.test(i.msg)));
 });
 
 test('Sortieren: auf, ab, Ausgangsreihenfolge; Zahlen als Zahlen, leere Werte immer am Ende', () => {

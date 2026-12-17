@@ -17,8 +17,7 @@ export const S = {
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
   frei: {geb: '', min: 1, suche: ''},
   fc: {ziel: 0, geb: '', lab: '', grund: '', stelle: ''},   // Forecast: Zieldatum und Filter
-  nutz: {ebene: 'laborbereich', wahl: ''},   // Organisation, Grundlage Personen: gezeigte Ebene und gewählte Einheit
-  org: {basis: 'person', ebene: 'laborbereich', wahl: {}},   // Organisation: gezeigte Ebene, gewählte Einheit je Ebene
+  nutz: {ebene: 'laborbereich', wahl: ''},   // Organisation: gezeigte Ebene und gewählte Einheit
   bil: {org: '', geb: '', recht: '', form: '', gruppe: 'geb'},   // Flächenbilanz: Filter und Vergleich
   sort: {},         // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
   plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)

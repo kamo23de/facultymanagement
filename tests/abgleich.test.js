@@ -27,7 +27,7 @@ test('Übereinstimmende Blätter: keine Abweichung, jede mehrfach vorhandene Ang
   const d = lade();
   assert.deepEqual(d.befunde, []);
   assert.ok(d.paare.every(p => p.abweichend === 0));
-  assert.deepEqual([...new Set(d.paare.map(p => p.id))], ['raum', 'org', 'bez', 'typ', 'flaeche', 'din', 'laborbereich', 'labor', 'belegt']);
+  assert.deepEqual([...new Set(d.paare.map(p => p.id))], ['raum', 'org', 'bez', 'typ', 'flaeche', 'din', 'belegt']);
   assert.equal(d.paare.filter(p => p.id === 'bez').length, 6, 'vier Blätter ergeben sechs Paare');
 });
 
@@ -55,9 +55,9 @@ test('Nur Vorlesungsräume und ältere Flächenliste: Fläche und Raumtyp werden
   assert.deepEqual(d.befunde.map(b => b.abgl).sort(), ['flaeche', 'typ']);
 });
 
-test('Raumtyp, DIN-Gruppe und Laborbereich; Sonderräume sind nicht vergleichbar', () => {
+test('Raumtyp und DIN-Gruppe; Sonderräume sind nicht vergleichbar, Laborbereiche der Flächenblätter zählen nicht', () => {
   assert.deepEqual(lade({din: 'VF'}).befunde.map(b => b.abgl).sort(), ['din', 'typ']);
-  assert.deepEqual(lade({bereich: 'B2'}).befunde.map(b => b.abgl), ['laborbereich']);
+  assert.deepEqual(lade({bereich: 'B2'}).befunde, []);
   assert.equal(lade({typ: 'Sonderräume'}).paar('typ', 'V', 'B').offen, 1);
 });
 

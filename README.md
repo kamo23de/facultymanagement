@@ -38,7 +38,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Raumplanung | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
 | Raumplanung | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
 | Raumplanung | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
-| Raumplanung | Organisation | Nutzung durch Personen: genutzte Fläche und Plätze je Cluster, Laborbereich oder Organisationseinheit der Personalliste. Zuordnung laut Flächenliste: Räume, Flächen und Arbeitsplätze nach Laborbereich und Labor; Klick auf eine Einheit zeigt die nächste Ebene und die Raumliste |
+| Raumplanung | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Laborbereich oder Organisationseinheit; Klick auf eine Einheit zeigt ihre Räume und Personen |
 | Raumplanung | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
 | Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
 | Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |
@@ -62,12 +62,12 @@ Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen.
 | IuI_Vorlesungsraeume | room_name, room_type_name | building_name, room_number_of_seats, room_base_area |
 | IuI_Personal | Raum („AA 0006, Büroraum“), Nachname | Gebäude, Bezeichnung, Vorname, Org-Einheit |
 | IuI_freiePlätze | Raum-Nr., Soll Arbeitsplätze Büro | Raumbezeichnung, Belegte und Freie Anzahl Arbeitsplätze |
-| IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²], Laborbereich, Labor |
-| Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1, Laborbereich, Labor |
+| IuI_Flaechen (optional) | Raum, Org.-Zuordnung, Anteil Raumfläche [m²] | Geb., Lieg., Raumbezeichnung, Nutzungsart, DIN 277-1 ID, DIN 277 - Flächengliederung, Rechtsverhältnis, Forschungsfläche drittmittelfinanziert, Summe Raumfläche [m²] |
+| Ältere Flächenliste (optional) | Raum-Nr., Anteilige Nutzungsfläche [m²] | Raumbez., DIN 277-1 |
 | Personal (eigene Datei: Personalliste) | Name, dazu mindestens sechs bekannte Spalten, darunter eine Vertragsangabe | Personalnummer, Vorname, Mitarbeiterkreis, ArbAnteil, VZÄ, Vertragsart, Beginn, Vertragsende, Ruhestand, ruht bis, Ruheanteil, Vertretung für, kw, Cluster, Organisationseinheit, Laborbereich, TrfGr, Deputat, LVVO-Gruppe |
 | Studierende, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 
-Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume sowie Laborbereich und Labor. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
+Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume. Spalten zu Laborbereich und Labor bleiben unbeachtet. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
 ## Rechenregeln
 
@@ -82,7 +82,7 @@ Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume sowie Lab
 
 Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum. Jede Abweichung steht mit beiden Werten und Excel-Zeilen im Analysebericht.
 
-- Raumbezeichnung, DIN-Gruppe, Laborbereich und Labor müssen wörtlich übereinstimmen.
+- Raumbezeichnung und DIN-Gruppe müssen wörtlich übereinstimmen.
 - Flächen müssen auf 0,01 m² übereinstimmen. Bis 1 m² Unterschied ist es ein Hinweis, darüber eine Warnung.
 - Der Raumtyp der Vorlesungsräume wird mit der DIN-Gruppe verglichen: Hörsäle, Seminarräume und PC-Pools gehören zu NUF 5, Besprechungsräume zu NUF 2, Labore und Werkstätten zu NUF 3 oder NUF 5. „Sonderräume“ sind nicht vergleichbar.
 - Org.-Zuordnung: verglichen wird, ob der Raum auf beiden Blättern zur Fakultät gehört.
@@ -111,16 +111,18 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 
 ## Organisationsstruktur
 
-- Laborbereich und Labor stammen aus der Flächenliste. Räume ohne Eintrag erscheinen als „ohne Laborbereich“; es wird nichts geraten.
-- Gleichnamige Labore in verschiedenen Laborbereichen werden getrennt gezählt. Abweichende Schreibweisen meldet die Datenprüfung.
-- Die Ebenen stehen in `src/js/kern/org.js`. Eine weitere Ebene, zum Beispiel Professur, braucht dort nur einen Eintrag und eine gleichnamige Spalte in der Flächenliste.
+- Die Einheiten eines Raums (Cluster, Laborbereich, Organisationseinheit) folgen allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Angaben zu Einheiten in der Raumplanungstabelle werden nicht verwendet.
+- Nutzen Personen mehrerer Einheiten einen Raum, gehört er zu allen. Die Fläche verteilt sich auf die Arbeitsplätze.
+- Räume ohne Person der Personalliste bleiben ohne Einheit, zum Beispiel Labore, Seminarräume und leere Büros. Der Reiter „Organisation“ zeigt sie in eigenen Zeilen.
+- Die „Org.-Zuordnung“ der Flächenliste bestimmt weiter, welche Räume zur Fakultät gehören.
+- Die Ebenen stehen in `src/js/kern/personal.js` (`PEBENEN`).
 
 ## Raumbelegung planen
 
 - Geplante Belegung = Belegung laut Tabelle + Zugänge − Abgänge. Arbeitsplätze werden je Raum gezählt, einzelne Platznummern gibt es nicht.
 - Überbelegung ist möglich und wird gekennzeichnet.
 - Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
-- Die Excel-Ausgabe enthält aus der Personalliste nur die Namen, auf die sich geplante Nachbesetzungen beziehen (Blatt „Geplante Stellen“).
+- Die Excel-Ausgabe enthält aus der Personalliste nur die Organisationseinheit umziehender Personen (Blatt „Planung“) und die Namen, auf die sich geplante Nachbesetzungen beziehen (Blatt „Geplante Stellen“).
 - Die Reiter der Bereiche Raumplanung und Datenprüfung zeigen weiter die eingelesenen Daten.
 
 ## Gemeinsame Planung
