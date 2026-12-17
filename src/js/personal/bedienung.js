@@ -108,9 +108,8 @@ export function initPersonal() {
   $('#plNew').onclick = () => openPlanForm('neu', {});
   $('#plSave').onclick = savePlan;
   $('#plLoad').onchange = e => { if (e.target.files[0]) loadPlan(e.target.files[0]); e.target.value = ''; };
-  $('#plClear').onclick = () => { if (!SPLAN.items.length || confirm('Alle Planmaßnahmen dieser Planung löschen?' + (planDirty() ? '\nSie wurde seit dem letzten Speichern geändert.' : ''))) { SPLAN.items = []; planTouch(); renderAll(); } };
+  $('#plClear').onclick = () => { if (!SPLAN.items.length || confirm('Alle Planmaßnahmen der Stellenplanung löschen? Umzüge im Reiter Raumbelegung bleiben.' + (planDirty() ? '\nSie wurde seit dem letzten Speichern geändert.' : ''))) { SPLAN.items = []; planTouch(); renderAll(); } };
   $('#plApply').onchange = e => { PS.applyPlan = e.target.checked; planTouch(); renderAll(); };
-  window.addEventListener('beforeunload', e => { if (PS.raw && planDirty()) { e.preventDefault(); e.returnValue = ''; } });   // Planung nicht gespeichert
   $('#wipToggle').onchange = e => setWip(e.target.checked);
   let wip = false; try { wip = localStorage.getItem(WIP_KEY) === '1'; } catch (e) { /* Speicher nicht verfügbar */ }
   setWip(wip, false);

@@ -12,7 +12,7 @@ import {baueRaeume} from './raeume/model.js';
 import {gleicheAb} from './raeume/abgleich.js';
 import {personalPaare} from './raeume/personalpruefung.js';
 import {pruefe} from './raeume/checks.js';
-import {aenderungen, neuePerson, planDatei, planLeeren, setzePerson, zuruecknehmen} from './raeume/plan.js';
+import {neuePerson, planDatei, planLeeren, planStellen, setzePerson, zuruecknehmen} from './raeume/plan.js';
 import {bilanzCsv, zeigeDin} from './raeume/ansichten/bilanz.js';
 import {checkCsv} from './raeume/ansichten/check.js';
 import {forecastCsv} from './raeume/ansichten/forecast.js';
@@ -22,6 +22,7 @@ import {waehleOrg, waehleOrgEbene} from './raeume/ansichten/organisation.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
 import {PS} from './personal/state.js';
 import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
+import {loadPlan, savePlan} from './personal/plan/file.js';
 import {planDirty} from './personal/plan/scenario.js';
 import {renderAll} from './render.js';
 
@@ -68,7 +69,7 @@ export function uebernehme(dateien, demo = false) {
   showTab('home');
 }
 /** Vor dem Verwerfen einer Planung nachfragen (sie liegt nur im Arbeitsspeicher) */
-const planVerwerfen = () => !aenderungen().length && !planDirty() || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
+const planVerwerfen = () => !planDirty() || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
 async function ladeDateien(list) {
   const files = [...list];
   if (!files.length || !planVerwerfen()) return;
@@ -95,6 +96,13 @@ function entladen() {
   $('#start').classList.remove('hidden');
 }
 
+/** Person oder Stelle wählen. Beginnt die Stelle erst später, zeigt der Plan die Belegung an ihrem ersten Tag. */
+function waehlePerson(id) {
+  S.plan.wahl = id && id !== S.plan.wahl ? id : null;
+  const ab = planStellen().find(z => z.id === S.plan.wahl)?.ab;
+  if (ab > (S.plan.tag ?? S.heute)) S.plan.tag = ab;
+  renderPlan();
+}
 function ordneZu(id, key) {
   if (id && setzePerson(id, key)) S.plan.wahl = null;
   renderPlan();
@@ -113,7 +121,7 @@ function klick(e) {
   else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
   else if (d.orgebene) { S.org.ebene = d.orgebene; renderAll(); }
   else if (d.orgpfad) { waehleOrg(JSON.parse(d.orgpfad)); renderAll(); }
-  else if ('plp' in d) { S.plan.wahl = d.plp && d.plp !== S.plan.wahl ? d.plp : null; renderPlan(); }
+  else if ('plp' in d) waehlePerson(d.plp);
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
   else if (d.plundo) { zuruecknehmen(d.plundo); renderPlan(); }
@@ -178,6 +186,10 @@ export function init() {
   $('#plPerson').oninput = e => { S.plan.person = e.target.value; renderPlan(); };
   $('#plRaum').oninput = e => { S.plan.raum = e.target.value; renderPlan(); };
   $('#plGeb').onchange = e => { S.plan.geb = e.target.value; renderPlan(); };
+  $('#plTag').onchange = e => { const n = datum(e.target.value); S.plan.tag = n == null || Number.isNaN(n) ? null : n; renderPlan(); };
+  $('#plHeute').onclick = () => { S.plan.tag = null; renderPlan(); };
+  $('#rpSave').onclick = savePlan;
+  $('#rpLoad').onchange = e => { const f = e.target.files[0]; if (f) /\.json$/i.test(f.name) ? loadPlan(f) : ladeDateien([f]); e.target.value = ''; };
   $('#plNurFrei').onchange = e => { S.plan.nurFrei = e.target.checked; renderPlan(); };
   $('#plNeu').onclick = () => {
     const id = neuePerson($('#plNn').value, $('#plVn').value, $('#plOe').value);
@@ -185,10 +197,10 @@ export function init() {
     ['#plNn', '#plVn', '#plOe'].forEach(s => { $(s).value = ''; });
     S.plan.wahl = id; renderPlan();
   };
-  $('#plReset').onclick = () => { if (confirm('Alle geplanten Änderungen zurücknehmen?')) { planLeeren(); renderPlan(); } };
+  $('#plReset').onclick = () => { if (confirm('Alle Umzüge, neuen Personen und gewählten Räume zurücknehmen? Die Maßnahmen der Stellenplanung bleiben.')) { planLeeren(); renderPlan(); } };
   $('#plExcel').onclick = () => download('IuI_Raumplanung_Plan.xlsx', planDatei(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   $('#plPdf').onclick = () => window.print();
-  window.addEventListener('beforeunload', e => { if (aenderungen().length) e.preventDefault(); });
+  window.addEventListener('beforeunload', e => { if (S.raw && planDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('#dinClose').onclick = () => $('#dinDlg').close();
   $('#rdClose').onclick = () => $('#raumDlg').close();
 }
