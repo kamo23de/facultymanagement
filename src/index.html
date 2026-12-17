@@ -15,6 +15,7 @@
   <span class="file" id="fileInfo"></span>
   <span id="demoBadge" class="demo-badge hidden">DEMO · fiktive Daten</span>
   <button id="fbBtn" title="Fehler melden, Verbesserung vorschlagen oder allgemeine Rückmeldung geben">Feedback</button>
+  <label id="planBadge" class="plan-badge hidden" title="Planmaßnahmen in den Auswertungen einrechnen (aus = nur Ist-Daten)"><input type="checkbox" id="plApply" checked> <span id="planBadgeTxt">PLAN</span></label>
   <span class="err" id="ergErr" role="alert"></span>
   <input type="file" id="fileErg" class="hidden" accept=".xlsx,.xls,.xlsm" multiple aria-label="Weitere Excel-Datei auswählen">
   <button id="ergaenzen" class="hidden" data-loaded title="Zweite Tabelle hinzufügen oder eine geladene durch einen neuen Stand ersetzen">Datei ergänzen</button>
@@ -55,7 +56,6 @@
       <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
     <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
     <label class="ctl" title="Auswertungen, die noch in Arbeit sind (Kapazität, Lehrverpflichtung, Zielwerte), ein- oder ausblenden. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
-    <label id="planBadge" class="plan-badge hidden" title="Planmaßnahmen in allen Personalansichten einrechnen (aus = nur Ist-Daten)"><input type="checkbox" id="plApply" checked> <span id="planBadgeTxt">PLAN</span></label>
   </div>
 </div>
 
@@ -224,22 +224,26 @@
   <p class="note hidden" id="fcLeer">Für den Forecast wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="fcInhalt">
     <div class="row"><div class="row auswahl" id="fcFilter" data-inhalt></div><button id="fcPrint">Drucken / als PDF sichern</button><button id="fcCsv">Als CSV speichern</button></div>
+    <p class="note hidden" id="fcPlan" data-inhalt></p>
     <div class="kpis" id="fcKpis" data-inhalt></div>
     <div class="card"><h2>Frei werdende Arbeitsplätze je Semester</h2>
-      <p class="sub">Ein Arbeitsplatz wird am Tag nach dem Vertragsende oder dem Ruhestand frei, je nachdem, was früher liegt. Eine Verlängerung ist nicht berücksichtigt. Semester nach dem gewählten Datum sind blasser.</p>
+      <p class="sub">Ein Arbeitsplatz wird am Tag nach dem Vertragsende oder dem Ruhestand frei, je nachdem, was früher liegt. Geplante Verlängerungen aus der Stellenplanung sind eingerechnet. Semester nach dem gewählten Datum sind blasser.</p>
       <div class="legend"><span><i style="background:var(--s1)"></i>Stelle entfällt (kw oder Vertretung)</span><span><i style="background:var(--s0)"></i>voraussichtlich nachbesetzt</span></div>
       <div id="fcVerlauf" data-inhalt></div></div>
     <div class="card"><div class="row"><h2>Wer verlässt welchen Raum?</h2><span class="note" id="fcCount" data-inhalt></span></div><div class="scroll hoch" id="fcListe" data-inhalt></div></div>
-    <div class="card"><h2>Betroffene Räume</h2><p class="sub">Belegung am gewählten Datum, wenn niemand nachrückt. Gezählt werden alle Abgänge im Raum.</p><div class="scroll hoch" id="fcRaeume" data-inhalt></div></div>
-    <div class="card"><h2>Personen ohne Raum</h2><p class="sub">Aus der Personalliste: beschäftigt oder mit künftigem Beginn, aber in der Raumtabelle keinem Raum zugeordnet.</p><div class="scroll hoch" id="fcBedarf" data-inhalt></div></div>
+    <div class="card hidden" id="fcZugangKarte"><h2>Geplante Zugänge</h2><p class="sub">Geplante Stellen mit Raum und Umzüge aus der Raumbelegung bis zum gewählten Datum.</p><div class="scroll hoch" id="fcZugang" data-inhalt></div></div>
+    <div class="card"><h2>Betroffene Räume</h2><p class="sub">Belegung am gewählten Datum mit geplanten Zugängen; sonst rückt niemand nach. Gezählt werden alle Abgänge im Raum.</p><div class="scroll hoch" id="fcRaeume" data-inhalt></div></div>
+    <div class="card"><h2>Personen ohne Raum</h2><p class="sub">Aus der Personalliste: beschäftigt oder mit künftigem Beginn, aber in der Raumtabelle keinem Raum zugeordnet. Dazu geplante Stellen ohne Raum.</p><div class="scroll hoch" id="fcBedarf" data-inhalt></div></div>
   </div>
 </section>
 
 <section class="view" id="v-plan">
   <div class="kpis" id="plKpis" data-inhalt></div>
-  <div class="card"><div class="row"><h2>Geplante Änderungen</h2><button id="plExcel">Als Excel speichern</button><button id="plPdf">Drucken / als PDF sichern</button><button id="plReset">Alle zurücknehmen</button></div>
-    <p class="sub">Die Planung liegt nur in diesem Fenster. Zum Aufbewahren als Excel speichern; die Datei lässt sich wieder einlesen und enthält dann die geplante Belegung als neuen Stand. Die anderen Reiter zeigen weiter die eingelesenen Daten.</p>
+  <div class="card"><div class="row"><h2>Geplante Änderungen</h2><button id="rpSave" title="Stellen und Raumbelegung zusammen als Datei speichern (bleibt lokal auf diesem Gerät)">Planung speichern</button><label class="btnlike" title="Gespeicherte Planung laden, auch Dateien der Personalplanung und Excel-Ausgaben der Raumplanung">Planung laden<input type="file" id="rpLoad" accept=".json,application/json,.xlsx" hidden></label><button id="plExcel">Als Excel speichern</button><button id="plPdf">Drucken / als PDF sichern</button><button id="plReset">Alle zurücknehmen</button><span class="pill hidden plandirty" style="border-color:var(--s2)">nicht gespeichert</span></div>
+    <p class="sub">Die Planung liegt nur in diesem Fenster. „Planung speichern“ legt Stellen und Raumbelegung in einer Datei ab, mit der du später weiterarbeitest. Die Excel-Ausgabe enthält die geplante Belegung als neuen Stand der Raumtabelle. Der Raum-Forecast rechnet die Planung ein.</p>
     <div class="scroll plhoch" id="plListe" data-inhalt></div></div>
+  <div class="card hidden" id="plStellenKarte"><h2>Geplante Stellen</h2><p class="sub">Aus der Stellenplanung. Eine Nachbesetzung übernimmt den Raum der bisherigen Person, wenn du keinen anderen wählst. Eine neue Stelle braucht einen Raum.</p><div class="scroll plhoch" id="plStellen" data-inhalt></div></div>
+  <div class="row"><label class="ctl">Stand am <input type="date" id="plTag"></label><button id="plHeute">Heute</button><span class="note" id="plStandInfo" data-inhalt></span></div>
   <div class="planung">
     <div class="card plseite"><h2>Personen</h2>
       <input type="search" id="plPerson" placeholder="Name oder Raum" aria-label="Person suchen">
@@ -345,7 +349,7 @@
       <div class="seg" id="plSub"><button data-v="fc" class="on">Prognose</button><button data-v="tl">Stellenplan (Zeitstrahl)</button><button data-v="goal" data-wip>Zielwerte (Ampel)</button></div>
       <label class="ctl">Planung <input id="plName" type="text" value="Planung 1" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);width:180px"></label>
       <span class="note" id="plCount" data-inhalt></span>
-      <span class="pill hidden" id="plDirty" style="border-color:var(--s2)" title="Die Planung wurde seit dem letzten Speichern geändert">nicht gespeichert</span>
+      <span class="pill hidden plandirty" style="border-color:var(--s2)" title="Die Planung wurde seit dem letzten Speichern geändert">nicht gespeichert</span>
       <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
         <button id="plNew">+ Neue Stelle</button>
         <button id="plSave" title="Planung als Datei speichern (bleibt lokal auf diesem Gerät)">Planung speichern</button>

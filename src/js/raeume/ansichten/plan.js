@@ -1,11 +1,12 @@
 // Ansicht „Planung“: links Personen, rechts Räume mit Arbeitsplätzen, darunter die Änderungen; dazu der Druckbericht
-import {$, esc, nf0, nf2, sumBy} from '../../kern/util.js';
+import {$, datumText, esc, isoText, nf0, nf2, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {orgText} from '../../kern/org.js';
 import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {nutzungById} from '../raum.js';
 import {raumRang} from '../model.js';
-import {aenderungen, betroffen, planBelegung, zuordnungen} from '../plan.js';
+import {aenderungen, betroffen, istWeg, planBelegung, planStellen, zuordnungen} from '../plan.js';
+import {renderPlanBadge} from '../../personal/plan/scenario.js';
 
 const name = p => [p.nachname, p.vorname].filter(Boolean).join(', ');
 const label = key => key == null ? 'ohne Raum' : S.raeume.find(r => r.key === key)?.label || key;
@@ -14,7 +15,10 @@ const PERSONEN = [{id: 'name', t: 'Person', w: name}, {id: 'raum', t: 'Raum', w:
 const passt = (q, ...t) => !q || t.join(' ').toLowerCase().includes(q.trim().toLowerCase());
 
 export function renderPlan() {
-  const P = S.plan, bel = [...planBelegung().values()], ch = aenderungen(), zu = zuordnungen();
+  const P = S.plan, tag = Math.max(P.tag ?? S.heute, S.heute), spaeter = tag > S.heute, bel = [...planBelegung(tag).values()], ch = aenderungen(), st = planStellen(), zu = zuordnungen().filter(z => !istWeg(z, tag));
+  $('#plTag').value = isoText(tag); $('#plTag').min = isoText(S.heute);
+  $('#plHeute').disabled = !spaeter;
+  $('#plStandInfo').textContent = S.personal ? spaeter ? `Belegung am ${datumText(tag)}: Beendete Verträge sind ausgezogen, geplante Stellen bis dahin eingezogen.` : 'Belegung heute. Mit einem späteren Datum zählen Vertragsenden und geplante Stellen mit.' : '';
   if (P.wahl && !zu.some(z => z.id === P.wahl)) P.wahl = null;
   $('#plKpis').innerHTML = [['Änderungen', ch.length, ''], ['freie Arbeitsplätze geplant', sumBy(bel, b => b.frei), `bisher ${nf0.format(sumBy(bel, b => b.raum.frei))}`],
     ['überzählig belegt geplant', sumBy(bel, b => b.ueber), `bisher ${nf0.format(sumBy(bel, b => b.raum.ueber))}`], ['Personen ohne Raum', zu.filter(z => z.nach == null).length, '']]
@@ -24,11 +28,11 @@ export function renderPlan() {
   const pl = sortiere('personen', PERSONEN, zu.filter(z => passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), 'de')));
   $('#plPersKopf').innerHTML = PERSONEN.map(c => `<span ${sortAttr('personen', c.id)} role="button" title="Nach ${c.t} sortieren">${c.t}</span>`).join('');
   const box = $('#plPersonen'), oben = box.scrollTop;
-  box.innerHTML = pl.length ? pl.map(z => `<button class="plp${z.id === P.wahl ? ' on' : ''}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}</span><span class="${z.nach == null ? 'sev-W' : 'note'}">${esc(label(z.nach))}${z.nach !== z.von ? ' ●' : ''}</span></button>`).join('') : '<p class="note">Keine Person gefunden.</p>';
+  box.innerHTML = pl.length ? pl.map(z => `<button class="plp${z.id === P.wahl ? ' on' : ''}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}${z.stelle ? ` <small>ab ${datumText(z.ab)}</small>` : ''}</span><span class="${z.nach == null ? 'sev-W' : 'note'}">${esc(label(z.nach))}${!z.stelle && z.nach !== z.von || z.stelle?.raum !== undefined ? ' ●' : ''}</span></button>`).join('') : '<p class="note">Keine Person gefunden.</p>';
   box.scrollTop = oben;
 
   const w = zu.find(z => z.id === P.wahl);
-  $('#plWahl').innerHTML = w ? `<b>${esc(name(w))}</b> (${esc(label(w.nach))}) ist gewählt. Klicke rechts auf einen freien Platz. ` +
+  $('#plWahl').innerHTML = w ? `<b>${esc(name(w))}</b> (${esc(label(w.nach))}) ist gewählt${w.stelle ? `, Beginn ${datumText(w.ab)}` : ''}. Klicke rechts auf einen freien Platz. ` +
     (w.nach != null ? `<button data-plraus="${esc(w.id)}">Aus dem Raum nehmen</button> ` : '') + '<button data-plp="">Auswahl aufheben</button>'
     : 'Person anklicken und dann einen freien Platz wählen, oder die Person in einen Raum ziehen.';
 
@@ -49,9 +53,13 @@ export function renderPlan() {
   }).join('') : '<p class="note">Kein Raum passt zur Auswahl.</p>';
 
   $('#plListe').innerHTML = ch.length ? tabelle(ch, true) : '<p class="note">Noch keine Änderungen geplant.</p>';
-  ['#plExcel', '#plPdf', '#plReset'].forEach(s => { $(s).disabled = !ch.length; });
+  $('#plStellenKarte').classList.toggle('hidden', !st.length);
+  $('#plStellen').innerHTML = st.length ? stellenTabelle(st, true) : '';
+  ['#plExcel', '#plPdf'].forEach(s => { $(s).disabled = !ch.length && !st.length; });
+  $('#plReset').disabled = !ch.length && !st.some(z => z.stelle.raum !== undefined);
+  renderPlanBadge();
   $('#plBericht').innerHTML = `<h1>Raumplanung Fakultät IuI</h1><p>Geplante Änderungen, Stand ${new Date().toLocaleDateString('de-DE')}<br>Grundlage: ${esc(S.raw.dateien.join(', '))}${S.demo ? ' (fiktive Demodaten)' : ''}</p>` +
-    `<h2>Änderungen (${ch.length})</h2>${tabelle(ch, false)}<h2>Betroffene Räume</h2><table><thead><tr><th>Raum</th><th class="n">Soll</th><th class="n">belegt bisher</th><th class="n">belegt geplant</th><th class="n">frei geplant</th><th>Personen geplant</th></tr></thead><tbody>` +
+    `<h2>Änderungen (${ch.length})</h2>${tabelle(ch, false)}${st.length ? `<h2>Geplante Stellen (${st.length})</h2>${stellenTabelle(st, false)}` : ''}<h2>Betroffene Räume</h2><table><thead><tr><th>Raum</th><th class="n">Soll</th><th class="n">belegt bisher</th><th class="n">belegt geplant</th><th class="n">frei geplant</th><th>Personen geplant</th></tr></thead><tbody>` +
     betroffen().map(b => `<tr><td class="nw">${esc(b.raum.label)}</td><td class="n">${b.raum.soll}</td><td class="n">${b.raum.belegt}</td><td class="n">${b.belegt}${b.ueber ? ` (${b.ueber} über Soll)` : ''}</td><td class="n">${b.frei}</td><td>${esc(b.personen.map(name).join('; '))}</td></tr>`).join('') + '</tbody></table>';
 }
 const tabelle = (ch, mitKnopf) => tabelleHtml('aenderungen', [
@@ -59,3 +67,9 @@ const tabelle = (ch, mitKnopf) => tabelleHtml('aenderungen', [
   {id: 'von', t: 'von', nw: true, w: z => rangVon(z.von), z: z => z.von == null ? '–' : esc(label(z.von))}, {id: 'nach', t: 'nach', nw: true, w: z => rangVon(z.nach), z: z => esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>`}] : [])
 ], ch);
+const stellenTabelle = (st, mitKnopf) => tabelleHtml('planstellen', [
+  {id: 'name', t: 'Stelle', w: name}, {id: 'kreis', t: 'Mitarbeiterkreis', w: z => z.pl.kreis}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe},
+  {id: 'ab', t: 'Beginn', nw: true, w: z => z.ab, z: z => datumText(z.ab)}, {id: 'bis', t: 'Ende', nw: true, w: z => z.pl.bis ?? Infinity, z: z => z.pl.bis == null ? 'unbefristet' : datumText(z.pl.bis)},
+  {id: 'raum', t: 'Raum', nw: true, w: z => rangVon(z.nach), z: z => z.nach == null ? '<span class="sev-W">ohne Raum</span>' : esc(label(z.nach))},
+  ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plp="${esc(z.id)}">Raum wählen</button>${z.stelle.raum !== undefined ? ` <button data-plundo="${esc(z.id)}">Zurücksetzen</button>` : ''}`}] : [])
+], st);

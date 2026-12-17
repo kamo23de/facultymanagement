@@ -19,7 +19,7 @@ export function renderStellen() {
   $('#plInfo').innerHTML = !n
     ? 'Planmaßnahmen entstehen im <b>Stellenplan</b>: Klick auf einen Balken (Nachbesetzen, Vertragsende ändern) oder „+ Neue Stelle“. Sie gelten danach in allen Ansichten.'
     : PS.applyPlan
-      ? 'Die Planung ist in <b>allen Ansichten</b> eingerechnet (Mitarbeiterkreise, Semesterverlauf, Prognose, Betreuung, Detailansicht, Kapazität, Lehrverpflichtung). Der Schalter <b>PLAN</b> über den Reitern zeigt wieder nur die Ist-Daten.'
+      ? 'Die Planung ist in <b>allen Ansichten</b> eingerechnet (Mitarbeiterkreise, Semesterverlauf, Prognose, Betreuung, Detailansicht, Kapazität, Lehrverpflichtung, Raum-Forecast und Raumbelegung). Der Schalter <b>PLAN</b> in der Kopfzeile zeigt wieder nur die Ist-Daten.'
       : 'Die Planung ist derzeit <b>nicht eingerechnet</b>: alle Ansichten zeigen nur die Ist-Daten. Einschalten mit dem Schalter <b>PLAN</b>.';
   renderPlanBadge();
   $('#plFc').classList.toggle('hidden', PL_SUB !== 'fc');

@@ -24,15 +24,17 @@ export function lesePersonal(raw, heute) {
     if (!m.has(k)) m.set(k, {...p, id: 'p' + r.row, vertraege: [], raeume: []});
     m.get(k).vertraege.push(r);
   }
-  for (const p of m.values()) {
-    const gueltig = p.vertraege.filter(x => !nieAktiv(x)), v = gueltig.length ? gueltig : p.vertraege;   // Verträge mit Beginn nach dem Ende zählen nur, wenn es keinen anderen gibt
-    const laufend = v.filter(x => inContract(x, heute)), letzter = v.find(x => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
-    const jetzt = laufend[0] || v.filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
-    Object.assign(p, {bis: letzter.ende, grund: letzter.endType || '', entfaellt: stelleEntfaellt(letzter), beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
-      aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe,
-      ruhtBis: laufend.length && laufend.every(x => isResting(x, heute)) ? Math.max(...laufend.map(x => x.ruht)) : null});
-  }
+  for (const p of m.values()) Object.assign(p, vertragsStand(p.vertraege, heute));
   return [...m.values()];
+}
+/** Ende, Einheiten und Beschäftigung einer Person aus ihren Verträgen */
+export function vertragsStand(vertraege, heute) {
+  const gueltig = vertraege.filter(x => !nieAktiv(x)), v = gueltig.length ? gueltig : vertraege;   // Verträge mit Beginn nach dem Ende zählen nur, wenn es keinen anderen gibt
+  const laufend = v.filter(x => inContract(x, heute)), letzter = v.find(x => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
+  const jetzt = laufend[0] || v.filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
+  return {bis: letzter.ende, grund: letzter.endType || '', entfaellt: stelleEntfaellt(letzter), beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
+    aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe,
+    ruhtBis: laufend.length && laufend.every(x => isResting(x, heute)) ? Math.max(...laufend.map(x => x.ruht)) : null};
 }
 
 const enthaelt = (a, b) => a.length > 0 && b.length > 0 && (a.every(w => b.includes(w)) || b.every(w => a.includes(w)));

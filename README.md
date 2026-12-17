@@ -11,7 +11,7 @@ Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gesp
 | 1 | Rahmen mit Bereichen, gemeinsames Laden, Raumplanung | fertig |
 | 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | fertig |
 | 3 | Personalplanung umziehen, Startseite mit Kennzahlen | fertig |
-| 4 | Gemeinsame Planung von Stellen und Räumen | offen |
+| 4 | Gemeinsame Planung von Stellen und Räumen | fertig |
 | 5 | Umstellung auf die neue Adresse | offen |
 
 Bis zur Etappe 5 bleiben die beiden bisherigen Anwendungen die gültigen Fassungen. Sie erhalten nur noch Fehlerkorrekturen.
@@ -43,9 +43,9 @@ Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testd
 | Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur |
 | Personal | Detailansicht | Personen nach Cluster, Laborbereich und Organisationseinheit, mit Personenfenster |
 | Personal | Kapazität, Lehrverpflichtung | In Arbeit, einblendbar über „WIP-Bereiche“: Lehrangebot, LVVO, Zeitkonto, Dokumentation nach § 18 |
-| Planung | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte; Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
-| Planung | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; filterbar, CSV und Druck |
-| Planung | Raumbelegung | Personen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
+| Planung | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte; gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
+| Planung | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; rechnet geplante Stellen, Vertragsenden und Umzüge ein; filterbar, CSV und Druck |
+| Planung | Raumbelegung | Personen und geplante Stellen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Belegung zu einem späteren Datum ansehen, Änderungen einzeln zurücknehmen; Ausgabe als Excel und PDF (Druckdialog) |
 
 Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung. Im Bereich Personal wechselt der Klick zwischen auf- und absteigend.
 
@@ -90,16 +90,14 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 
 - Personen der Raumtabelle und der Personalliste werden über den Namen verbunden, weil die Raumtabelle keine Personalnummer enthält. Umlaute, Akzente und Titel zählen nicht. Ein zusätzlicher Vorname oder ein Doppelname gilt als Treffer, wenn er eindeutig ist, und wird gemeldet.
 - Für Verträge gelten in allen Bereichen dieselben Regeln (`src/js/kern/vertrag.js`): Spalten und Schreibweisen, Daten ab 2100 als offen, kw nur bei „x“ oder „ja“, Vertragsende unbefristeter Verträge als Ruhestand, Ruheanteil. Vollständig doppelte Zeilen zählen einmal, Verträge mit Beginn nach dem Ende bestimmen die Nutzung nicht.
-- Die Nutzung endet mit dem früheren Datum aus Vertragsende und Ruhestand. Bei mehreren Verträgen zählt das späteste Ende. Der Platz ist ab dem Folgetag frei. Verlängerungen und Nachbesetzungen sind nicht eingerechnet.
+- Die Nutzung endet mit dem früheren Datum aus Vertragsende und Ruhestand. Bei mehreren Verträgen zählt das späteste Ende. Der Platz ist ab dem Folgetag frei.
 - „Stelle entfällt“: kw-Vermerk oder Vertretung. Alle anderen gelten als voraussichtlich nachbesetzt.
 - Ruhende Beschäftigungen belegen ihren Platz weiter; die Datenprüfung nennt sie.
 - Personen, die nicht in der Personalliste stehen oder kein Ende haben, fehlen im Forecast und werden dort als Anzahl ausgewiesen.
 - Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze, bei Überbelegung auf die Personen. So ergibt sich die genutzte Fläche je Einheit.
 - Genutzte Fläche auf der Startseite: Eigennutzung und drittmittelfinanzierte Forschung der Fakultät laut IuI_Flaechen, ohne vermietete Flächen. Fehlt das Blatt, zählen die Räume der übrigen Blätter.
 - Semester: Sommer ab 1. März, Winter ab 1. September.
-- Die Maßnahmen der Stellenplanung wirken noch nicht auf die Räume (Etappe 4).
-- Geplante Umzüge aus dem Reiter „Raumbelegung“ berücksichtigt der Forecast nicht.
-- Die Excel-Ausgabe der Planung enthält keine Daten der Personalliste.
+- Geplante Maßnahmen rechnet der Forecast ein, siehe „Gemeinsame Planung“.
 
 ## Flächenbilanz
 
@@ -120,7 +118,21 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 - Geplante Belegung = Belegung laut Tabelle + Zugänge − Abgänge. Arbeitsplätze werden je Raum gezählt, einzelne Platznummern gibt es nicht.
 - Überbelegung ist möglich und wird gekennzeichnet.
 - Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
-- Die anderen Reiter zeigen weiter die eingelesenen Daten.
+- Die Excel-Ausgabe enthält aus der Personalliste nur die Namen, auf die sich geplante Nachbesetzungen beziehen (Blatt „Geplante Stellen“).
+- Die Reiter der Bereiche Raumplanung und Datenprüfung zeigen weiter die eingelesenen Daten.
+
+## Gemeinsame Planung
+
+Stellenplanung und Raumbelegung bilden eine Planung. Der Schalter **PLAN** in der Kopfzeile rechnet sie ein oder zeigt nur die eingelesenen Daten.
+
+- **Geändertes Vertragsende:** Der Arbeitsplatz wird ab dem Folgetag des geplanten Endes frei, bei Entfristung gar nicht.
+- **Nachbesetzung:** Sie belegt ab ihrem Beginn den Raum der bisherigen Person. Hat diese mehrere Räume, gilt der erste mit Arbeitsplätzen; ist sie in der Planung umgezogen, der neue Raum. In der Raumbelegung lässt sich ein anderer Raum wählen.
+- **Neue Stelle:** Sie hat zunächst keinen Raum und steht im Forecast unter „Personen ohne Raum“, bis ihr in der Raumbelegung einer zugewiesen ist.
+- **Umzüge und neue Personen** haben kein Datum. Der Forecast behandelt sie als vollzogen.
+- Die Raumbelegung zeigt die Belegung an einem wählbaren Tag. Heute gilt die Raumtabelle, auch wenn ein Vertrag schon abgelaufen ist.
+- Geplante Stellen belegen unabhängig vom Umfang einen ganzen Arbeitsplatz.
+- **Planungsdatei:** „Planung speichern“ legt Stellen, Räume und Umzüge in einer JSON-Datei ab. Beim Laden werden Umzüge über Name und bisherigen Raum zugeordnet, Stellen wie in [docs/Personal.md](docs/Personal.md) beschrieben. Was nicht zur geladenen Tabelle passt, wird einzeln gemeldet.
+- **Ältere Dateien:** JSON-Dateien der Personalplanung lassen sich laden. Die Excel-Ausgabe der Raumplanung wird wie bisher als neuer Stand der Raumtabelle eingelesen.
 
 ## Feedback
 
@@ -149,7 +161,7 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 |---|---|
 | `src/js/kern/` | Einlesen, Personen, Einheiten, Tabellen, Bereiche, Feedback; hängt von keinem Fachbereich ab |
 | `src/js/raeume/` | Raummodell, Flächenbilanz, Prüfungen, Forecast, Raumbelegung und ihre Ansichten |
-| `src/js/personal/` | Bereich Personal: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung und steht unter der GPL 3.0 (`LICENSE` im Ordner) |
+| `src/js/personal/` | Bereich Personal: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung |
 | `feedback-worker/` | Weiterleitungsdienst für Rückmeldungen (Cloudflare Worker) |
 | `docs/` | Beschreibung des Bereichs Personal |
 | `tests/referenz/` | Vergleichswerte beider Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026 |
@@ -159,3 +171,7 @@ Ein neuer Bereich oder Reiter braucht einen Eintrag in `src/js/kern/bereiche.js`
 `tests/referenz.test.js` vergleicht jede Änderung mit den Ausgangsanwendungen: Modell, alle Ansichten und CSV-Ausgaben der Raumplanung, dazu Bestand, Lehre und Befunde der Personalplanung je Semester. Weicht ein Wert ab, ist das ein Fehler oder eine gewollte Regeländerung. Nur im zweiten Fall die Werte mit `node tests/referenz/erfassen.js raeume` neu erfassen.
 
 Die Historien beider Repositories sind enthalten. Ältere Änderungen zeigt `git log --follow <Datei>`.
+
+## Lizenz
+
+Das Projekt steht unter der [GNU General Public License, Version 3](LICENSE). Eingebettet sind SheetJS (Apache 2.0) und Chart.js (MIT).

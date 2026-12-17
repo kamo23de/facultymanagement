@@ -1,5 +1,7 @@
 // Planung: Szenario aus Planmaßnahmen über den Ist-Daten
-import {$, r2} from '../../kern/util.js';
+import {$, $$, r2} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {PLAN, raumDerStelle, raumText} from '../../raeume/plan.js';
 import {fmtD, nf1} from '../util.js';
 import {PS} from '../state.js';
 import {usedBase} from '../model.js';
@@ -9,6 +11,13 @@ import {usedBase} from '../model.js';
 export const SPLAN = {name: 'Planung 1', items: [], seq: 1, ver: 0, cache: null, cacheVer: -1, saved: null};
 export const GOALS = {stud: 40, wimi: 0.75, tol: 10};
 export const planRow = it => -1000 - it.id;          // eindeutige (negative) Zeilennummer für geplante Stellen
+/** Vertrag mit geplantem Ende (null = unbefristet); der eingelesene Vertrag bleibt unverändert */
+export function mitPlanEnde(r, mod) {
+  const c = Object.assign(Object.create(Object.getPrototypeOf(r)), r);
+  c.ende = mod.ende; c.endType = mod.ende == null ? null : (r.endType === 'Ruhestand' && mod.ende === r.ruhestand ? 'Ruhestand' : 'Vertragsende');
+  c.fixedTerm = mod.ende != null; c.planMod = mod; c.origEnde = r.ende;
+  return c;
+}
 export function planTouch() { SPLAN.ver++; renderPlanBadge(); }
 export function planRecords() {
   if (SPLAN.cache && SPLAN.cacheVer === SPLAN.ver + ':' + PS.issues.length) return SPLAN.cache;
@@ -18,11 +27,9 @@ export function planRecords() {
   const nachAb = new Map();
   for (const i of SPLAN.items) if (i.type === 'nach' && i.beginn != null) nachAb.set(i.row, Math.min(nachAb.get(i.row) ?? Infinity, i.beginn));
   const out = base.map(r => { const m = mods.get(r.row), n = nachAb.get(r.row); if (!m && n == null) return r;
-    const c = Object.assign(Object.create(Object.getPrototypeOf(r)), r);
+    const c = m ? mitPlanEnde(r, m) : Object.assign(Object.create(Object.getPrototypeOf(r)), r);
     if (n != null) c.nachAb = n;
-    if (!m) return c;
-    c.ende = m.ende; c.endType = m.ende == null ? null : (r.endType === 'Ruhestand' && m.ende === r.ruhestand ? 'Ruhestand' : 'Vertragsende');
-    c.fixedTerm = m.ende != null; c.planMod = m; c.origEnde = r.ende; return c; });
+    return c; });
   for (const it of SPLAN.items) {
     if (it.type === 'ende') continue;
     const prev = it.type === 'nach' ? byRow.get(it.row) : null;
@@ -42,22 +49,26 @@ export function planRecords() {
 export const planFind = row => planRecords().find(r => r.row === row);
 export const nachFor = r => SPLAN.items.filter(i => i.type === 'nach' && i.row === r.row);
 export const modFor = r => SPLAN.items.find(i => i.type === 'ende' && i.row === r.row);
-/* Stand der Planung für „nicht gespeichert“: Name und Planmaßnahmen */
-export const planSig = () => JSON.stringify({name: SPLAN.name, items: SPLAN.items});
-export const planDirty = () => SPLAN.items.length > 0 && planSig() !== SPLAN.saved;
+/* Die Planung umfasst Stellen (SPLAN) und Raumbelegung (PLAN). Stand für „nicht gespeichert“: Name, Planmaßnahmen, Umzüge und neue Personen */
+export const planSig = () => JSON.stringify({name: SPLAN.name, items: SPLAN.items, ziele: [...PLAN.ziele], neu: PLAN.neu});
+export const planLeer = () => !SPLAN.items.length && !PLAN.ziele.size && !PLAN.neu.length;
+export const planDirty = () => !planLeer() && planSig() !== SPLAN.saved;
+/** Wird die Planung in den Auswertungen eingerechnet? */
+export const planAktiv = () => PS.applyPlan && !planLeer();
 export function markPlanSaved() { SPLAN.saved = planSig(); renderPlanBadge(); }
 /* Kopfzeile (Schalter „PLAN“), Zähler am Reiter und Hinweis „nicht gespeichert“ */
 export function renderPlanBadge() {
-  const n = SPLAN.items.length, on = PS.applyPlan && n > 0;
+  const n = SPLAN.items.length, on = planAktiv();
   $('#planTabBadge').textContent = n ? String(n) : '';
   document.body.classList.toggle('plan-on', on);
   const b = $('#planBadge');
-  b.classList.toggle('hidden', !n); b.classList.toggle('off', !on);
+  b.classList.toggle('hidden', planLeer()); b.classList.toggle('off', !on);
   $('#plApply').checked = !!PS.applyPlan;
   $('#planBadgeTxt').textContent = on ? `PLAN · ${SPLAN.name}` : 'PLAN aus – nur Ist-Daten';
-  const d = $('#plDirty'); if (d) d.classList.toggle('hidden', !planDirty());
+  $$('.plandirty').forEach(d => d.classList.toggle('hidden', !planDirty()));
 }
-export function planDesc(it) {
+export function planDesc(it) { return planText(it) + (it.type === 'ende' || !S.raeume.length ? '' : `, ${raumText(raumDerStelle(it))}`); }
+function planText(it) {
   const p = it.type !== 'neu' ? usedBase().find(r => r.row === it.row) : null, nm = p ? [p.name, p.vorname].filter(Boolean).join(', ') : '';
   if (it.type === 'nach') return `Nachbesetzung für ${nm}: ${nf1.format(it.vz)} VZÄ ab ${fmtD(it.beginn)}${it.ende ? ' bis ' + fmtD(it.ende) : ', unbefristet'}`;
   if (it.type === 'ende') return `${nm}: Vertragsende ${p ? fmtD(p.ende) : ''} → ${it.ende == null ? 'unbefristet (Entfristung)' : fmtD(it.ende)}`;

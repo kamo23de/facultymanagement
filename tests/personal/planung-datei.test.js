@@ -25,8 +25,8 @@ test('Speichern und Laden ergibt dieselbe Planung (Datumsangaben, Bezug über Pe
     ];
   });
   const json = plain(t.get('planToJson')());
-  assert.equal(json.format, 'Personalplanung IuI – Planung');
-  assert.equal(json.version, 2);
+  assert.equal(json.format, 'Fakultätsmanagement IuI – Planung');
+  assert.equal(json.version, 3);
   assert.equal(json.items[0].beginn, '2027-01-01');
   assert.equal(json.items[0].ref.pnr, '11');
   assert.equal(json.items[1].ref.ende, '2027-09-30');
