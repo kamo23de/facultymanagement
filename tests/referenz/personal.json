@@ -1,0 +1,3321 @@
+{
+ "datensaetze": 184,
+ "studiengaenge": 9,
+ "befunde": {
+  "E Befristet ohne Vertragsende": 1,
+  "E Beginn nach Vertragsende": 1,
+  "E Datum nicht lesbar": 2,
+  "E Doppelte Zeile": 1,
+  "E Ermäßigung ohne Umfang": 1,
+  "E Ermäßigung: Person nicht gefunden": 1,
+  "E Ermäßigung: von nach bis": 1,
+  "E LVVO-Gruppe nicht erkannt": 1,
+  "E Lehre: Person nicht gefunden": 1,
+  "E Lehre: Semester nicht erkannt": 1,
+  "E Lehre: Umfang fehlt": 1,
+  "E Personalnummer mehrfach vergeben": 2,
+  "E Pflichtfeld leer": 1,
+  "E Studierende: CNW fehlt/unlesbar": 1,
+  "E Vertretung: vertretene Person nicht gefunden": 1,
+  "E Wert außerhalb des Bereichs": 3,
+  "E Zahl nicht lesbar": 1,
+  "I Bereits im Ruhestand": 1,
+  "I LVVO-Gruppe angenommen": 1,
+  "I Leerzeichen entfernt": 1,
+  "I Lehre nicht erfasst": 1,
+  "I Lehre: LVS eingetragen": 1,
+  "I Lehre: ohne ständige Anwesenheit": 4,
+  "I Ruhen beendet": 1,
+  "I Ruhender Vertrag ohne Vertretung": 3,
+  "I Ruhestand vor Vertragsende": 1,
+  "I Tarifgruppe passt nicht zum Mitarbeiterkreis": 1,
+  "I Unbefristet ohne Ruhestandsdatum": 43,
+  "I Vertrag beginnt in der Zukunft": 5,
+  "I Vertrag bereits ausgelaufen": 16,
+  "I Vertrag ruht": 4,
+  "I Vertrag ruht teilweise": 2,
+  "I Vertretung: Dauer passt zur Ruhe": 2,
+  "I Zeitkonto: Guthaben verfallen": 2,
+  "W Betreuung über der Höchstgrenze": 1,
+  "W Cluster ohne Personal": 1,
+  "W Cluster ohne Studierende": 1,
+  "W Deputat weicht von LVVO ab": 5,
+  "W Deputat über der Höchstlehrverpflichtung": 1,
+  "W Ermäßigung ohne Regellehrverpflichtung": 1,
+  "W Ermäßigung über der Höchstgrenze": 2,
+  "W Ermäßigung: Name passt nicht zur Personalnummer": 1,
+  "W Ermäßigungsgrund nicht erkannt": 1,
+  "W Gleicher Name, verschiedene Personalnummern": 14,
+  "W LVVO-Gruppe passt nicht zum Mitarbeiterkreis": 1,
+  "W Lehre: Art nicht erkannt": 1,
+  "W Möglicher Tippfehler": 1,
+  "W Pflichtfeld leer": 1,
+  "W Ruheanteil größer als Stelle": 1,
+  "W Ruheanteil ohne „ruht bis“": 1,
+  "W Ruhen bis Vertragsende": 1,
+  "W Tarifgruppe passt nicht zum Mitarbeiterkreis": 1,
+  "W Unbefristet mit Vertragsende": 2,
+  "W VZÄ passt nicht zu ArbAnteil": 1,
+  "W Vertretung: Dauer passt nicht zur Ruhe": 2,
+  "W Vertretung: vertretene Person ruht nicht": 1,
+  "W Zeitkonto: Fehlbetrag zu hoch": 2,
+  "W Zeitkonto: Semester ohne Lehre": 1,
+  "W Zeitkonto: weniger als die Hälfte": 1,
+  "W kw-Wert unklar": 1
+ },
+ "bestand": {
+  "heute, koepfe": {
+   "gesamt": 156,
+   "besetzt": 156,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 59,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 13,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 50,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 55,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 34,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 41,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 24,
+     "v": 0
+    }
+   }
+  },
+  "SS 2027, koepfe": {
+   "gesamt": 155,
+   "besetzt": 155,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 60,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 13,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 48,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 54,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 35,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 41,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 23,
+     "v": 0
+    }
+   }
+  },
+  "WS 2027, koepfe": {
+   "gesamt": 149,
+   "besetzt": 149,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 60,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 12,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 44,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 21,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 50,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 35,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 40,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 22,
+     "v": 0
+    }
+   }
+  },
+  "SS 2028, koepfe": {
+   "gesamt": 147,
+   "besetzt": 147,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 14,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 43,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 20,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 50,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 34,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 39,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 22,
+     "v": 0
+    }
+   }
+  },
+  "WS 2028, koepfe": {
+   "gesamt": 140,
+   "besetzt": 140,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 57,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 12,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 39,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 20,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 46,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 33,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 38,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 21,
+     "v": 0
+    }
+   }
+  },
+  "SS 2029, koepfe": {
+   "gesamt": 132,
+   "besetzt": 132,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 11,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 34,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 19,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 31,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 19,
+     "v": 0
+    }
+   }
+  },
+  "WS 2029, koepfe": {
+   "gesamt": 124,
+   "besetzt": 124,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 54,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 11,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 30,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 18,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 11,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 44,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 30,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 18,
+     "v": 0
+    }
+   }
+  },
+  "SS 2030, koepfe": {
+   "gesamt": 112,
+   "besetzt": 112,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 52,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 17,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 11,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 26,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 0
+    }
+   }
+  },
+  "WS 2030, koepfe": {
+   "gesamt": 111,
+   "besetzt": 111,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 52,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 17,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 25,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 0
+    }
+   }
+  },
+  "SS 2031, koepfe": {
+   "gesamt": 107,
+   "besetzt": 107,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 51,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 21,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 39,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 24,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 15,
+     "v": 0
+    }
+   }
+  },
+  "WS 2031, koepfe": {
+   "gesamt": 100,
+   "besetzt": 100,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 47,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 19,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 38,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 23,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 14,
+     "v": 0
+    }
+   }
+  },
+  "SS 2032, koepfe": {
+   "gesamt": 96,
+   "besetzt": 96,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 47,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 36,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 13,
+     "v": 0
+    }
+   }
+  },
+  "WS 2032, koepfe": {
+   "gesamt": 89,
+   "besetzt": 89,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 46,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 12,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 32,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 13,
+     "v": 0
+    }
+   }
+  },
+  "heute, vzae": {
+   "gesamt": 134.45,
+   "besetzt": 134.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 57,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10.75,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 40.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 16.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 49.2,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 29,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 19.25,
+     "v": 0
+    }
+   }
+  },
+  "SS 2027, vzae": {
+   "gesamt": 134.95,
+   "besetzt": 134.95,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 11.25,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 39.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 16.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 48.7,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 18.75,
+     "v": 0
+    }
+   }
+  },
+  "WS 2027, vzae": {
+   "gesamt": 130.2,
+   "besetzt": 130.2,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 36.25,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 45.45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 17.75,
+     "v": 0
+    }
+   }
+  },
+  "SS 2028, vzae": {
+   "gesamt": 127.45,
+   "besetzt": 127.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 11.75,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 35.25,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 44.7,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 29,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 34,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 17.75,
+     "v": 0
+    }
+   }
+  },
+  "WS 2028, vzae": {
+   "gesamt": 122.7,
+   "besetzt": 122.7,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 31.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41.95,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 28.5,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 33,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 17.25,
+     "v": 0
+    }
+   }
+  },
+  "SS 2029, vzae": {
+   "gesamt": 115.95,
+   "besetzt": 115.95,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 55,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 9.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 27.5,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 40.95,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 26.5,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 30.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 0
+    }
+   }
+  },
+  "WS 2029, vzae": {
+   "gesamt": 109.95,
+   "besetzt": 109.95,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 53,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 9.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 24.5,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 39.95,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 26,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 26.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 15.5,
+     "v": 0
+    }
+   }
+  },
+  "SS 2030, vzae": {
+   "gesamt": 99.45,
+   "besetzt": 99.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 51,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.2,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 37.2,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23.5,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 23,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 13.75,
+     "v": 0
+    }
+   }
+  },
+  "WS 2030, vzae": {
+   "gesamt": 99.2,
+   "besetzt": 99.2,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 51.75,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.2,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 37.2,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 24.25,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 13.75,
+     "v": 0
+    }
+   }
+  },
+  "SS 2031, vzae": {
+   "gesamt": 95.95,
+   "besetzt": 95.95,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 50.75,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 16.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 11.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 35.45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 24.25,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 21.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 12.75,
+     "v": 0
+    }
+   }
+  },
+  "WS 2031, vzae": {
+   "gesamt": 89.45,
+   "besetzt": 89.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 46.75,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 15.25,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 11.95,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 34.45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20.5,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 20.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 12,
+     "v": 0
+    }
+   }
+  },
+  "SS 2032, vzae": {
+   "gesamt": 86.2,
+   "besetzt": 86.2,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 46.75,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 13.5,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 10.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 32.95,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20.5,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 19.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 11.25,
+     "v": 0
+    }
+   }
+  },
+  "WS 2032, vzae": {
+   "gesamt": 80.45,
+   "besetzt": 80.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 45.75,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 9.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 10.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 7,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 29.45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 18.25,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 19.5,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 11.25,
+     "v": 0
+    }
+   }
+  },
+  "heute, koepfe, mit offenen Stellen": {
+   "gesamt": 156,
+   "besetzt": 156,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 59,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 13,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 50,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 55,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 34,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 41,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 24,
+     "v": 0
+    }
+   }
+  },
+  "SS 2027, koepfe, mit offenen Stellen": {
+   "gesamt": 157,
+   "besetzt": 155,
+   "offen": 2,
+   "kreis": {
+    "Professor/in": {
+     "b": 60,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 13,
+     "v": 1
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 48,
+     "v": 1
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 22,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 54,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 35,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 41,
+     "v": 1
+    },
+    "Medientechnik": {
+     "b": 23,
+     "v": 1
+    }
+   }
+  },
+  "WS 2027, koepfe, mit offenen Stellen": {
+   "gesamt": 153,
+   "besetzt": 149,
+   "offen": 4,
+   "kreis": {
+    "Professor/in": {
+     "b": 60,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 12,
+     "v": 1
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 44,
+     "v": 2
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 21,
+     "v": 1
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 50,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 35,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 40,
+     "v": 2
+    },
+    "Medientechnik": {
+     "b": 22,
+     "v": 2
+    }
+   }
+  },
+  "SS 2028, koepfe, mit offenen Stellen": {
+   "gesamt": 154,
+   "besetzt": 147,
+   "offen": 7,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 1
+    },
+    "LfbA": {
+     "b": 14,
+     "v": 1
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 43,
+     "v": 3
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 20,
+     "v": 2
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 50,
+     "v": 1
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 34,
+     "v": 1
+    },
+    "Maschinenbau": {
+     "b": 39,
+     "v": 3
+    },
+    "Medientechnik": {
+     "b": 22,
+     "v": 2
+    }
+   }
+  },
+  "WS 2028, koepfe, mit offenen Stellen": {
+   "gesamt": 150,
+   "besetzt": 140,
+   "offen": 10,
+   "kreis": {
+    "Professor/in": {
+     "b": 57,
+     "v": 1
+    },
+    "LfbA": {
+     "b": 12,
+     "v": 1
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 39,
+     "v": 6
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 20,
+     "v": 2
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 46,
+     "v": 3
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 33,
+     "v": 1
+    },
+    "Maschinenbau": {
+     "b": 38,
+     "v": 3
+    },
+    "Medientechnik": {
+     "b": 21,
+     "v": 3
+    }
+   }
+  },
+  "SS 2029, koepfe, mit offenen Stellen": {
+   "gesamt": 149,
+   "besetzt": 132,
+   "offen": 17,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 2
+    },
+    "LfbA": {
+     "b": 11,
+     "v": 2
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 34,
+     "v": 10
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 19,
+     "v": 3
+    },
+    "Verwaltung": {
+     "b": 12,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 45,
+     "v": 3
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 31,
+     "v": 3
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 6
+    },
+    "Medientechnik": {
+     "b": 19,
+     "v": 5
+    }
+   }
+  },
+  "WS 2029, koepfe, mit offenen Stellen": {
+   "gesamt": 147,
+   "besetzt": 124,
+   "offen": 23,
+   "kreis": {
+    "Professor/in": {
+     "b": 54,
+     "v": 4
+    },
+    "LfbA": {
+     "b": 11,
+     "v": 2
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 30,
+     "v": 12
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 18,
+     "v": 4
+    },
+    "Verwaltung": {
+     "b": 11,
+     "v": 1
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 44,
+     "v": 4
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 4
+    },
+    "Maschinenbau": {
+     "b": 30,
+     "v": 10
+    },
+    "Medientechnik": {
+     "b": 18,
+     "v": 5
+    }
+   }
+  },
+  "SS 2030, koepfe, mit offenen Stellen": {
+   "gesamt": 142,
+   "besetzt": 112,
+   "offen": 30,
+   "kreis": {
+    "Professor/in": {
+     "b": 52,
+     "v": 6
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 22,
+     "v": 15
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 17,
+     "v": 5
+    },
+    "Verwaltung": {
+     "b": 11,
+     "v": 1
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41,
+     "v": 5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 6
+    },
+    "Maschinenbau": {
+     "b": 26,
+     "v": 13
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 6
+    }
+   }
+  },
+  "WS 2030, koepfe, mit offenen Stellen": {
+   "gesamt": 142,
+   "besetzt": 111,
+   "offen": 31,
+   "kreis": {
+    "Professor/in": {
+     "b": 52,
+     "v": 6
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 22,
+     "v": 15
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 17,
+     "v": 5
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 2
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41,
+     "v": 5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 6
+    },
+    "Maschinenbau": {
+     "b": 25,
+     "v": 14
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 6
+    }
+   }
+  },
+  "SS 2031, koepfe, mit offenen Stellen": {
+   "gesamt": 141,
+   "besetzt": 107,
+   "offen": 34,
+   "kreis": {
+    "Professor/in": {
+     "b": 51,
+     "v": 7
+    },
+    "LfbA": {
+     "b": 10,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 21,
+     "v": 16
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15,
+     "v": 6
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 2
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 39,
+     "v": 6
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 27,
+     "v": 6
+    },
+    "Maschinenbau": {
+     "b": 24,
+     "v": 15
+    },
+    "Medientechnik": {
+     "b": 15,
+     "v": 7
+    }
+   }
+  },
+  "WS 2031, koepfe, mit offenen Stellen": {
+   "gesamt": 140,
+   "besetzt": 100,
+   "offen": 40,
+   "kreis": {
+    "Professor/in": {
+     "b": 47,
+     "v": 11
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 19,
+     "v": 18
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15,
+     "v": 6
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 2
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 38,
+     "v": 7
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23,
+     "v": 9
+    },
+    "Maschinenbau": {
+     "b": 23,
+     "v": 16
+    },
+    "Medientechnik": {
+     "b": 14,
+     "v": 8
+    }
+   }
+  },
+  "SS 2032, koepfe, mit offenen Stellen": {
+   "gesamt": 139,
+   "besetzt": 96,
+   "offen": 43,
+   "kreis": {
+    "Professor/in": {
+     "b": 47,
+     "v": 11
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17,
+     "v": 19
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13,
+     "v": 8
+    },
+    "Verwaltung": {
+     "b": 10,
+     "v": 2
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 36,
+     "v": 9
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23,
+     "v": 9
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 16
+    },
+    "Medientechnik": {
+     "b": 13,
+     "v": 9
+    }
+   }
+  },
+  "WS 2032, koepfe, mit offenen Stellen": {
+   "gesamt": 136,
+   "besetzt": 89,
+   "offen": 47,
+   "kreis": {
+    "Professor/in": {
+     "b": 46,
+     "v": 12
+    },
+    "LfbA": {
+     "b": 9,
+     "v": 3
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 12,
+     "v": 22
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13,
+     "v": 8
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 2
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 32,
+     "v": 13
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20,
+     "v": 9
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 16
+    },
+    "Medientechnik": {
+     "b": 13,
+     "v": 9
+    }
+   }
+  },
+  "heute, vzae, mit offenen Stellen": {
+   "gesamt": 134.45,
+   "besetzt": 134.45,
+   "offen": 0,
+   "kreis": {
+    "Professor/in": {
+     "b": 57,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10.75,
+     "v": 0
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 40.75,
+     "v": 0
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 16.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 49.2,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 29,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 0
+    },
+    "Medientechnik": {
+     "b": 19.25,
+     "v": 0
+    }
+   }
+  },
+  "SS 2027, vzae, mit offenen Stellen": {
+   "gesamt": 135.95,
+   "besetzt": 134.95,
+   "offen": 1,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 11.25,
+     "v": 0.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 39.75,
+     "v": 0.5
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 16.45,
+     "v": 0
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 48.7,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35.5,
+     "v": 0.5
+    },
+    "Medientechnik": {
+     "b": 18.75,
+     "v": 0.5
+    }
+   }
+  },
+  "WS 2027, vzae, mit offenen Stellen": {
+   "gesamt": 132.7,
+   "besetzt": 130.2,
+   "offen": 2.5,
+   "kreis": {
+    "Professor/in": {
+     "b": 58,
+     "v": 0
+    },
+    "LfbA": {
+     "b": 10.5,
+     "v": 0.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 36.25,
+     "v": 1.5
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 15.95,
+     "v": 0.5
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 45.45,
+     "v": 0
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 30,
+     "v": 0
+    },
+    "Maschinenbau": {
+     "b": 35,
+     "v": 1
+    },
+    "Medientechnik": {
+     "b": 17.75,
+     "v": 1.5
+    }
+   }
+  },
+  "SS 2028, vzae, mit offenen Stellen": {
+   "gesamt": 132.45,
+   "besetzt": 127.45,
+   "offen": 5,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 1
+    },
+    "LfbA": {
+     "b": 11.75,
+     "v": 0.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 35.25,
+     "v": 2
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.95,
+     "v": 1.5
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 44.7,
+     "v": 0.5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 29,
+     "v": 1
+    },
+    "Maschinenbau": {
+     "b": 34,
+     "v": 2
+    },
+    "Medientechnik": {
+     "b": 17.75,
+     "v": 1.5
+    }
+   }
+  },
+  "WS 2028, vzae, mit offenen Stellen": {
+   "gesamt": 130.2,
+   "besetzt": 122.7,
+   "offen": 7.5,
+   "kreis": {
+    "Professor/in": {
+     "b": 56,
+     "v": 1
+    },
+    "LfbA": {
+     "b": 10.5,
+     "v": 0.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 31.75,
+     "v": 4.5
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.95,
+     "v": 1.5
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 41.95,
+     "v": 2.5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 28.5,
+     "v": 1
+    },
+    "Maschinenbau": {
+     "b": 33,
+     "v": 2
+    },
+    "Medientechnik": {
+     "b": 17.25,
+     "v": 2
+    }
+   }
+  },
+  "SS 2029, vzae, mit offenen Stellen": {
+   "gesamt": 129.2,
+   "besetzt": 115.95,
+   "offen": 13.25,
+   "kreis": {
+    "Professor/in": {
+     "b": 55,
+     "v": 2
+    },
+    "LfbA": {
+     "b": 9.5,
+     "v": 1.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 27.5,
+     "v": 7.75
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 14.45,
+     "v": 2
+    },
+    "Verwaltung": {
+     "b": 9.5,
+     "v": 0
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 40.95,
+     "v": 2.5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 26.5,
+     "v": 3
+    },
+    "Maschinenbau": {
+     "b": 30.5,
+     "v": 4.5
+    },
+    "Medientechnik": {
+     "b": 16,
+     "v": 3.25
+    }
+   }
+  },
+  "WS 2029, vzae, mit offenen Stellen": {
+   "gesamt": 127.7,
+   "besetzt": 109.95,
+   "offen": 17.75,
+   "kreis": {
+    "Professor/in": {
+     "b": 53,
+     "v": 4
+    },
+    "LfbA": {
+     "b": 9.5,
+     "v": 1.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 24.5,
+     "v": 9.25
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.95,
+     "v": 2.5
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 0.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 39.95,
+     "v": 3.5
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 26,
+     "v": 3.5
+    },
+    "Maschinenbau": {
+     "b": 26.5,
+     "v": 7.5
+    },
+    "Medientechnik": {
+     "b": 15.5,
+     "v": 3.25
+    }
+   }
+  },
+  "SS 2030, vzae, mit offenen Stellen": {
+   "gesamt": 123.45,
+   "besetzt": 99.45,
+   "offen": 24,
+   "kreis": {
+    "Professor/in": {
+     "b": 51,
+     "v": 6
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17.75,
+     "v": 11.75
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.2,
+     "v": 3.25
+    },
+    "Verwaltung": {
+     "b": 9,
+     "v": 0.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 37.2,
+     "v": 4.25
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 23.5,
+     "v": 5
+    },
+    "Maschinenbau": {
+     "b": 23,
+     "v": 10.5
+    },
+    "Medientechnik": {
+     "b": 13.75,
+     "v": 4.25
+    }
+   }
+  },
+  "WS 2030, vzae, mit offenen Stellen": {
+   "gesamt": 124.2,
+   "besetzt": 99.2,
+   "offen": 25,
+   "kreis": {
+    "Professor/in": {
+     "b": 51.75,
+     "v": 6
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 17.75,
+     "v": 11.75
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 13.2,
+     "v": 3.25
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 1.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 37.2,
+     "v": 4.25
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 24.25,
+     "v": 5
+    },
+    "Maschinenbau": {
+     "b": 22,
+     "v": 11.5
+    },
+    "Medientechnik": {
+     "b": 13.75,
+     "v": 4.25
+    }
+   }
+  },
+  "SS 2031, vzae, mit offenen Stellen": {
+   "gesamt": 123.45,
+   "besetzt": 95.95,
+   "offen": 27.5,
+   "kreis": {
+    "Professor/in": {
+     "b": 50.75,
+     "v": 7
+    },
+    "LfbA": {
+     "b": 8.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 16.75,
+     "v": 12.75
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 11.95,
+     "v": 3.75
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 1.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 35.45,
+     "v": 5.25
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 24.25,
+     "v": 5
+    },
+    "Maschinenbau": {
+     "b": 21.5,
+     "v": 12
+    },
+    "Medientechnik": {
+     "b": 12.75,
+     "v": 5.25
+    }
+   }
+  },
+  "WS 2031, vzae, mit offenen Stellen": {
+   "gesamt": 122.45,
+   "besetzt": 89.45,
+   "offen": 33,
+   "kreis": {
+    "Professor/in": {
+     "b": 46.75,
+     "v": 11
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 15.25,
+     "v": 14.25
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 11.95,
+     "v": 3.75
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 1.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 34.45,
+     "v": 6.25
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20.5,
+     "v": 7.75
+    },
+    "Maschinenbau": {
+     "b": 20.5,
+     "v": 13
+    },
+    "Medientechnik": {
+     "b": 12,
+     "v": 6
+    }
+   }
+  },
+  "SS 2032, vzae, mit offenen Stellen": {
+   "gesamt": 121.45,
+   "besetzt": 86.2,
+   "offen": 35.25,
+   "kreis": {
+    "Professor/in": {
+     "b": 46.75,
+     "v": 11
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 13.5,
+     "v": 15
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 10.45,
+     "v": 5.25
+    },
+    "Verwaltung": {
+     "b": 8,
+     "v": 1.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 32.95,
+     "v": 7.75
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 20.5,
+     "v": 7.75
+    },
+    "Maschinenbau": {
+     "b": 19.5,
+     "v": 13
+    },
+    "Medientechnik": {
+     "b": 11.25,
+     "v": 6.75
+    }
+   }
+  },
+  "WS 2032, vzae, mit offenen Stellen": {
+   "gesamt": 119.2,
+   "besetzt": 80.45,
+   "offen": 38.75,
+   "kreis": {
+    "Professor/in": {
+     "b": 45.75,
+     "v": 12
+    },
+    "LfbA": {
+     "b": 7.5,
+     "v": 2.5
+    },
+    "Wiss. Mitarbeiter/in": {
+     "b": 9.75,
+     "v": 17.5
+    },
+    "Technische/r Mitarbeiter/in": {
+     "b": 10.45,
+     "v": 5.25
+    },
+    "Verwaltung": {
+     "b": 7,
+     "v": 1.5
+    }
+   },
+   "cluster": {
+    "Informatik": {
+     "b": 29.45,
+     "v": 11.25
+    },
+    "(ohne Cluster)": {
+     "b": 1,
+     "v": 0
+    },
+    "Informatk": {
+     "b": 1,
+     "v": 0
+    },
+    "Elektrotechnik": {
+     "b": 18.25,
+     "v": 7.75
+    },
+    "Maschinenbau": {
+     "b": 19.5,
+     "v": 13
+    },
+    "Medientechnik": {
+     "b": 11.25,
+     "v": 6.75
+    }
+   }
+  }
+ },
+ "lehre": {
+  "heute": {
+   "lvvo": {
+    "sws": 1303.84,
+    "P": 995.84,
+    "L": 217,
+    "W": 91,
+    "O": 0,
+    "teach": 94,
+    "support": 50,
+    "none": 12,
+    "erm": 30.16,
+    "year": 2607.68
+   },
+   "deputat": {
+    "sws": 1258.34,
+    "P": 968.34,
+    "L": 217,
+    "W": 73,
+    "O": 0,
+    "teach": 91,
+    "support": 52,
+    "none": 13,
+    "erm": 0,
+    "year": 2516.68
+   },
+   "verpflichtung": {
+    "regel": 1261,
+    "erm": 30.16,
+    "ermP9": 24,
+    "soll": 1230.84,
+    "wimi": 73,
+    "wimiHoechst": 202,
+    "n": 122,
+    "lehre": 1303.84,
+    "p9Quote": 1.9,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2027": {
+   "lvvo": {
+    "sws": 1332.84,
+    "P": 1014.84,
+    "L": 227,
+    "W": 91,
+    "O": 0,
+    "teach": 94,
+    "support": 49,
+    "none": 12,
+    "erm": 29.16,
+    "year": 2665.68
+   },
+   "deputat": {
+    "sws": 1286.34,
+    "P": 986.34,
+    "L": 227,
+    "W": 73,
+    "O": 0,
+    "teach": 91,
+    "support": 51,
+    "none": 13,
+    "erm": 0,
+    "year": 2572.68
+   },
+   "verpflichtung": {
+    "regel": 1289,
+    "erm": 29.16,
+    "ermP9": 24,
+    "soll": 1259.84,
+    "wimi": 73,
+    "wimiHoechst": 196,
+    "n": 121,
+    "lehre": 1332.84,
+    "p9Quote": 1.86,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2027": {
+   "lvvo": {
+    "sws": 1318.84,
+    "P": 1021.84,
+    "L": 212,
+    "W": 85,
+    "O": 0,
+    "teach": 92,
+    "support": 45,
+    "none": 12,
+    "erm": 22.16,
+    "year": 2637.68
+   },
+   "deputat": {
+    "sws": 1265.34,
+    "P": 986.34,
+    "L": 212,
+    "W": 67,
+    "O": 0,
+    "teach": 89,
+    "support": 47,
+    "none": 13,
+    "erm": 0,
+    "year": 2530.68
+   },
+   "verpflichtung": {
+    "regel": 1274,
+    "erm": 22.16,
+    "ermP9": 17,
+    "soll": 1251.84,
+    "wimi": 67,
+    "wimiHoechst": 182,
+    "n": 116,
+    "lehre": 1318.84,
+    "p9Quote": 1.33,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2028": {
+   "lvvo": {
+    "sws": 1307.84,
+    "P": 991.84,
+    "L": 237,
+    "W": 79,
+    "O": 0,
+    "teach": 91,
+    "support": 44,
+    "none": 12,
+    "erm": 16.16,
+    "year": 2615.68
+   },
+   "deputat": {
+    "sws": 1248.34,
+    "P": 950.34,
+    "L": 237,
+    "W": 61,
+    "O": 0,
+    "teach": 88,
+    "support": 46,
+    "none": 13,
+    "erm": 0,
+    "year": 2496.68
+   },
+   "verpflichtung": {
+    "regel": 1263,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1246.84,
+    "wimi": 61,
+    "wimiHoechst": 174,
+    "n": 115,
+    "lehre": 1307.84,
+    "p9Quote": 0.87,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2028": {
+   "lvvo": {
+    "sws": 1278.84,
+    "P": 991.84,
+    "L": 212,
+    "W": 75,
+    "O": 0,
+    "teach": 87,
+    "support": 41,
+    "none": 12,
+    "erm": 16.16,
+    "year": 2557.68
+   },
+   "deputat": {
+    "sws": 1219.34,
+    "P": 950.34,
+    "L": 212,
+    "W": 57,
+    "O": 0,
+    "teach": 84,
+    "support": 43,
+    "none": 13,
+    "erm": 0,
+    "year": 2438.68
+   },
+   "verpflichtung": {
+    "regel": 1238,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1221.84,
+    "wimi": 57,
+    "wimiHoechst": 160,
+    "n": 108,
+    "lehre": 1278.84,
+    "p9Quote": 0.89,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2029": {
+   "lvvo": {
+    "sws": 1236.84,
+    "P": 973.84,
+    "L": 192,
+    "W": 71,
+    "O": 0,
+    "teach": 84,
+    "support": 36,
+    "none": 12,
+    "erm": 16.16,
+    "year": 2473.68
+   },
+   "deputat": {
+    "sws": 1177.34,
+    "P": 932.34,
+    "L": 192,
+    "W": 53,
+    "O": 0,
+    "teach": 81,
+    "support": 38,
+    "none": 13,
+    "erm": 0,
+    "year": 2354.68
+   },
+   "verpflichtung": {
+    "regel": 1200,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1183.84,
+    "wimi": 53,
+    "wimiHoechst": 143,
+    "n": 101,
+    "lehre": 1236.84,
+    "p9Quote": 0.92,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2029": {
+   "lvvo": {
+    "sws": 1192.84,
+    "P": 937.84,
+    "L": 192,
+    "W": 63,
+    "O": 0,
+    "teach": 79,
+    "support": 34,
+    "none": 11,
+    "erm": 16.16,
+    "year": 2385.68
+   },
+   "deputat": {
+    "sws": 1133.34,
+    "P": 896.34,
+    "L": 192,
+    "W": 45,
+    "O": 0,
+    "teach": 76,
+    "support": 36,
+    "none": 12,
+    "erm": 0,
+    "year": 2266.68
+   },
+   "verpflichtung": {
+    "regel": 1164,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1147.84,
+    "wimi": 45,
+    "wimiHoechst": 131,
+    "n": 95,
+    "lehre": 1192.84,
+    "p9Quote": 0.95,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2030": {
+   "lvvo": {
+    "sws": 1132.84,
+    "P": 901.84,
+    "L": 172,
+    "W": 59,
+    "O": 0,
+    "teach": 75,
+    "support": 26,
+    "none": 11,
+    "erm": 16.16,
+    "year": 2265.68
+   },
+   "deputat": {
+    "sws": 1073.34,
+    "P": 860.34,
+    "L": 172,
+    "W": 41,
+    "O": 0,
+    "teach": 72,
+    "support": 28,
+    "none": 12,
+    "erm": 0,
+    "year": 2146.68
+   },
+   "verpflichtung": {
+    "regel": 1108,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1091.84,
+    "wimi": 41,
+    "wimiHoechst": 104,
+    "n": 84,
+    "lehre": 1132.84,
+    "p9Quote": 0.99,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2030": {
+   "lvvo": {
+    "sws": 1146.34,
+    "P": 915.34,
+    "L": 172,
+    "W": 59,
+    "O": 0,
+    "teach": 75,
+    "support": 26,
+    "none": 10,
+    "erm": 16.16,
+    "year": 2292.68
+   },
+   "deputat": {
+    "sws": 1086.84,
+    "P": 873.84,
+    "L": 172,
+    "W": 41,
+    "O": 0,
+    "teach": 72,
+    "support": 28,
+    "none": 11,
+    "erm": 0,
+    "year": 2173.68
+   },
+   "verpflichtung": {
+    "regel": 1121.5,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1105.34,
+    "wimi": 41,
+    "wimiHoechst": 104,
+    "n": 84,
+    "lehre": 1146.34,
+    "p9Quote": 0.98,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2031": {
+   "lvvo": {
+    "sws": 1128.34,
+    "P": 897.34,
+    "L": 172,
+    "W": 59,
+    "O": 0,
+    "teach": 74,
+    "support": 23,
+    "none": 10,
+    "erm": 16.16,
+    "year": 2256.68
+   },
+   "deputat": {
+    "sws": 1068.84,
+    "P": 855.84,
+    "L": 172,
+    "W": 41,
+    "O": 0,
+    "teach": 71,
+    "support": 25,
+    "none": 11,
+    "erm": 0,
+    "year": 2137.68
+   },
+   "verpflichtung": {
+    "regel": 1103.5,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 1087.34,
+    "wimi": 41,
+    "wimiHoechst": 100,
+    "n": 82,
+    "lehre": 1128.34,
+    "p9Quote": 1,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2031": {
+   "lvvo": {
+    "sws": 1036.34,
+    "P": 825.34,
+    "L": 152,
+    "W": 59,
+    "O": 0,
+    "teach": 69,
+    "support": 21,
+    "none": 10,
+    "erm": 16.16,
+    "year": 2072.68
+   },
+   "deputat": {
+    "sws": 976.84,
+    "P": 783.84,
+    "L": 152,
+    "W": 41,
+    "O": 0,
+    "teach": 66,
+    "support": 23,
+    "none": 11,
+    "erm": 0,
+    "year": 1953.68
+   },
+   "verpflichtung": {
+    "regel": 1011.5,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 995.34,
+    "wimi": 41,
+    "wimiHoechst": 94,
+    "n": 75,
+    "lehre": 1036.34,
+    "p9Quote": 1.09,
+    "p9Grenze": 10
+   }
+  },
+  "SS 2032": {
+   "lvvo": {
+    "sws": 1033.34,
+    "P": 825.34,
+    "L": 152,
+    "W": 56,
+    "O": 0,
+    "teach": 68,
+    "support": 18,
+    "none": 10,
+    "erm": 16.16,
+    "year": 2066.68
+   },
+   "deputat": {
+    "sws": 973.84,
+    "P": 783.84,
+    "L": 152,
+    "W": 38,
+    "O": 0,
+    "teach": 65,
+    "support": 20,
+    "none": 11,
+    "erm": 0,
+    "year": 1947.68
+   },
+   "verpflichtung": {
+    "regel": 1011.5,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 995.34,
+    "wimi": 38,
+    "wimiHoechst": 87,
+    "n": 73,
+    "lehre": 1033.34,
+    "p9Quote": 1.09,
+    "p9Grenze": 10
+   }
+  },
+  "WS 2032": {
+   "lvvo": {
+    "sws": 992.34,
+    "P": 807.34,
+    "L": 152,
+    "W": 33,
+    "O": 0,
+    "teach": 64,
+    "support": 16,
+    "none": 9,
+    "erm": 16.16,
+    "year": 1984.68
+   },
+   "deputat": {
+    "sws": 950.84,
+    "P": 765.84,
+    "L": 152,
+    "W": 33,
+    "O": 0,
+    "teach": 62,
+    "support": 17,
+    "none": 10,
+    "erm": 0,
+    "year": 1901.68
+   },
+   "verpflichtung": {
+    "regel": 975.5,
+    "erm": 16.16,
+    "ermP9": 11,
+    "soll": 959.34,
+    "wimi": 33,
+    "wimiHoechst": 72,
+    "n": 67,
+    "lehre": 992.34,
+    "p9Quote": 1.13,
+    "p9Grenze": 10
+   }
+  }
+ },
+ "zeitkonto": "6a5b4405719ae328"
+}

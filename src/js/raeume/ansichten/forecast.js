@@ -1,0 +1,63 @@
+// Ansicht „Forecast“: frei werdende Arbeitsplätze und Räume bis zu einem Zieldatum
+import {$, datumText, esc, isoText, nf0, qm, semesterBeginn, semesterEnde, semesterName, semesterNr, sumBy, toCsv} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {sortiere, tabelleHtml} from '../../kern/liste.js';
+import {vollName} from '../../kern/personal.js';
+import {raumRang} from '../model.js';
+import {belegungAm, freiwerdend, ohneRaum} from '../forecast.js';
+
+const SEMESTER = 20;
+const raumZelle = r => `<b>${esc(r.label)}</b>`;
+const STELLE = {true: 'entfällt', false: 'voraussichtlich nachbesetzt'};
+const FC_SPALTEN = [
+  {id: 'ab', t: 'frei ab', nw: true, w: e => e.ab, z: e => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : '')},
+  {id: 'raum', t: 'Raum', nw: true, w: e => raumRang(e.r), z: e => raumZelle(e.r)}, {id: 'person', t: 'Person', w: e => vollName(e.p)}, {id: 'kreis', t: 'Mitarbeiterkreis', w: e => e.pl.kreis},
+  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: e => STELLE[e.pl.entfaellt]},
+  {id: 'danach', t: 'dann frei im Raum', n: true, w: e => e.danach, z: e => e.danach == null ? '–' : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ''}`}
+];
+const passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
+export const forecastListe = () => freiwerdend(S.raeume, S.heute).filter(e => passtFc(e, S.fc));
+
+export function renderForecast() {
+  const da = !!S.personal;
+  $('#fcInhalt').classList.toggle('hidden', !da);
+  $('#fcLeer').classList.toggle('hidden', da);
+  if (!da) return;
+  const F = S.fc, alle = forecastListe(), bis = alle.filter(e => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
+  const raeume = S.raeume.filter(r => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen = new Set(bis.map(e => e.r.key));
+  const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const eindeutig = l => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'de')).map(v => [v, v]);
+  const sem = Array.from({length: SEMESTER}, (_, i) => jetzt + i);
+  $('#fcFilter').innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some(i => semesterEnde(i) === F.ziel) ? '' : '<option value="">eigenes Datum</option>'}${sem.map(i => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? ' selected' : ''}>${semesterName(i)}</option>`).join('')}</select></label>` +
+    `<label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` +
+    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(S.personal.map(p => p.laborbereich))) +
+    wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
+
+  const mitPlatz = bis.filter(e => e.r.soll != null), leerNeu = bel.filter(b => b.leerDann && !b.leerHeute && betroffen.has(b.r.key));
+  const unbekannt = raeume.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
+  $('#fcKpis').innerHTML = [['Arbeitsplätze frei heute', sumBy(bel, b => b.freiHeute), ''],
+    ['werden bis dahin verlassen', mitPlatz.length, `davon ${nf0.format(mitPlatz.filter(e => e.pl.entfaellt).length)} ohne Nachbesetzung`],
+    [`frei am ${datumText(F.ziel)}`, sumBy(bel, b => b.freiDann), F.lab || F.grund || F.stelle ? 'alle Einheiten, wenn niemand nachrückt' : 'wenn niemand nachrückt'], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
+    ['Raumnutzungen ohne bekanntes Ende', unbekannt, 'nicht im Forecast enthalten']]
+    .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
+
+  // Verlauf je Semester; abgelaufene Verträge zählen zum laufenden Semester
+  const jeSem = sem.map(i => { const l = alle.filter(e => Math.max(semesterNr(e.ab), jetzt) === i); return {i, l, weg: l.filter(e => e.pl.entfaellt).length}; }), max = Math.max(1, ...jeSem.map(x => x.l.length));
+  $('#fcVerlauf').innerHTML = jeSem.map(({i, l, weg}) => `<div class="bz sem${semesterBeginn(i) > F.ziel ? ' spaeter' : ''}"><b>${semesterName(i)}</b><div class="bahn"><div class="stapel" style="width:${l.length / max * 100}%" data-tip="${esc(`${semesterName(i)}\n${weg} ohne Nachbesetzung\n${l.length - weg} voraussichtlich nachbesetzt`)}">` +
+    `${weg ? `<i style="flex:${weg} 1 0;background:var(--s1)"></i>` : ''}${l.length - weg ? `<i style="flex:${l.length - weg} 1 0;background:var(--s0)"></i>` : ''}</div></div><span>${l.length || '–'}</span></div>`).join('');
+
+  $('#fcCount').textContent = `${nf0.format(bis.length)} Einträge bis ${datumText(F.ziel)}`;
+  $('#fcListe').innerHTML = bis.length ? tabelleHtml('fcListe', FC_SPALTEN, bis, {zeile: e => `class="click" data-raum="${esc(e.r.key)}" tabindex="0"`}) : '<p class="note">Bis zu diesem Datum wird nach den vorliegenden Daten nichts frei.</p>';
+  const rl = bel.filter(b => betroffen.has(b.r.key));
+  $('#fcRaeume').innerHTML = rl.length ? tabelleHtml('fcRaeume', [{id: 'raum', t: 'Raum', nw: true, w: b => raumRang(b.r), z: b => raumZelle(b.r)}, {id: 'bez', t: 'Bezeichnung', w: b => b.r.name},
+    {id: 'flaeche', t: 'Fläche', n: true, w: b => b.r.flaeche, z: b => qm(b.r.flaeche)}, {id: 'soll', t: 'Arbeitsplätze', n: true, w: b => b.r.soll}, {id: 'heute', t: 'belegt heute', n: true, w: b => b.heute},
+    {id: 'dann', t: 'belegt dann', n: true, w: b => b.dann}, {id: 'frei', t: 'frei dann', n: true, w: b => b.freiDann, z: b => `${b.freiDann}${b.leerDann ? ' <span class="pill">Raum leer</span>' : ''}`}], rl, {zeile: b => `class="click" data-raum="${esc(b.r.key)}" tabindex="0"`})
+    : '<p class="note">Keine Räume mit Arbeitsplatzangabe betroffen.</p>';
+
+  const bedarf = ohneRaum(S.personal, S.heute).filter(p => !F.lab || p.laborbereich === F.lab);
+  $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: p => p.oe},
+    {id: 'beginn', t: 'beschäftigt ab', nw: true, w: p => p.beginn > S.heute ? p.beginn : 0, z: p => p.beginn > S.heute ? datumText(p.beginn) : 'bereits beschäftigt'}, {id: 'bis', t: 'bis', nw: true, w: p => p.bis, z: p => datumText(p.bis)}], bedarf)
+    : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
+}
+export const forecastCsv = () => toCsv([['Frei ab', 'Raum', 'Gebäude', 'Nachname', 'Vorname', 'Mitarbeiterkreis', 'Laborbereich', 'Organisationseinheit', 'Grund', 'Stelle', 'Arbeitsplätze im Raum', 'Dann frei', 'Raum leer'],
+  ...sortiere('fcListe', FC_SPALTEN, forecastListe().filter(e => e.ab <= S.fc.ziel)).map(e => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, e.pl.oe, e.pl.grund, STELLE[e.pl.entfaellt], e.r.soll, e.danach, e.leer ? 'ja' : 'nein'])]);

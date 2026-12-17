@@ -1,0 +1,37 @@
+// Teil der Ansicht „Organisation“: Nutzung der Räume nach den Einheiten der Personen (Personalliste)
+import {$, datumText, esc, nf0, pct, qm, sumBy} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
+import {tabelleHtml} from '../../kern/liste.js';
+import {PEBENEN, platzNutzung, vollName} from '../../kern/personal.js';
+import {raumRang} from '../model.js';
+import {freiwerdend} from '../forecast.js';
+
+const REST = {ohneDaten: 'Person nicht in der Personalliste', ungenannt: 'belegt, Person nicht genannt', frei: 'freie Arbeitsplätze'};
+const einheitVon = (x, ebene) => x.art === 'person' ? x.pl[ebene] || 'ohne Angabe' : REST[x.art];
+
+export function renderNutzung() {
+  const N = S.nutz, ebene = PEBENEN.find(e => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter(e => e.ab <= S.fc.ziel);
+  $('#nuSeg').innerHTML = PEBENEN.map(e => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? 'on' : ''}">${e.mehrzahl}</button>`).join('');
+  const m = new Map();
+  for (const x of plaetze) { const k = einheitVon(x, N.ebene); (m.get(k) || m.set(k, []).get(k)).push(x); }
+  const istRest = k => Object.values(REST).includes(k);
+  const gs = [...m].map(([name, l]) => ({name, l, rest: istRest(name), personen: new Set(l.filter(x => x.p).map(x => x.pl?.id || vollName(x.p))).size, raeume: new Set(l.map(x => x.r.key)).size, plaetze: l.length, flaeche: sumBy(l, x => x.flaeche),
+    frei: istRest(name) ? null : ereignis.filter(e => (e.pl[N.ebene] || 'ohne Angabe') === name).length})).sort((a, b) => a.rest - b.rest || a.name.localeCompare(b.name, 'de'));
+  if (N.wahl && !m.has(N.wahl)) N.wahl = '';
+  const mit = plaetze.filter(x => x.art === 'person'), gesamt = sumBy(plaetze, x => x.flaeche);
+  $('#nuKpis').innerHTML = [[ebene.mehrzahl, gs.filter(g => !g.rest).length, ''], ['Personen mit Raum und Einheit', new Set(mit.map(x => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
+    ['Personen nur in der Raumtabelle', S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, 'ohne Einheit und Vertragsdauer']].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('') +
+    `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, x => x.flaeche))}</div><div class="d">${pct(sumBy(mit, x => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
+  const ziel = g => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter(g => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map(g => g.flaeche));
+  $('#nuBars').innerHTML = gross.slice(0, 25).map(g => `<div class="bz breit click${g.name === N.wahl ? ' wahl' : ''}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}\n${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join('') +
+    (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : '');
+  $('#nuTable').innerHTML = tabelleHtml('nutzung-' + N.ebene, [{id: 'name', t: ebene.name, w: g => g.name, z: g => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name)},
+    {id: 'personen', t: 'Personen', n: true, w: g => g.personen, z: g => g.personen || '–'}, {id: 'raeume', t: 'Räume', n: true, w: g => g.raeume}, {id: 'plaetze', t: 'Plätze', n: true, w: g => g.plaetze}, {id: 'flaeche', t: 'Fläche', n: true, w: g => g.flaeche, z: g => qm(g.flaeche)},
+    {id: 'frei', t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: g => g.frei, z: g => g.frei ?? '–'}], gs, {zeile: g => `class="click${g.name === N.wahl ? ' wahl' : ''}" ${ziel(g)}`});
+  $('#nuListeCard').classList.toggle('hidden', !N.wahl);
+  if (!N.wahl) return;
+  $('#nuTitel').textContent = N.wahl;
+  $('#nuListe').innerHTML = tabelleHtml('nutzungListe', [{id: 'raum', t: 'Raum', nw: true, w: x => raumRang(x.r), z: x => `<b>${esc(x.r.label)}</b>`}, {id: 'bez', t: 'Bezeichnung', w: x => x.r.name}, {id: 'person', t: 'Person', w: x => x.p ? vollName(x.p) : null},
+    {id: 'kreis', t: 'Mitarbeiterkreis', w: x => x.pl?.kreis}, {id: 'bis', t: 'Nutzung bis', nw: true, w: x => x.pl?.bis, z: x => x.pl ? datumText(x.pl.bis) : '–'}, {id: 'flaeche', t: 'Fläche (Anteil)', n: true, w: x => x.flaeche || null, z: x => x.flaeche ? qm(x.flaeche) : '–'}],
+  m.get(N.wahl), {zeile: x => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"`});
+}
