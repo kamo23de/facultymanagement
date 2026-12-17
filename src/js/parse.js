@@ -12,6 +12,8 @@ export const BLAETTER = {
   fl: {name: 'IuI_Flaechen', inhalt: 'Flächen aller Räume (optional)', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, flaeche: /nutzungsflaeche.*m2|^flaeche/, laborbereich: /^laborbereich$/, labor: /^labor$/}}
 };
+/** Titelzeile der Zusatzblätter in einer ausgegebenen Planung – beim erneuten Einlesen werden sie übergangen */
+export const PLAN_TITEL = 'Raumplanung IuI –';
 export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze: 'Sitzplätze', flaeche: 'Fläche', nachname: 'Nachname', vorname: 'Vorname',
   oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277-1'};
 
@@ -53,11 +55,12 @@ export function leseDateien(dateien) {
       // blankrows + range: 0 hält die Zeilennummern deckungsgleich mit Excel
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, defval: null, blankrows: true, range: 0});
       if (!rows.some(r => r.some(c => text(c)))) continue;
+      if (text(rows[0]?.[0]).startsWith(PLAN_TITEL)) continue;
       const erk = erkenneBlatt(rows);
       const ort = {datei: d.name, blatt: sn};
       if (!erk) raw.unbekannt.push({...ort, kopf: (rows.find(r => r.some(c => text(c))) || []).map(text).filter(Boolean).slice(0, 8)});
       else if (raw.blaetter[erk.art]) raw.doppelt.push({...ort, art: erk.art});
-      else raw.blaetter[erk.art] = {...ort, ...erk, zeilen: zeilen(rows, erk)};
+      else raw.blaetter[erk.art] = {...ort, ...erk, rows, zeilen: zeilen(rows, erk)};
     }
   }
   return raw;

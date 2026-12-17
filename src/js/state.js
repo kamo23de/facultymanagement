@@ -7,5 +7,6 @@ export const S = {
   sev: 'all',       // Datenprüfung: angezeigter Schweregrad
   karte: 'frei',    // Campus: eingefärbte Kennzahl
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
-  frei: {geb: '', min: 1, suche: ''}
+  frei: {geb: '', min: 1, suche: ''},
+  plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)
 };

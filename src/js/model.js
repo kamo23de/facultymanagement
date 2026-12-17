@@ -29,14 +29,16 @@ export function baueRaeume(raw) {
   jede('vl', (r, z, neu) => { if (neu) { r.bez.vl = text(z.typ); r.flaecheVl = positiv(z.flaeche); r.plaetze = positiv(z.plaetze); } });
   jede('fp', (r, z, neu) => {
     if (!neu) return;
-    r.bez.fp = text(z.bez); r.soll = zahl(z.soll) || 0;
+    r.bez.fp = text(z.bez); r.fpZeile = z.zeile; r.soll = zahl(z.soll) || 0;
     const b = zahl(z.belegt), f = zahl(z.frei);
     r.belegt = b != null && !isNaN(b) ? b : f != null && !isNaN(f) ? r.soll - f : 0;
   });
   jede('pe', (r, z) => {
     r.bez.pe = r.bez.pe || text(z.bez) || bezAusRaum(z.raum);
-    const p = {nachname: text(z.nachname), vorname: text(z.vorname), oe: text(z.oe)};
-    if (p.nachname && !r.personen.some(x => x.nachname === p.nachname && x.vorname === p.vorname)) r.personen.push(p);
+    const p = {nachname: text(z.nachname), vorname: text(z.vorname), oe: text(z.oe), id: 'z' + z.zeile, zeilen: [z.zeile]};
+    if (!p.nachname) return;
+    const alt = r.personen.find(x => x.nachname === p.nachname && x.vorname === p.vorname);
+    if (alt) alt.zeilen.push(z.zeile); else r.personen.push(p);
   });
   for (const r of raeume.values()) {
     r.name = r.bez.fl || r.bez.vl || r.bez.fp || r.bez.pe || '';
