@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Adresse des Feedback-Dienstes. Es ist derselbe Cloudflare Worker wie für die Personalplanung (Repository iui_planung, Ordner feedback-worker/). Leer = Senden gesperrt, Anwendung ganz ohne Netzwerkzugriff. Nach Änderung: npm run build.",
+  "url": "https://iui-feedback.kmorisse.workers.dev"
+}

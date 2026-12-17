@@ -10,8 +10,10 @@ const html = fs.readFileSync(OUT, 'utf8');
 test('Raumplanung_IuI.html entspricht dem Quelltext (sonst: npm run build)', () => {
   assert.ok(buildHtml() === html, 'Raumplanung_IuI.html ist veraltet – bitte „npm run build“ ausführen und mit einchecken.');
 });
-test('Content-Security-Policy verbietet Netzwerkverbindungen, keine externen Quellen', () => {
-  const p = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+test('Content-Security-Policy verbietet Netzwerkverbindungen außer zum Feedback-Dienst, keine externen Quellen', () => {
+  const dienst = `connect-src ${new URL(require('../feedback.config.json').url).origin};`, roh = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+  assert.ok(roh.includes(dienst), 'freigegeben ist genau die Adresse aus feedback.config.json');
+  const p = roh.replace(dienst, "connect-src 'none';");
   assert.match(p, /default-src 'none'/); assert.match(p, /connect-src 'none'/); assert.match(p, /form-action 'none'/);
   assert.doesNotMatch(p, /https?:|\*/);
   assert.doesNotMatch(html, /<(script|link|img)\b[^>]*\b(src|href)="(https?:)?\/\//i);
