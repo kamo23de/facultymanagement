@@ -43,7 +43,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
 | Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |
 | Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur |
-| Personal | Detailansicht | Personen nach Cluster, Laborbereich und Organisationseinheit, mit Personenfenster |
+| Personal | Detailansicht | Personen nach Cluster, Laborbereich und Organisationseinheit, mit Personenfenster; es nennt auch den Raum laut Raumtabelle und einen geplanten Umzug |
 | Personal | Kapazität, Lehrverpflichtung | In Arbeit, einblendbar über „WIP-Bereiche“: Lehrangebot, LVVO, Zeitkonto, Dokumentation nach § 18 |
 | Planung | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte; gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
 | Planung | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; rechnet geplante Stellen, Vertragsenden und Umzüge ein; filterbar, CSV und Druck |

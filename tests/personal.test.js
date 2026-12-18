@@ -103,3 +103,17 @@ test('Demodaten: jede Personalprüfung hat ein Beispiel, der Forecast ist gefül
   assert.ok(abgl.fehlt.length && abgl.aehnlich.length && get('freiwerdend')(rs, heute).length > 20);
   assert.ok(get('personalPaare')(raw, rs, personal, abgl, heute).length === 2);
 });
+
+test('Detailkarte einer Person: Raum laut Raumtabelle, geplanter Umzug, ohne Raum ein Hinweis', () => {
+  const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente}), lies = n => ({name: n, data: new Uint8Array(fs.readFileSync(path.join(root, 'testdaten', n)))});
+  get('uebernehme')(['Testdaten_Raumplanung.xlsx', 'Testdaten_Personalliste.xlsx'].map(lies));
+  elemente.set('#pdClose', {focus() {}});   // die Testumgebung kennt kein focus()
+  const S = get('S'), PS = get('PS'), karte = row => { get('showPerson')(row); return elemente.get('#pdBody').innerHTML; };
+  const pl = S.personal.find(p => p.raeume.length === 1), r = S.raeume.find(x => x.key === pl.raeume[0]), row = pl.vertraege[0].row;
+  assert.match(karte(row), new RegExp(`<dt>Raum</dt><dd><a href="#" data-raum="${r.key}">${r.label}</a>`));
+  const ziel = S.raeume.find(x => x.soll != null && x !== r), p = r.personen.find(x => x.pl === pl);
+  assert.ok(get('setzePerson')(p.id, ziel.key));
+  assert.match(karte(row), new RegExp(`Umzug nach <a href="#" data-raum="${ziel.key}">`));
+  const ohne = PS.recs.find(x => !S.personal.some(p => p.raeume.length && p.vertraege.some(v => v.row === x.row)));
+  assert.match(karte(ohne.row), /<dt>Raum<\/dt><dd>(<span class="note">kein Raum|<span class="note">nicht eindeutig)/);
+});

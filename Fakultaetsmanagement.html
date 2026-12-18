@@ -6072,7 +6072,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       ["Gruppe (Auswertung)", esc(PS.catMap[kreisOf(r)])],
       ["Cluster", esc(clusterOf(r))],
       ["Organisationseinheit", esc(r.oe)],
-      ["Laborbereich", esc(r.labor)]
+      ["Laborbereich", esc(r.labor)],
+      S.raeume.length && ["Raum", raumHtml(r)]
     ])}</section>
       <section><h3>Vertrag</h3>${dl([
       ["Status", st.t],
@@ -6120,6 +6121,18 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#pdOverlay").classList.remove("hidden");
     document.body.style.overflow = "hidden";
     $("#pdClose").focus();
+  }
+  function raumHtml(r) {
+    const pl = (S.personal || []).find((p) => p.vertraege.some((v) => v.row === r.row));
+    const raum2 = (key) => S.raeume.find((x) => x.key === key), link = (x) => `<a href="#" data-raum="${esc(x.key)}">${esc(x.label)}</a>`;
+    const zeile = (x) => `${link(x)}${x.name ? ` <span class="note">${esc(x.name)}</span>` : ""}` + (x.soll != null ? `<br><span class="note">${x.belegt} von ${x.soll} Arbeitsplätzen belegt${x.personen.length > 1 ? `, mit ${x.personen.length === 2 ? "einer weiteren Person" : `${x.personen.length - 1} weiteren Personen`}` : ""}</span>` : "");
+    const ist = pl ? pl.raeume.map(raum2).filter(Boolean) : [];
+    if (!ist.length) {
+      const unklar = (S.abgleichP?.mehrdeutig || []).filter((m) => m.namen?.includes(pl));
+      return unklar.length ? `<span class="note">nicht eindeutig: Der Name passt in der Raumtabelle zu ${unklar.map((m) => `${esc([m.p.nachname, m.p.vorname].filter(Boolean).join(", "))} in ${link(m.r)}`).join(", ")}</span>` : '<span class="note">kein Raum in der Raumtabelle eingetragen</span>';
+    }
+    const ziele = new Set(aenderungen().filter((z) => z.pl === pl && z.nach !== z.von).map((z) => z.nach));
+    return ist.map(zeile).join("<br>") + [...ziele].map((k) => `<br><span class="pill plan-pill">Planung</span> ${k == null ? "Auszug ohne neuen Raum" : `Umzug nach ${raum2(k) ? link(raum2(k)) : esc(k)}`}`).join("");
   }
   function closePerson() {
     $("#pdOverlay").classList.add("hidden");
