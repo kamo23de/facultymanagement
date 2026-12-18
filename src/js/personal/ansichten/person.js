@@ -1,6 +1,8 @@
 // Personen-Detailfenster
 import {$, $$, esc} from '../../kern/util.js';
+import {S} from '../../kern/state.js';
 import {inRestPeriod, isResting, restShare} from '../../kern/vertrag.js';
+import {aenderungen} from '../../raeume/plan.js';
 import {fmtD, nf1, semIdx, semLabel} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
@@ -35,6 +37,7 @@ export function showPerson(rowNo) {
         ['Cluster', esc(clusterOf(r))],
         ['Organisationseinheit', esc(r.oe)],
         ['Laborbereich', esc(r.labor)],
+        S.raeume.length && ['Raum', raumHtml(r)],
       ])}</section>
       <section><h3>Vertrag</h3>${dl([
         ['Status', st.t],
@@ -77,6 +80,22 @@ export function showPerson(rowNo) {
   document.body.style.overflow = 'hidden';
   $('#pdClose').focus();
 }
+/* Raum der Person laut Raumtabelle. Die Verbindung kommt aus dem Namensabgleich mit der Personalliste (kern/personal.js);
+   die Planung zeigt einen geplanten Umzug dazu. Ein Klick auf den Raum öffnet das Raumfenster. */
+function raumHtml(r) {
+  const pl = (S.personal || []).find(p => p.vertraege.some(v => v.row === r.row));
+  const raum = key => S.raeume.find(x => x.key === key), link = x => `<a href="#" data-raum="${esc(x.key)}">${esc(x.label)}</a>`;
+  const zeile = x => `${link(x)}${x.name ? ` <span class="note">${esc(x.name)}</span>` : ''}` + (x.soll != null ? `<br><span class="note">${x.belegt} von ${x.soll} Arbeitsplätzen belegt${x.personen.length > 1 ? `, mit ${x.personen.length === 2 ? 'einer weiteren Person' : `${x.personen.length - 1} weiteren Personen`}` : ''}</span>` : '');
+  const ist = pl ? pl.raeume.map(raum).filter(Boolean) : [];
+  if (!ist.length) {
+    const unklar = (S.abgleichP?.mehrdeutig || []).filter(m => m.namen?.includes(pl));
+    return unklar.length ? `<span class="note">nicht eindeutig: Der Name passt in der Raumtabelle zu ${unklar.map(m => `${esc([m.p.nachname, m.p.vorname].filter(Boolean).join(', '))} in ${link(m.r)}`).join(', ')}</span>`
+      : '<span class="note">kein Raum in der Raumtabelle eingetragen</span>';
+  }
+  const ziele = new Set(aenderungen().filter(z => z.pl === pl && z.nach !== z.von).map(z => z.nach));
+  return ist.map(zeile).join('<br>') + [...ziele].map(k => `<br><span class="pill plan-pill">Planung</span> ${k == null ? 'Auszug ohne neuen Raum' : `Umzug nach ${raum(k) ? link(raum(k)) : esc(k)}`}`).join('');
+}
+
 export function closePerson() {
   $('#pdOverlay').classList.add('hidden'); document.body.style.overflow = ''; $('#pdBody').innerHTML = '';
   if (GS.fromSearch) { GS.fromSearch = false; gsClear(); }   // aus der Suche geöffnet: Suchfeld beim Schließen leeren
