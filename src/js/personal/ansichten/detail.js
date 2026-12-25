@@ -68,10 +68,12 @@ export const NOOE = '(ohne Organisationseinheit)';
 export const oeOf = r => r.oe || NOOE;
 export const selOE = () => $('#dtOE').value ? decodeURIComponent($('#dtOE').value) : null;
 export const inOE = r => { const o = selOE(); return !o || oeOf(r) === o; };
+/* Nur Einträge mit einem Vertrag am Stichtag, sonst wäre die Auswahl leer; mit „auch ausgelaufene und künftige Verträge“ alle */
+export const amStichtag = r => $('#dtAll').checked || inContract(r, PS.today);
 /* Organisationseinheiten: nur der Name, eingeschränkt auf gewählten Cluster und Laborbereich */
 export function fillOESelect() {
   const sel = $('#dtOE'), cur = selOE();
-  const names = [...new Set(used().filter(r => inCluster(r) && inLab(r)).map(oeOf))]
+  const names = [...new Set(used().filter(r => inCluster(r) && inLab(r) && amStichtag(r)).map(oeOf))]
     .sort((a, b) => ((a === NOOE) - (b === NOOE)) || a.localeCompare(b, 'de'));
   sel.innerHTML = '<option value="">Alle Organisationseinheiten</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
@@ -93,7 +95,7 @@ export function fillProfAuswahl(selId, ctlId, scope) {
   return sel.value ? decodeURIComponent(sel.value) : null;
 }
 /* Detailansicht: eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
-export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inOE(r));
+export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inOE(r) && amStichtag(r));
 
 export function detailRows() {
   const q = $('#dtSearch').value.trim().toLowerCase();
@@ -106,11 +108,10 @@ export function detailRows() {
     return true;
   });
 }
-/* Laborbereiche des gewählten Clusters, nur mit Verträgen am Stichtag (sonst wäre die Auswahl leer);
-   mit „auch ausgelaufene und künftige Verträge“ alle */
+/* Laborbereiche des gewählten Clusters, nur mit Verträgen am Stichtag (siehe amStichtag) */
 export function fillLabSelect() {
-  const sel = $('#dtLab'), cur = selLab(), cf = $('#dtCluster').value || null, all = $('#dtAll').checked;
-  const keys = [...new Set(used().filter(r => (!cf || clusterOf(r) === cf) && (all || inContract(r, PS.today))).map(labKey))].sort(labSort);
+  const sel = $('#dtLab'), cur = selLab(), cf = $('#dtCluster').value || null;
+  const keys = [...new Set(used().filter(r => (!cf || clusterOf(r) === cf) && amStichtag(r)).map(labKey))].sort(labSort);
   sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
   sel.value = keys.includes(cur) ? encodeURIComponent(cur) : '';
 }

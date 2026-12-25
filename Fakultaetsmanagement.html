@@ -6359,9 +6359,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const o = selOE();
     return !o || oeOf(r) === o;
   };
+  var amStichtag = (r) => $("#dtAll").checked || inContract(r, PS.today);
   function fillOESelect() {
     const sel = $("#dtOE"), cur = selOE();
-    const names = [...new Set(used().filter((r) => inCluster(r) && inLab(r)).map(oeOf))].sort((a, b) => (a === NOOE) - (b === NOOE) || a.localeCompare(b, "de"));
+    const names = [...new Set(used().filter((r) => inCluster(r) && inLab(r) && amStichtag(r)).map(oeOf))].sort((a, b) => (a === NOOE) - (b === NOOE) || a.localeCompare(b, "de"));
     sel.innerHTML = '<option value="">Alle Organisationseinheiten</option>' + names.map((n) => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join("");
     sel.value = names.includes(cur) ? encodeURIComponent(cur) : "";
   }
@@ -6380,7 +6381,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     sel.value = names.includes(cur) ? encodeURIComponent(cur) : "";
     return sel.value ? decodeURIComponent(sel.value) : null;
   }
-  var fillProfSelect = () => fillProfAuswahl("dtProf", "dtProfCtl", (r) => inCluster(r) && inLab(r) && inOE(r));
+  var fillProfSelect = () => fillProfAuswahl("dtProf", "dtProfCtl", (r) => inCluster(r) && inLab(r) && inOE(r) && amStichtag(r));
   function detailRows() {
     const q = $("#dtSearch").value.trim().toLowerCase();
     const all = $("#dtAll").checked, soon = $("#dtSoon").checked, T = PS.today;
@@ -6393,8 +6394,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     });
   }
   function fillLabSelect() {
-    const sel = $("#dtLab"), cur = selLab(), cf = $("#dtCluster").value || null, all = $("#dtAll").checked;
-    const keys = [...new Set(used().filter((r) => (!cf || clusterOf(r) === cf) && (all || inContract(r, PS.today))).map(labKey))].sort(labSort);
+    const sel = $("#dtLab"), cur = selLab(), cf = $("#dtCluster").value || null;
+    const keys = [...new Set(used().filter((r) => (!cf || clusterOf(r) === cf) && amStichtag(r)).map(labKey))].sort(labSort);
     sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map((k) => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join("");
     sel.value = keys.includes(cur) ? encodeURIComponent(cur) : "";
   }
