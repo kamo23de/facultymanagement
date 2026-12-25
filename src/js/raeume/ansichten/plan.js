@@ -5,6 +5,7 @@ import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {einheitenText} from '../../kern/personal.js';
 import {nutzungById} from '../raum.js';
 import {raumRang} from '../model.js';
+import {OHNE_PROF, passtProf} from './forecast.js';
 import {aenderungen, betroffen, istWeg, planBelegung, planStellen, zuordnungen} from '../plan.js';
 import {renderPlanBadge} from '../../personal/plan/scenario.js';
 
@@ -13,10 +14,11 @@ const label = key => key == null ? 'ohne Raum' : S.raeume.find(r => r.key === ke
 const rangVon = key => raumRang(S.raeume.find(r => r.key === key));
 const PERSONEN = [{id: 'name', t: 'Person', w: name}, {id: 'raum', t: 'Raum', w: z => rangVon(z.nach)}];
 const passt = (q, ...t) => !q || t.join(' ').toLowerCase().includes(q.trim().toLowerCase());
-/* Filter „Cluster“ (nur mit Personalliste): Personen des Clusters und neu angelegte Personen ohne Angaben;
-   Räume, die der Cluster heute oder geplant nutzt, und Räume ganz ohne Personen */
-const imCluster = (cl, z) => !cl || (z.pl ? z.pl.cluster === cl : !!z.neu);
-const raumImCluster = (cl, b) => !cl || [...b.personen, ...b.raum.personen].some(z => z.pl?.cluster === cl) || (!b.personen.length && !b.raum.personen.length);
+/* Filter „Cluster“ und „Professur“ (nur mit Personalliste): passende Personen und neu angelegte Personen ohne Angaben;
+   Räume, die passende Personen heute oder geplant nutzen, und Räume ganz ohne Personen */
+const passtPl = (P, pl) => (!P.cl || pl.cluster === P.cl) && passtProf(P.prof, pl.professur);
+const imFilter = (P, z) => (!P.cl && !P.prof) || (z.pl ? passtPl(P, z.pl) : !!z.neu);
+const raumImFilter = (P, b) => (!P.cl && !P.prof) || [...b.personen, ...b.raum.personen].some(z => z.pl && passtPl(P, z.pl)) || (!b.personen.length && !b.raum.personen.length);
 
 export function renderPlan() {
   const P = S.plan, tag = Math.max(P.tag ?? S.heute, S.heute), spaeter = tag > S.heute, bel = [...planBelegung(tag).values()], ch = aenderungen(), st = planStellen(), zu = zuordnungen().filter(z => !istWeg(z, tag));
@@ -27,13 +29,19 @@ export function renderPlan() {
   if (P.cl && !cls.includes(P.cl)) P.cl = '';
   $('#plClCtl').classList.toggle('hidden', !cls.length);
   $('#plCl').innerHTML = '<option value="">Alle Cluster</option>' + cls.map(c => `<option${c === P.cl ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die des gewählten Clusters
+  const mitProf = zu.some(z => z.pl?.professur);
+  const profs = [...new Set(zu.filter(z => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl)).map(z => z.pl.professur))].sort((a, b) => a.localeCompare(b, 'de'));
+  if (P.prof && (!mitProf || (P.prof !== OHNE_PROF && !profs.includes(P.prof)))) P.prof = '';
+  $('#plProfCtl').classList.toggle('hidden', !mitProf);
+  $('#plProf').innerHTML = '<option value="">Alle Professuren</option>' + [...profs, OHNE_PROF].map(c => `<option${c === P.prof ? ' selected' : ''}>${esc(c)}</option>`).join('');
   if (P.wahl && !zu.some(z => z.id === P.wahl)) P.wahl = null;
   $('#plKpis').innerHTML = [['Änderungen', ch.length, ''], ['freie Arbeitsplätze geplant', sumBy(bel, b => b.frei), `bisher ${nf0.format(sumBy(bel, b => b.raum.frei))}`],
     ['überzählig belegt geplant', sumBy(bel, b => b.ueber), `bisher ${nf0.format(sumBy(bel, b => b.raum.ueber))}`], ['Personen ohne Raum', zu.filter(z => z.nach == null).length, '']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
 
   // Personen: ohne Raum zuerst
-  const pl = sortiere('personen', PERSONEN, zu.filter(z => imCluster(P.cl, z) && passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), 'de')));
+  const pl = sortiere('personen', PERSONEN, zu.filter(z => imFilter(P, z) && passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), 'de')));
   $('#plPersKopf').innerHTML = PERSONEN.map(c => `<span ${sortAttr('personen', c.id)} role="button" title="Nach ${c.t} sortieren">${c.t}</span>`).join('');
   const box = $('#plPersonen'), oben = box.scrollTop;
   box.innerHTML = pl.length ? pl.map(z => `<button class="plp${z.id === P.wahl ? ' on' : ''}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}${z.stelle ? ` <small>ab ${datumText(z.ab)}</small>` : ''}</span><span class="${z.nach == null ? 'sev-W' : 'note'}">${esc(label(z.nach))}${!z.stelle && z.nach !== z.von || z.stelle?.raum !== undefined ? ' ●' : ''}</span></button>`).join('') : '<p class="note">Keine Person gefunden.</p>';
@@ -47,7 +55,7 @@ export function renderPlan() {
   const gebs = [...new Set(bel.map(b => b.raum.geb))];
   if (P.geb && !gebs.includes(P.geb)) P.geb = '';
   $('#plGeb').innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map(g => `<option${g === P.geb ? ' selected' : ''}>${esc(g)}</option>`).join('');
-  const rl = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && raumImCluster(P.cl, b) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
+  const rl = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && raumImFilter(P, b) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
   $('#plAnzahl').textContent = `${nf0.format(rl.length)} Räume`;
   $('#plRaeume').innerHTML = rl.length ? rl.map(b => {
     const r = b.raum, unbekannt = Math.max(0, b.belegt - b.personen.length);

@@ -214,3 +214,24 @@ test('Raumbelegung: Filter „Cluster“ schränkt Personen und Räume ein', () 
   S.plan.cl = 'Gibt es nicht'; html('plan');
   assert.equal(S.plan.cl, '', 'unbekannter Cluster entfällt');
 });
+
+test('Raumbelegung: Filter „Professur“ mit „(ohne Professur)“, eingeschränkt auf den Cluster', () => {
+  const {S, html, elemente} = demo();
+  S.plan.nurFrei = false; html('plan');
+  assert.match(elemente.get('#plProf').innerHTML, /Alle Professuren.*Musterprofessur.*\(ohne Professur\)<\/option>$/s);
+  const knoepfe = () => (elemente.get('#plPersonen').innerHTML.match(/data-plp=/g) || []).length;
+  const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
+  const alleP = knoepfe(), alleR = raeume();
+  S.plan.prof = 'Musterprofessur Physik Nord'; html('plan');
+  assert.ok(knoepfe() > 0 && knoepfe() < alleP && raeume() < alleR);
+  S.plan.prof = '(ohne Professur)'; html('plan');
+  const ohne = knoepfe();
+  assert.ok(ohne > 0 && ohne < alleP);
+  S.plan.prof = 'Musterprofessur Physik Nord'; S.plan.cl = 'Cluster B'; html('plan');
+  assert.equal(S.plan.prof, '', 'Professur aus einem anderen Cluster entfällt');
+  assert.doesNotMatch(elemente.get('#plProf').innerHTML, /Physik Nord/);
+
+  const ohneSpalte = lade({profPl: false});
+  ohneSpalte.S.plan.prof = 'Professur Optik'; ohneSpalte.html('plan');
+  assert.equal(ohneSpalte.S.plan.prof, '');
+});
