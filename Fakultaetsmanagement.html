@@ -3537,12 +3537,14 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
     const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
     $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("cl", "Cluster", "Alle", eindeutig(S.personal.map((p) => p.cluster))) + wahl("lab", "Laborbereich", "Alle", eindeutig(imCluster.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(imCluster.map((p) => p.professur)), [OHNE_PROF, OHNE_PROF]]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
+    const profRaum = (r) => [...r.personen, ...r.ist?.personen || [], ...r.zugang || []].some((p) => p.pl && passtProf(F.prof, p.pl.professur));
+    const belK = F.prof ? bel.filter((b) => profRaum(b.r)) : bel, raeumeK = F.prof ? raeume.filter(profRaum) : raeume;
     const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
-    const unbekannt = raeume.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
+    const unbekannt = raeumeK.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
     $("#fcKpis").innerHTML = [
-      ["Arbeitsplätze frei heute", sumBy(bel, (b) => b.freiHeute), ""],
+      ["Arbeitsplätze frei heute", sumBy(belK, (b) => b.freiHeute), F.prof ? `in den ${nf0.format(belK.length)} Räumen der Professur` : ""],
       ["werden bis dahin verlassen", mitPlatz.length, `davon ${nf0.format(mitPlatz.filter((e) => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-      [`frei am ${datumText(F.ziel)}`, sumBy(bel, (b) => b.freiDann), (F.cl || F.lab || F.prof || F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
+      [`frei am ${datumText(F.ziel)}`, sumBy(belK, (b) => b.freiDann), (F.prof ? "Räume der Professur, " : F.cl || F.lab || F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
       ["Räume werden ganz leer", leerNeu.length, leerNeu.slice(0, 6).map((b) => esc(b.r.label)).join(", ") + (leerNeu.length > 6 ? " …" : "")],
       ["Raumnutzungen ohne bekanntes Ende", unbekannt, "nicht im Forecast enthalten"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
