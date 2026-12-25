@@ -224,6 +224,11 @@ test('Raumbelegung: Filter „Professur“ mit „(ohne Professur)“, eingeschr
   const alleP = knoepfe(), alleR = raeume();
   S.plan.prof = 'Musterprofessur Physik Nord'; html('plan');
   assert.ok(knoepfe() > 0 && knoepfe() < alleP && raeume() < alleR);
+  const leer = () => [...elemente.get('#plRaeume').innerHTML.matchAll(/<div class="plraum[^]*?(?=<div class="plraum|$)/g)].filter(m => !/data-plp=/.test(m[0])).length;
+  assert.equal(leer(), 0, 'keine Räume ohne Personen bei gewählter Professur');
+  S.plan.prof = ''; S.plan.cl = 'Cluster A'; html('plan');
+  assert.ok(leer() > 0, 'beim Cluster-Filter bleiben leere Räume als Ziele');
+  S.plan.cl = '';
   S.plan.prof = '(ohne Professur)'; html('plan');
   const ohne = knoepfe();
   assert.ok(ohne > 0 && ohne < alleP);
