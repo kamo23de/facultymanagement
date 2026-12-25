@@ -50,7 +50,7 @@ export function openPlanForm(mode, ctx) {
     const it = ctx.item || {}, pre = ctx.pre || {};
     const c = () => $('#pfCluster').value;
     unitSelect('pfOe', 'oe', c(), it.oe || pre.oe || ''); unitSelect('pfLab', 'labor', c(), it.labor || pre.labor || '');
-    if ($('#pfProf')) unitSelect('pfProf', 'prof', c(), it.prof || pre.prof || '');
+    if ($('#pfProf')) unitSelect('pfProf', 'prof', c(), it.prof || pre.prof || ($('#tlProf').value && $('#tlProf').value !== encodeURIComponent('(ohne Professur)') ? decodeURIComponent($('#tlProf').value) : ''));
     // Clusterwechsel: Listen neu füllen; eine gewählte Einheit bleibt nur, wenn es sie im neuen Cluster gibt
     // (ein unter „andere / neu …“ eingegebener Name bleibt stehen)
     const keep = (id, field) => $('#' + id).value === '__neu' ? unitValue(id) : (unitsInCluster(c(), field).includes(unitValue(id)) ? unitValue(id) : '');

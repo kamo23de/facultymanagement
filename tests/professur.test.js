@@ -168,3 +168,10 @@ test('Kapazität und Lehrverpflichtung: Filter „Professur“ nur mit Professur
   assert.equal(ohne.get('fillProfAuswahl')('capProf', 'capProfCtl', () => true), null);
   assert.equal(ohne.elemente.get('#capProf').innerHTML, '<option value="">Alle Professuren</option>');
 });
+
+test('Stellenplan: Wirkung Ist/Plan lässt sich auf eine Professur einschränken', () => {
+  const {get} = lade(), D = get('PS').today;
+  assert.equal(get('snapshot')(D).b, 3);
+  assert.equal(get('snapshot')(D, null, r => get('profOf')(r) === 'Professur Optik').b, 1);
+  assert.equal(get('snapshot')(D, null, r => get('profOf')(r) === '(ohne Professur)').b, 1);
+});
