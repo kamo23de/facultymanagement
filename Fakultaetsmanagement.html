@@ -921,7 +921,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   </div>
   <div class="card"><h2>Kapazität je Cluster – Tabelle</h2><div class="scroll" id="capClTable" data-inhalt></div></div>
   <div class="card">
-    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Verfügbare Kapazität je Organisationseinheit</h2><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label></div>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Verfügbare Kapazität je Organisationseinheit</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl hidden" id="capProfCtl">Professur <select id="capProf" data-inhalt></select></label></span></div>
     <p class="sub">Lehrangebot in LVS je Semester. Dargestellt sind nur Cluster und Organisationseinheiten mit Lehrangebot über 0. Die Liste ist nach Cluster gegliedert; Klick auf einen Cluster klappt ihn auf oder zu.</p>
     <div class="legend" id="lgCapOe" data-inhalt></div>
     <div class="chartbox" id="capOeBox" style="height:300px"><canvas id="cCapOe"></canvas></div>
@@ -962,6 +962,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="row">
       <label class="ctl">Stichtag <select id="lvWhen" data-inhalt></select></label>
       <label class="ctl">Cluster <select id="lvCluster" data-inhalt></select></label>
+      <label class="ctl hidden" id="lvProfCtl">Professur <select id="lvProf" data-inhalt></select></label>
     </div>
     <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
@@ -4496,7 +4497,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "today";
     const D = sel.value === "today" ? PS.today : semStart(+sel.value);
     fillClusterSelect($("#lvCluster"));
-    const cf = $("#lvCluster").value || null;
+    const cf = $("#lvCluster").value || null, pf = fillProfAuswahl("lvProf", "lvProfCtl", (r) => !cf || clusterOf(r) === cf);
     const F = lvvoFassung(D), nf = (v) => nf1.format(v), lvs = (v) => nf(v) + " LVS";
     const hasDep = "deputat" in PS.colMap, hasErm = !!PS.raw.erm;
     $("#lvMissing").innerHTML = [
@@ -4504,10 +4505,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       !hasErm ? "ℹ Kein Blatt <b>Ermäßigungen</b> gefunden – es werden keine Ermäßigungen berücksichtigt." : ""
     ].filter(Boolean).join("<br>");
     $("#lvMissing").classList.toggle("hidden", hasDep && hasErm);
-    const act = used().filter((r) => inContract(r, D) && (!cf || clusterOf(r) === cf));
+    const act = used().filter((r) => inContract(r, D) && (!cf || clusterOf(r) === cf) && (!pf || profOf(r) === pf));
     const st = lvvoStats(act, D);
     const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
-    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · Cluster " + cf : " · ganze Fakultät"} · ${F.titel}, ${F.fassung}.`;
+    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · Cluster " + cf : pf ? "" : " · ganze Fakultät"}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.`;
     const quoteTxt = st.p9Quote == null ? "–" : nf(st.p9Quote) + " %";
     $("#lvKpis").innerHTML = [
       ["Regellehrverpflichtung", lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
@@ -4533,7 +4534,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     } });
     const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
     const row = (lbl2, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ""}><td>${lbl2}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? "–" : nf(o.p9Quote) + " %"}</td></tr>`;
-    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(esc(c), cs[c])).join("")}${row(cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
+    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(esc(c), cs[c])).join("")}${row(pf ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
     const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
     const lbl = (k) => {
       const g = F.gruende.find((x) => x.key === k);
@@ -4542,12 +4543,12 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#lvGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
     LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf };
     drawLvPersons();
-    renderLehre(cf);
+    renderLehre(cf, pf);
     renderDokuAuswahl();
     const gr = Object.values(F.gruppen).filter((g) => g.art !== "keine");
     $("#lvRules").innerHTML = `<p class="note" style="margin-top:0">${esc(F.titel)} · ${esc(F.fassung)} · gültig ab ${fmtD(parseIso(F.gueltigAb))} · Quelle: <a href="${esc(F.quelle)}" target="_blank" rel="noopener">${esc(F.quelle)}</a></p><div class="layout-grid"><div><h3 class="layout-h">Lehrverpflichtung je Semester</h3><table class="layout">${gr.map((g) => `<tr><td>${esc(g.label)}</td><td>${g.lvs} LVS ${g.art === "regel" ? "(Regel)" : "(höchstens)"} · ${g.ref}</td></tr>`).join("")}<tr><td>Teilzeit</td><td>anteilig nach VZÄ · § 2 Abs. 3</td></tr></table></div><div><h3 class="layout-h">Ermäßigungen</h3><table class="layout">${F.gruende.map((g) => `<tr><td>${esc(g.label)}</td><td>${g.maxPct ? `bis ${g.maxPct} % · ` : ""}${g.ref}</td></tr>`).join("")}<tr><td>Je Professur nach § 9</td><td>höchstens ${F.p9.profMax} LVS, für Forschung/Entwicklung/Transfer ${F.p9.profMaxForschung} LVS · ${F.p9.ref}</td></tr></table></div></div><p class="note">Annahmen dieser Auswertung: LfbA ab E13/A13 gehören zum zweiten Einstiegsamt (20 LVS), darunter 24 LVS. Befristete WiMi werden als „auch zur Weiterqualifikation beschäftigt“ gewertet (höchstens 4 LVS), unbefristete mit höchstens 8 LVS. Abweichungen lassen sich je Person in der Spalte „LVVO-Gruppe“ eintragen (Professur, LfbA 20, LfbA 24, WiMi, WiMi Qualifikation, keine). Ermäßigungen in Prozent beziehen sich auf die anteilige Lehrverpflichtung der Person.</p>`;
   }
-  function renderLehre(cf) {
+  function renderLehre(cf, pf) {
     const sems = [...new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.sem))].sort((a, b) => a - b);
     const sel = $("#lvSem"), prev = sel.value;
     if (!sems.length) {
@@ -4560,7 +4561,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const cur = semIdx(PS.today);
     sel.value = sems.includes(+prev) ? prev : String(sems.includes(cur) ? cur : sems[sems.length - 1]);
     const s = +sel.value, nf = (v) => nf1.format(v);
-    const list = used().filter((r) => !r.plan && (!cf || clusterOf(r) === cf));
+    const list = used().filter((r) => !r.plan && (!cf || clusterOf(r) === cf) && (!pf || profOf(r) === pf));
     const st = lehreStats(list, s);
     const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
     $("#lvLehreKpis").innerHTML = [
@@ -6328,13 +6329,15 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const p = selProf();
     return !p || profOf(r) === p;
   };
-  function fillProfSelect() {
-    const sel = $("#dtProf"), cur = selProf(), da = used().some((r) => r.prof);
-    $("#dtProfCtl").classList.toggle("hidden", !da);
-    const names = da ? [...new Set(used().filter((r) => inCluster(r) && inLab(r) && inOE(r)).map(profOf))].sort((a, b) => (a === NOPROF) - (b === NOPROF) || a.localeCompare(b, "de")) : [];
+  function fillProfAuswahl(selId, ctlId, scope) {
+    const sel = $("#" + selId), cur = sel.value ? decodeURIComponent(sel.value) : null, da = used().some((r) => r.prof);
+    $("#" + ctlId).classList.toggle("hidden", !da);
+    const names = da ? [...new Set(used().filter(scope).map(profOf))].sort((a, b) => (a === NOPROF) - (b === NOPROF) || a.localeCompare(b, "de")) : [];
     sel.innerHTML = '<option value="">Alle Professuren</option>' + names.map((n) => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join("");
     sel.value = names.includes(cur) ? encodeURIComponent(cur) : "";
+    return sel.value ? decodeURIComponent(sel.value) : null;
   }
+  var fillProfSelect = () => fillProfAuswahl("dtProf", "dtProfCtl", (r) => inCluster(r) && inLab(r) && inOE(r));
   function detailRows() {
     const q = $("#dtSearch").value.trim().toLowerCase();
     const all = $("#dtAll").checked, soon = $("#dtSoon").checked, T = PS.today;
@@ -6596,6 +6599,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const D = sel.value === "today" ? PS.today : semStart(+sel.value);
     fillClusterSelect($("#capCluster"));
     const cf = $("#capCluster").value || null, intakes = +$("#capIntakes").value;
+    const pf = fillProfAuswahl("capProf", "capProfCtl", (r) => !cf || clusterOf(r) === cf);
     const Q = $("#capSource").value || "lvvo", LV = Q === "lvvo";
     const hasDep = "deputat" in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = "cnw" in sm && "pl" in sm;
     $("#capMissing").innerHTML = [
@@ -6696,7 +6700,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const head = (first) => `<tr><th>${first}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Erforderlich je Jahr</th><th class="n">Bilanz</th><th class="n">Auslastung</th></tr>`;
     const fehlend = ohneAngebot.filter((c) => reqBy[c]);
     $("#capClTable").innerHTML = `<table>${head("Cluster")}${cls.map((c) => row(esc(c), cs[c], reqBy[c] ?? null)).join("")}${row("Fakultät gesamt", T, reqTot, "tot")}</table>` + (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map((c) => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(", ")} – in „Fakultät gesamt“ enthalten.</p>` : "");
-    const oeAct = act.filter((r) => !cf || clusterOf(r) === cf);
+    const oeAct = act.filter((r) => (!cf || clusterOf(r) === cf) && (!pf || profOf(r) === pf));
     const oeKeys = [...new Set(oeAct.map((r) => clusterOf(r) + "\0" + oeOf(r)))].sort(labSort);
     const os = Object.fromEntries(oeKeys.map((k) => [k, capStats(oeAct.filter((r) => clusterOf(r) + "\0" + oeOf(r) === k), D, Q)]));
     const oeLabels = oeKeys.map((k) => {
@@ -6722,7 +6726,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const rowO = (lbl, st, share) => `<tr><td>${lbl}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join("")}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? "" : nf1.format(share) + " %"}</td></tr>`;
     const headO = `<tr><th>Organisationseinheit</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
     const offen = (c) => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
-    $("#capOeTable").innerHTML = !oeCl.length ? '<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag.</p>' : `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button><span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? "Cluster" : "Clustern"}</span></div>` + oeCl.map((c) => {
+    $("#capOeTable").innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${pf ? ` für die Professur ${esc(pf)}` : ""}.</p>` : `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button><span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? "Cluster" : "Clustern"}${pf ? ` · nur Professur ${esc(pf)}` : ""}</span></div>` + oeCl.map((c) => {
       const cst = capStats(oeAct.filter((r) => clusterOf(r) === c), D, Q), keys = oeShown.filter((k) => k.startsWith(c + "\0"));
       return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${esc(c)}</b><span class="ksum">${keys.length} ${keys.length === 1 ? "Organisationseinheit" : "Organisationseinheiten"} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary><div style="overflow-x:auto"><table>${headO}${keys.map((k) => rowO(esc(k.split("\0")[1]), os[k], pctR(os[k].sws, cst.sws))).join("")}</table></div></details>`;
     }).join("");
@@ -7200,8 +7204,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#dtLab").onchange = renderDetail;
     $("#dtOE").onchange = renderDetail;
     $("#dtProf").onchange = renderDetail;
-    ["#capWhen", "#capCluster", "#capIntakes", "#capSource"].forEach((x) => $(x).onchange = renderCapacity);
-    ["#lvWhen", "#lvCluster", "#lvSem"].forEach((x) => $(x).onchange = renderLvvo);
+    ["#capWhen", "#capCluster", "#capProf", "#capIntakes", "#capSource"].forEach((x) => $(x).onchange = renderCapacity);
+    ["#lvWhen", "#lvCluster", "#lvProf", "#lvSem"].forEach((x) => $(x).onchange = renderLvvo);
     $("#dkJahr").onchange = renderLvvo;
     $("#dkShow").onclick = showDoku;
     $("#dkPrint").onclick = printDoku;

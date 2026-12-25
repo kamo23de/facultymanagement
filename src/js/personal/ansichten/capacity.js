@@ -5,7 +5,7 @@ import {css, fmtD, nf1, pctR, semIdx, semLabel, semStart, sumR} from '../util.js
 import {PS} from '../state.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterList, isPartlyResting, used} from '../model.js';
-import {labSort, oeOf} from './detail.js';
+import {fillProfAuswahl, labSort, oeOf, profOf} from './detail.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, charts, endLabels, legendHtml, mkChart} from '../charts.js';
 import {capBeitrag, capStats} from '../teaching.js';
@@ -35,6 +35,8 @@ export function renderCapacity() {
   const D = sel.value === 'today' ? PS.today : semStart(+sel.value);
   fillClusterSelect($('#capCluster'));
   const cf = $('#capCluster').value || null, intakes = +$('#capIntakes').value;
+  // Professur wirkt nur auf die Kapazität je Organisationseinheit; Bilanz und Studiengänge bleiben je Cluster
+  const pf = fillProfAuswahl('capProf', 'capProfCtl', r => !cf || clusterOf(r) === cf);
   const Q = $('#capSource').value || 'lvvo', LV = Q === 'lvvo';
   const hasDep = 'deputat' in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = 'cnw' in sm && 'pl' in sm;
   $('#capMissing').innerHTML = [!hasDep ? (LV ? '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO.' : '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden.') : '',
@@ -100,7 +102,7 @@ export function renderCapacity() {
     (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map(c => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(', ')} – in „Fakultät gesamt“ enthalten.</p>` : '');
 
   // ---- je Organisationseinheit ----
-  const oeAct = act.filter(r => !cf || clusterOf(r) === cf);
+  const oeAct = act.filter(r => (!cf || clusterOf(r) === cf) && (!pf || profOf(r) === pf));
   const oeKeys = [...new Set(oeAct.map(r => clusterOf(r) + '\u0000' + oeOf(r)))].sort(labSort);
   const os = Object.fromEntries(oeKeys.map(k => [k, capStats(oeAct.filter(r => clusterOf(r) + '\u0000' + oeOf(r) === k), D, Q)]));
   const oeLabels = oeKeys.map(k => { const [c, o] = k.split('\u0000'); return cf ? o : `${o} (${c})`; });
@@ -115,9 +117,9 @@ export function renderCapacity() {
   const rowO = (lbl, st, share) => `<tr><td>${lbl}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? '' : nf1.format(share) + ' %'}</td></tr>`;
   const headO = `<tr><th>Organisationseinheit</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
   const offen = c => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
-  $('#capOeTable').innerHTML = !oeCl.length ? '<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag.</p>' :
+  $('#capOeTable').innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${pf ? ` für die Professur ${esc(pf)}` : ''}.</p>` :
     `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button>` +
-    `<span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}</span></div>` +
+    `<span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
     oeCl.map(c => {
       const cst = capStats(oeAct.filter(r => clusterOf(r) === c), D, Q), keys = oeShown.filter(k => k.startsWith(c + '\u0000'));
       return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${esc(c)}</b>` +
