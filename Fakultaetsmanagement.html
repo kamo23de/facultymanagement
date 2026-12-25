@@ -768,6 +768,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="card">
       <div class="row">
         <label class="ctl">Cluster <select id="tlCluster" data-inhalt></select></label>
+        <label class="ctl hidden" id="tlProfCtl">Professur <select id="tlProf" data-inhalt></select></label>
         <label class="ctl">Gliedern nach <select id="tlGroup"><option value="oe">Organisationseinheit</option><option value="labor">Laborbereich</option><option value="kreis">Mitarbeiterkreis</option></select></label>
         <label class="ctl">Mitarbeiterkreis <select id="tlKreis" data-inhalt></select></label>
         <label class="ctl">Zeitraum bis <select id="tlRange"><option value="10">10 Semester</option><option value="20" selected>20 Semester</option></select></label>
@@ -3021,10 +3022,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (PS.refill && D > PS.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= PS.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende) && !(r.nachAb != null && r.nachAb <= D)) return "v";
     return null;
   }
-  function snapshot(D, clusterFilter) {
+  function snapshot(D, clusterFilter, keep) {
     const res = { total: 0, b: 0, v: 0, byKreis: {}, byCluster: {}, cell: {} };
     for (const r of used()) {
       if (clusterFilter && clusterOf(r) !== clusterFilter) continue;
+      if (keep && !keep(r)) continue;
       const st = status(r, D);
       if (!st) continue;
       const w = st === "v" ? PS.measure === "vzae" ? r.vz || 0 : 1 : valAt(r, D), k = kreisOf(r), c = clusterOf(r);
@@ -5596,6 +5598,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const cur = semIdx(PS.today), s0 = cur - 2, s1 = cur + +$("#tlRange").value, A = semStart(s0), B = semEnd(s1);
     const X = (d) => Math.max(0, Math.min(100, (d - A) / (B - A + 1) * 100));
     const recs = withPlan(true, () => used());
+    const pf = withPlan(true, () => fillProfAuswahl("tlProf", "tlProfCtl", (r) => !cf || clusterOf(r) === cf));
     const gs = $("#tlGroup"), profOpt = gs.querySelector('option[value="prof"]'), mitProf2 = recs.some((r) => r.prof);
     if (mitProf2 && !profOpt) gs.querySelector('option[value="labor"]').insertAdjacentHTML("afterend", '<option value="prof">Professur</option>');
     if (!mitProf2 && profOpt) {
@@ -5604,7 +5607,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     }
     const inRange = (r) => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
     const openEnd = (r) => !r.plan && r.ende != null && r.ende >= PS.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
-    let rows = recs.filter((r) => inRange(r) && (!cf || clusterOf(r) === cf) && (!kf || kreisOf(r) === kf));
+    let rows = recs.filter((r) => inRange(r) && (!cf || clusterOf(r) === cf) && (!pf || profOf(r) === pf) && (!kf || kreisOf(r) === kf));
     const isChildRow = (r) => r.vertretene && rows.includes(r.vertretene) || r.plan && r.plan.type === "nach" && r.planOf && rows.some((x) => x.row === r.planOf.row);
     if (need) rows = rows.filter((r) => openEnd(r) || r.plan || r.planMod || nachFor(r).length);
     const top = rows.filter((r) => !isChildRow(r));
@@ -5658,7 +5661,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person);
     });
     $$("#tlBox .tl-bar, #tlBox .tl-gap").forEach((el) => el.onclick = (e) => tlMenu(e, el.dataset.row ? +el.dataset.row : +el.dataset.gap));
-    renderPlanEffect(cf);
+    renderPlanEffect(cf, pf);
     renderPlanList();
   }
   function tipOf(r) {
@@ -5693,12 +5696,12 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       if (b.dataset.act === "del") deletePlanItem(r.plan.id);
     });
   }
-  function renderPlanEffect(cf) {
+  function renderPlanEffect(cf, pf = null) {
     const cur = semIdx(PS.today), sems = [];
     for (let i = cur; i <= cur + 20; i++) sems.push(i);
-    const v = (on) => withPlan(on, () => sems.map((i) => snapshot(semStart(i), cf).b));
+    const v = (on) => withPlan(on, () => sems.map((i) => snapshot(semStart(i), cf, pf && ((r) => profOf(r) === pf)).b));
     const ist = v(false), pl = v(true);
-    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · Cluster " + cf : " · Fakultät"}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
+    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · Cluster " + cf : pf ? "" : " · Fakultät"}${pf ? " · Professur " + pf : ""}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
     $("#tlEffLg").innerHTML = legendHtml([[css("--muted"), "Ist"], [css("--s7"), "Plan"]]);
     mkChart("cPlanEff", {
       type: "line",
@@ -5820,7 +5823,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const c = () => $("#pfCluster").value;
       unitSelect("pfOe", "oe", c(), it.oe || pre.oe || "");
       unitSelect("pfLab", "labor", c(), it.labor || pre.labor || "");
-      if ($("#pfProf")) unitSelect("pfProf", "prof", c(), it.prof || pre.prof || "");
+      if ($("#pfProf")) unitSelect("pfProf", "prof", c(), it.prof || pre.prof || ($("#tlProf").value && $("#tlProf").value !== encodeURIComponent("(ohne Professur)") ? decodeURIComponent($("#tlProf").value) : ""));
       const keep = (id, field) => $("#" + id).value === "__neu" ? unitValue(id) : unitsInCluster(c(), field).includes(unitValue(id)) ? unitValue(id) : "";
       $("#pfCluster").onchange = () => {
         const o = keep("pfOe", "oe"), l = keep("pfLab", "labor"), p = $("#pfProf") && keep("pfProf", "prof");
@@ -7229,7 +7232,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       setPlSub(b.dataset.v);
       renderStellen();
     });
-    ["#tlCluster", "#tlGroup", "#tlKreis", "#tlRange", "#tlNeed"].forEach((x) => $(x).onchange = renderTimeline);
+    ["#tlCluster", "#tlProf", "#tlGroup", "#tlKreis", "#tlRange", "#tlNeed"].forEach((x) => $(x).onchange = renderTimeline);
     ["#gStud", "#gWimi", "#gTol", "#gKpi", "#gWithPlan"].forEach((x) => $(x).onchange = renderGoals);
     $("#plName").onchange = () => {
       SPLAN.name = $("#plName").value.trim() || "Planung";

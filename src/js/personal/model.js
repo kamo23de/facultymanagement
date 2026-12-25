@@ -31,10 +31,11 @@ export function status(r, D) {
   if (PS.refill && D > PS.today && !r.kw && !isVertretung(r) && r.ende != null && r.ende >= PS.today && r.ende < D && !(r.beginn != null && r.beginn > r.ende) && !(r.nachAb != null && r.nachAb <= D)) return 'v';
   return null;
 }
-export function snapshot(D, clusterFilter) {
+export function snapshot(D, clusterFilter, keep) {
   const res = {total: 0, b: 0, v: 0, byKreis: {}, byCluster: {}, cell: {}};
   for (const r of used()) {
     if (clusterFilter && clusterOf(r) !== clusterFilter) continue;
+    if (keep && !keep(r)) continue;
     const st = status(r, D); if (!st) continue;
     // besetzt: wirksamer Anteil am Tag D; offene Stelle (Szenario): voller Stellenumfang des ausgelaufenen Vertrags
     const w = st === 'v' ? (PS.measure === 'vzae' ? (r.vz || 0) : 1) : valAt(r, D), k = kreisOf(r), c = clusterOf(r);
