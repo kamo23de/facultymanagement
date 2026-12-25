@@ -345,3 +345,24 @@ test('Raum-Forecast: Cluster ohne Raum mit Arbeitsplätzen im gewählten Gebäud
     S.fc.cl = '';
   }
 });
+
+test('Raum-Forecast: Laborbereiche und Professuren ohne Raum mit Arbeitsplätzen im Gebäude stehen nicht zur Auswahl', () => {
+  const {S, html, elemente} = demo();
+  const werte = f => { const m = elemente.get('#fcFilter').innerHTML.match(new RegExp(`data-fcwahl="${f}">([^]*?)</select>`)); return m ? [...m[1].matchAll(/value="([^"]+)"/g)].map(x => x[1].replace(/&amp;/g, '&')) : []; };
+  html('fc');
+  assert.ok(werte('lab').includes('Musterbereich West'));
+  S.fc.lab = 'Musterbereich West'; S.fc.geb = 'AA'; html('fc');
+  assert.ok(!werte('lab').includes('Musterbereich West'), 'Laborbereich ohne Raum in AA entfällt');
+  assert.equal(S.fc.lab, '', 'die Auswahl entfällt mit');
+  for (const geb of ['', 'AA', 'AD', 'SB', 'SO']) {
+    S.fc.geb = geb; S.fc.cl = ''; S.fc.lab = ''; S.fc.prof = ''; html('fc');
+    for (const lab of werte('lab')) {
+      S.fc.lab = lab; S.fc.prof = ''; html('fc');
+      assert.doesNotMatch(elemente.get('#fcKpis').innerHTML, /in den 0 Räumen/, `${geb} / ${lab}`);
+      for (const prof of werte('prof')) {
+        S.fc.prof = prof; html('fc');
+        assert.doesNotMatch(elemente.get('#fcKpis').innerHTML, /in den 0 Räumen/, `${geb} / ${lab} / ${prof}`);
+      }
+    }
+  }
+});
