@@ -6,7 +6,7 @@
 //
 // Einstellungen (Cloudflare → Worker → Settings → Variables and Secrets):
 //   GITHUB_TOKEN     (Secret)  Fine-grained Token, nur für das Feedback-Repository, Recht „Issues: Read and write“
-//   GITHUB_REPO      (Text)    z. B. kamo23de/iui_planung_feedback
+//   GITHUB_REPO      (Text)    z. B. kamo23de/app_feedback
 //   ALLOWED_ORIGINS  (Text)    erlaubte Herkunft, kommagetrennt, z. B. https://kamo23de.github.io,null
 //                              („null“ = lokal geöffnete HTML-Datei). Leer = jede Herkunft.
 // Anleitung: feedback-worker/ANLEITUNG.md

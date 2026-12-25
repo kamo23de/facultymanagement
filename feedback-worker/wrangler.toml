@@ -5,5 +5,5 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 
 [vars]
-GITHUB_REPO = "kamo23de/iui_planung_feedback"
+GITHUB_REPO = "kamo23de/app_feedback"
 ALLOWED_ORIGINS = "https://kamo23de.github.io,null"
