@@ -155,3 +155,16 @@ test('Detailansicht: Filter „Professur“ nur mit Professuren in der Personall
   assert.equal(ohne.elemente.get('#dtProf').innerHTML, '<option value="">Alle Professuren</option>', 'keine Einträge; das Feld ist ausgeblendet');
   assert.equal(ohne.get('$')('#dtProf').value, '');
 });
+
+test('Kapazität und Lehrverpflichtung: Filter „Professur“ nur mit Professuren in der Personalliste', () => {
+  const {get, elemente} = lade(), $ = get('$');
+  assert.equal(get('fillProfAuswahl')('lvProf', 'lvProfCtl', () => true), null);
+  assert.match(elemente.get('#lvProf').innerHTML, /Alle Professuren.*Professur Optik.*Professur Physik.*\(ohne Professur\)/s);
+  $('#lvProf').value = encodeURIComponent('Professur Physik');
+  assert.equal(get('fillProfAuswahl')('lvProf', 'lvProfCtl', () => true), 'Professur Physik');
+  assert.equal(get('fillProfAuswahl')('lvProf', 'lvProfCtl', r => r.name !== 'Buche'), null, 'nicht mehr in der Auswahl → zurückgesetzt');
+
+  const ohne = lade({profPl: false});
+  assert.equal(ohne.get('fillProfAuswahl')('capProf', 'capProfCtl', () => true), null);
+  assert.equal(ohne.elemente.get('#capProf').innerHTML, '<option value="">Alle Professuren</option>');
+});

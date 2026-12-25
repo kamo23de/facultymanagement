@@ -80,15 +80,20 @@ export const NOPROF = '(ohne Professur)';
 export const profOf = r => r.prof || NOPROF;
 export const selProf = () => $('#dtProf').value ? decodeURIComponent($('#dtProf').value) : null;
 export const inProf = r => { const p = selProf(); return !p || profOf(r) === p; };
-/* Professuren: nur, wenn die Personalliste sie nennt; eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
-export function fillProfSelect() {
-  const sel = $('#dtProf'), cur = selProf(), da = used().some(r => r.prof);
-  $('#dtProfCtl').classList.toggle('hidden', !da);
-  const names = da ? [...new Set(used().filter(r => inCluster(r) && inLab(r) && inOE(r)).map(profOf))]
+/* Auswahlliste „Professur“ (Detailansicht, Kapazität, Lehrverpflichtung): nur, wenn die Personalliste Professuren nennt,
+   sonst ausgeblendet und leer. scope schränkt die angebotenen Professuren ein (z. B. auf den gewählten Cluster).
+   Rückgabe: gewählte Professur oder null. */
+export function fillProfAuswahl(selId, ctlId, scope) {
+  const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null, da = used().some(r => r.prof);
+  $('#' + ctlId).classList.toggle('hidden', !da);
+  const names = da ? [...new Set(used().filter(scope).map(profOf))]
     .sort((a, b) => ((a === NOPROF) - (b === NOPROF)) || a.localeCompare(b, 'de')) : [];
   sel.innerHTML = '<option value="">Alle Professuren</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
+  return sel.value ? decodeURIComponent(sel.value) : null;
 }
+/* Detailansicht: eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
+export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inOE(r));
 
 export function detailRows() {
   const q = $('#dtSearch').value.trim().toLowerCase();
