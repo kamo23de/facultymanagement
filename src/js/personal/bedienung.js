@@ -91,8 +91,8 @@ export function initPersonal() {
   $('#dtLab').onchange = renderDetail;
   $('#dtOE').onchange = renderDetail;
   $('#dtProf').onchange = renderDetail;
-  ['#capWhen', '#capCluster', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
-  ['#lvWhen', '#lvCluster', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
+  ['#capWhen', '#capCluster', '#capLab', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
+  ['#lvWhen', '#lvCluster', '#lvLab', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
   $('#dkJahr').onchange = renderLvvo;
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
   $('#lvCsv').onclick = zeitkontoCsv;

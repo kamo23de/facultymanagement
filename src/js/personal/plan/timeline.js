@@ -6,7 +6,7 @@ import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {clusterList, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
 import {showPerson} from '../ansichten/person.js';
-import {fillProfAuswahl, labKey, labLabel, labSort, profOf} from '../ansichten/detail.js';
+import {fillLabAuswahl, fillProfAuswahl, labKey, labLabel, profOf} from '../ansichten/detail.js';
 import {axis, legendHtml, mkChart} from '../charts.js';
 import {deletePlanItem, editPlanItem, openPlanForm} from './form.js';
 import {modFor, nachFor, planDesc, planFind, SPLAN} from './scenario.js';
@@ -24,11 +24,7 @@ export function renderTimeline() {
   const recs = withPlan(true, () => used());
   // Filter „Laborbereich“ (Laborbereiche des gewählten Clusters) und „Professur“ (nur, wenn die Personalliste
   // Professuren nennt; Professuren des gewählten Clusters und Laborbereichs); Planmaßnahmen zählen mit
-  const ls = $('#tlLab'), l0 = ls.value ? decodeURIComponent(ls.value) : null;
-  const labs = [...new Set(recs.filter(r => !cf || clusterOf(r) === cf).map(labKey))].sort(labSort);
-  ls.innerHTML = '<option value="">Alle Laborbereiche</option>' + labs.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
-  ls.value = labs.includes(l0) ? encodeURIComponent(l0) : '';
-  const lf = ls.value ? decodeURIComponent(ls.value) : null;
+  const lf = withPlan(true, () => fillLabAuswahl('tlLab', cf, r => !cf || clusterOf(r) === cf));
   const pf = withPlan(true, () => fillProfAuswahl('tlProf', 'tlProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf)));
   // Gliederung nach Professur nur, wenn die Personalliste Professuren nennt (Eintrag nach „Laborbereich“)
   const gs = $('#tlGroup'), profOpt = gs.querySelector('option[value="prof"]'), mitProf = recs.some(r => r.prof);
