@@ -6393,8 +6393,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     });
   }
   function fillLabSelect() {
-    const sel = $("#dtLab"), cur = selLab(), cf = $("#dtCluster").value || null;
-    const keys = [...new Set(used().filter((r) => !cf || clusterOf(r) === cf).map(labKey))].sort(labSort);
+    const sel = $("#dtLab"), cur = selLab(), cf = $("#dtCluster").value || null, all = $("#dtAll").checked;
+    const keys = [...new Set(used().filter((r) => (!cf || clusterOf(r) === cf) && (all || inContract(r, PS.today))).map(labKey))].sort(labSort);
     sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map((k) => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join("");
     sel.value = keys.includes(cur) ? encodeURIComponent(cur) : "";
   }
@@ -7260,7 +7260,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       $$("#dtGroup button").forEach((x) => x.classList.toggle("on", x === b));
       renderDetailList();
     });
-    ["#dtAll", "#dtSoon"].forEach((x) => $(x).onchange = renderDetailList);
+    $("#dtAll").onchange = renderDetail;
+    $("#dtSoon").onchange = renderDetailList;
     $("#dtSearch").oninput = renderDetailList;
     $("#dtCsv").onclick = detailCsv;
     $("#dtExpand").onclick = () => {

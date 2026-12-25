@@ -97,7 +97,8 @@ export function initPersonal() {
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
   $('#lvCsv').onclick = zeitkontoCsv;
   $$('#dtGroup button').forEach(b => b.onclick = () => { DT.group = b.dataset.v; $$('#dtGroup button').forEach(x => x.classList.toggle('on', x === b)); renderDetailList(); });
-  ['#dtAll', '#dtSoon'].forEach(x => $(x).onchange = renderDetailList);
+  $('#dtAll').onchange = renderDetail;   // auch die Auswahl der Laborbereiche hängt davon ab
+  $('#dtSoon').onchange = renderDetailList;
   $('#dtSearch').oninput = renderDetailList;
   $('#dtCsv').onclick = detailCsv;
   $('#dtExpand').onclick = () => { DT.expanded = !DT.expanded; renderDetailList(); };

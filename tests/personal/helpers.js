@@ -16,9 +16,10 @@ let seq = 1000;
 /** Lädt die App, baut eine Personaltabelle aus `people` (Objekte mit Kurznamen wie oben) und
  *  führt Einlesen und Datenprüfung aus. reductions: Zeilen des Blatts „Ermäßigungen“ als Objekte
  *  {pnr, grund, lvs, pct, von, bis}; teaching: Zeilen des Blatts „Lehre“ als Objekte {pnr, sem, titel, art, sws, anteil, anzahl, lvs}.
+ *  elemente: Map für Platzhalter-Elemente, damit ein Test Auswahlfelder setzen und lesen kann.
  *  Rückgabe: {get, S, rec(pnr), issues(pnr?)}. */
-function setup(people, {today = '26.11.2026', students = null, reductions = null, teaching = null, header = HEADER, excludeDup = true} = {}) {
-  const get = loadApp();
+function setup(people, {today = '26.11.2026', students = null, reductions = null, teaching = null, header = HEADER, excludeDup = true, elemente = null} = {}) {
+  const get = loadApp({elemente});
   const rows = [header].concat(people.map(p => {
     const o = Object.assign({pnr: String(seq++)}, BASE, p);
     return header.map(h => { const k = Object.keys(KEY).find(x => KEY[x] === h); return k in o ? o[k] : null; });

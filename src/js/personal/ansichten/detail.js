@@ -106,9 +106,11 @@ export function detailRows() {
     return true;
   });
 }
+/* Laborbereiche des gewählten Clusters, nur mit Verträgen am Stichtag (sonst wäre die Auswahl leer);
+   mit „auch ausgelaufene und künftige Verträge“ alle */
 export function fillLabSelect() {
-  const sel = $('#dtLab'), cur = selLab(), cf = $('#dtCluster').value || null;
-  const keys = [...new Set(used().filter(r => !cf || clusterOf(r) === cf).map(labKey))].sort(labSort);
+  const sel = $('#dtLab'), cur = selLab(), cf = $('#dtCluster').value || null, all = $('#dtAll').checked;
+  const keys = [...new Set(used().filter(r => (!cf || clusterOf(r) === cf) && (all || inContract(r, PS.today))).map(labKey))].sort(labSort);
   sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
   sel.value = keys.includes(cur) ? encodeURIComponent(cur) : '';
 }
