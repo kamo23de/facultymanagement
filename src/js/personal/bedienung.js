@@ -90,6 +90,7 @@ export function initPersonal() {
   $('#dtCluster').onchange = renderDetail;
   $('#dtLab').onchange = renderDetail;
   $('#dtOE').onchange = renderDetail;
+  $('#dtProf').onchange = renderDetail;
   ['#capWhen', '#capCluster', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
   ['#lvWhen', '#lvCluster', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
   $('#dkJahr').onchange = renderLvvo;
