@@ -625,6 +625,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="Org-Einheit" aria-label="Org-Einheit"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl hidden" id="plClCtl">Cluster <select id="plCl" data-inhalt></select></label>
+        <label class="ctl hidden" id="plProfCtl">Professur <select id="plProf" data-inhalt></select></label>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
         <input type="search" id="plRaum" placeholder="Raum, Person, Einheit" aria-label="Raum suchen">
         <label class="ctl"><input type="checkbox" id="plNurFrei" checked> nur mit freien Plätzen</label><span class="note" id="plAnzahl" data-inhalt></span></div>
@@ -1224,7 +1225,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     // Flächenbilanz: Filter und Vergleich
     sort: {},
     // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
-    plan: { wahl: null, person: "", cl: "", geb: "", raum: "", nurFrei: true }
+    plan: { wahl: null, person: "", cl: "", prof: "", geb: "", raum: "", nurFrei: true }
     // Planung: Auswahl und Filter (Änderungen: plan.js)
   };
 
@@ -3518,10 +3519,10 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     $("#fcLeer").classList.toggle("hidden", da);
     if (!da) return;
     if (!mitProf()) S.fc.prof = "";
-    const imCluster2 = S.personal.filter((p) => !S.fc.cl || p.cluster === S.fc.cl);
+    const imCluster = S.personal.filter((p) => !S.fc.cl || p.cluster === S.fc.cl);
     if (S.fc.cl && !S.personal.some((p) => p.cluster === S.fc.cl)) S.fc.cl = "";
-    if (S.fc.lab && !imCluster2.some((p) => p.laborbereich === S.fc.lab)) S.fc.lab = "";
-    if (S.fc.prof && S.fc.prof !== OHNE_PROF && !imCluster2.some((p) => p.professur === S.fc.prof)) S.fc.prof = "";
+    if (S.fc.lab && !imCluster.some((p) => p.laborbereich === S.fc.lab)) S.fc.lab = "";
+    if (S.fc.prof && S.fc.prof !== OHNE_PROF && !imCluster.some((p) => p.professur === S.fc.prof)) S.fc.prof = "";
     const F = S.fc, alle = forecastListe(), bis = alle.filter((e) => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
     const plan = planAktiv(), raeume = raeumeMitPlan().filter((r) => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen2 = new Set(bis.map((e) => e.r.key));
     const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
@@ -3535,7 +3536,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
     const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
     const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
-    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("cl", "Cluster", "Alle", eindeutig(S.personal.map((p) => p.cluster))) + wahl("lab", "Laborbereich", "Alle", eindeutig(imCluster2.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(imCluster2.map((p) => p.professur)), [OHNE_PROF, OHNE_PROF]]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
+    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("cl", "Cluster", "Alle", eindeutig(S.personal.map((p) => p.cluster))) + wahl("lab", "Laborbereich", "Alle", eindeutig(imCluster.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(imCluster.map((p) => p.professur)), [OHNE_PROF, OHNE_PROF]]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
     const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
     const unbekannt = raeume.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
     $("#fcKpis").innerHTML = [
@@ -3725,8 +3726,9 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   var rangVon = (key) => raumRang(S.raeume.find((r) => r.key === key));
   var PERSONEN = [{ id: "name", t: "Person", w: name }, { id: "raum", t: "Raum", w: (z) => rangVon(z.nach) }];
   var passt = (q, ...t) => !q || t.join(" ").toLowerCase().includes(q.trim().toLowerCase());
-  var imCluster = (cl, z) => !cl || (z.pl ? z.pl.cluster === cl : !!z.neu);
-  var raumImCluster = (cl, b) => !cl || [...b.personen, ...b.raum.personen].some((z) => z.pl?.cluster === cl) || !b.personen.length && !b.raum.personen.length;
+  var passtPl = (P, pl) => (!P.cl || pl.cluster === P.cl) && passtProf(P.prof, pl.professur);
+  var imFilter = (P, z) => !P.cl && !P.prof || (z.pl ? passtPl(P, z.pl) : !!z.neu);
+  var raumImFilter = (P, b) => !P.cl && !P.prof || [...b.personen, ...b.raum.personen].some((z) => z.pl && passtPl(P, z.pl)) || !b.personen.length && !b.raum.personen.length;
   function renderPlan() {
     const P = S.plan, tag = Math.max(P.tag ?? S.heute, S.heute), spaeter = tag > S.heute, bel = [...planBelegung(tag).values()], ch = aenderungen(), st = planStellen(), zu = zuordnungen().filter((z) => !istWeg(z, tag));
     $("#plTag").value = isoText(tag);
@@ -3737,6 +3739,11 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     if (P.cl && !cls.includes(P.cl)) P.cl = "";
     $("#plClCtl").classList.toggle("hidden", !cls.length);
     $("#plCl").innerHTML = '<option value="">Alle Cluster</option>' + cls.map((c) => `<option${c === P.cl ? " selected" : ""}>${esc(c)}</option>`).join("");
+    const mitProf2 = zu.some((z) => z.pl?.professur);
+    const profs = [...new Set(zu.filter((z) => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl)).map((z) => z.pl.professur))].sort((a, b) => a.localeCompare(b, "de"));
+    if (P.prof && (!mitProf2 || P.prof !== OHNE_PROF && !profs.includes(P.prof))) P.prof = "";
+    $("#plProfCtl").classList.toggle("hidden", !mitProf2);
+    $("#plProf").innerHTML = '<option value="">Alle Professuren</option>' + [...profs, OHNE_PROF].map((c) => `<option${c === P.prof ? " selected" : ""}>${esc(c)}</option>`).join("");
     if (P.wahl && !zu.some((z) => z.id === P.wahl)) P.wahl = null;
     $("#plKpis").innerHTML = [
       ["Änderungen", ch.length, ""],
@@ -3744,7 +3751,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["überzählig belegt geplant", sumBy(bel, (b) => b.ueber), `bisher ${nf0.format(sumBy(bel, (b) => b.raum.ueber))}`],
       ["Personen ohne Raum", zu.filter((z) => z.nach == null).length, ""]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
-    const pl = sortiere("personen", PERSONEN, zu.filter((z) => imCluster(P.cl, z) && passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), "de")));
+    const pl = sortiere("personen", PERSONEN, zu.filter((z) => imFilter(P, z) && passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), "de")));
     $("#plPersKopf").innerHTML = PERSONEN.map((c) => `<span ${sortAttr("personen", c.id)} role="button" title="Nach ${c.t} sortieren">${c.t}</span>`).join("");
     const box = $("#plPersonen"), oben = box.scrollTop;
     box.innerHTML = pl.length ? pl.map((z) => `<button class="plp${z.id === P.wahl ? " on" : ""}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}${z.stelle ? ` <small>ab ${datumText(z.ab)}</small>` : ""}</span><span class="${z.nach == null ? "sev-W" : "note"}">${esc(label(z.nach))}${!z.stelle && z.nach !== z.von || z.stelle?.raum !== void 0 ? " ●" : ""}</span></button>`).join("") : '<p class="note">Keine Person gefunden.</p>';
@@ -3754,7 +3761,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const gebs = [...new Set(bel.map((b) => b.raum.geb))];
     if (P.geb && !gebs.includes(P.geb)) P.geb = "";
     $("#plGeb").innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map((g) => `<option${g === P.geb ? " selected" : ""}>${esc(g)}</option>`).join("");
-    const rl = bel.filter((b) => (!P.geb || b.raum.geb === P.geb) && raumImCluster(P.cl, b) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
+    const rl = bel.filter((b) => (!P.geb || b.raum.geb === P.geb) && raumImFilter(P, b) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
     $("#plAnzahl").textContent = `${nf0.format(rl.length)} Räume`;
     $("#plRaeume").innerHTML = rl.length ? rl.map((b) => {
       const r = b.raum, unbekannt = Math.max(0, b.belegt - b.personen.length);
@@ -7374,7 +7381,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     uebernehmePersonal(personal && dateien.find((d) => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map((b) => b.blatt));
     Object.assign(S, { raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && { personal, abgl, heute }), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)] });
     planLeeren();
-    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", cl: "", lab: "", prof: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", cl: "", geb: "", raum: "", nurFrei: true } });
+    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", cl: "", lab: "", prof: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", cl: "", prof: "", geb: "", raum: "", nurFrei: true } });
     ["#frSuche", "#plPerson", "#plRaum"].forEach((s) => {
       $(s).value = "";
     });
@@ -7583,6 +7590,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     };
     $("#plCl").onchange = (e) => {
       S.plan.cl = e.target.value;
+      renderPlan();
+    };
+    $("#plProf").onchange = (e) => {
+      S.plan.prof = e.target.value;
       renderPlan();
     };
     $("#plTag").onchange = (e) => {

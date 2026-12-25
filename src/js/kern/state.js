@@ -20,5 +20,5 @@ export const S = {
   nutz: {ebene: 'laborbereich', wahl: ''},   // Organisation: gezeigte Ebene und gewählte Einheit
   bil: {org: '', geb: '', recht: '', form: '', gruppe: 'geb'},   // Flächenbilanz: Filter und Vergleich
   sort: {},         // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
-  plan: {wahl: null, person: '', cl: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)
+  plan: {wahl: null, person: '', cl: '', prof: '', geb: '', raum: '', nurFrei: true}   // Planung: Auswahl und Filter (Änderungen: plan.js)
 };
