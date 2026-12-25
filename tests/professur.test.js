@@ -140,3 +140,18 @@ test('Neue Stelle: Professuren je Cluster zur Auswahl; die Planstelle trägt die
   get('planTouch')();
   assert.equal(get('planRecords')().find(x => x.plan && x.plan.type === 'nach').prof, nach.prof, 'Nachbesetzung übernimmt die Professur');
 });
+
+test('Detailansicht: Filter „Professur“ nur mit Professuren in der Personalliste, Liste je Auswahl', () => {
+  const {get, elemente} = lade(), $ = get('$');
+  get('fillProfSelect')();
+  assert.match(elemente.get('#dtProf').innerHTML, /Alle Professuren.*Professur Optik.*Professur Physik.*\(ohne Professur\)/s);
+  $('#dtProf').value = encodeURIComponent('Professur Optik');
+  assert.deepEqual(plain(get('detailRows')().map(r => r.name)), ['Ahorn']);
+  $('#dtProf').value = encodeURIComponent('(ohne Professur)');
+  assert.deepEqual(plain(get('detailRows')().map(r => r.name)), ['Eibe']);
+
+  const ohne = lade({profPl: false});
+  ohne.get('fillProfSelect')();
+  assert.equal(ohne.elemente.get('#dtProf').innerHTML, '<option value="">Alle Professuren</option>', 'keine Einträge; das Feld ist ausgeblendet');
+  assert.equal(ohne.get('$')('#dtProf').value, '');
+});

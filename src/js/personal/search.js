@@ -4,7 +4,7 @@ import {inContract, isActive} from '../kern/vertrag.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
 import {used} from './model.js';
-import {contractStatus, fillLabSelect, fillOESelect, renderDetail} from './ansichten/detail.js';
+import {contractStatus, fillLabSelect, fillOESelect, fillProfSelect, renderDetail} from './ansichten/detail.js';
 import {closePerson, showPerson} from './ansichten/person.js';
 import {fillClusterSelect} from './ansichten/semester.js';
 import {showTab} from '../main.js';
@@ -123,7 +123,7 @@ export function showInDetail(rowNo) {
   const r = PS.recs.find(x => x.row === rowNo); if (!r) return;
   closePerson(); showTab('detail');
   fillClusterSelect($('#dtCluster')); $('#dtCluster').value = clusterOf(r);
-  $('#dtLab').value = ''; $('#dtOE').value = ''; $('#dtSoon').checked = false;
+  $('#dtLab').value = ''; $('#dtOE').value = ''; $('#dtProf').value = ''; $('#dtSoon').checked = false;
   if (!inContract(r, PS.today)) $('#dtAll').checked = true;
   $('#dtSearch').value = '';
   renderDetail();
@@ -131,16 +131,18 @@ export function showInDetail(rowNo) {
   if (tr) { const d = tr.closest('details'); if (d) d.open = true; tr.scrollIntoView({block: 'center'}); tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); }
 }
 /* Laborbereich, Organisationseinheit oder Professur in der Detailansicht zeigen: Cluster und passenden Filter setzen.
-   Für die Professur gibt es keine Auswahlliste; sie steht im Suchfeld der Personalliste. */
+*/
 export function showUnitInDetail(u) {
   closePerson(); showTab('detail');
   fillClusterSelect($('#dtCluster')); $('#dtCluster').value = u.cluster === '(ohne Cluster)' ? '' : u.cluster;
-  $('#dtLab').value = ''; $('#dtOE').value = '';
+  $('#dtLab').value = ''; $('#dtOE').value = ''; $('#dtProf').value = '';
   fillLabSelect();
   if (u.type === 'labor') $('#dtLab').value = encodeURIComponent(u.cluster + '\u0000' + u.name);
   fillOESelect();
   if (u.type === 'oe') $('#dtOE').value = encodeURIComponent(u.name);
-  $('#dtSoon').checked = false; $('#dtSearch').value = u.type === 'prof' ? u.name : '';
+  fillProfSelect();
+  if (u.type === 'prof') $('#dtProf').value = encodeURIComponent(u.name);
+  $('#dtSoon').checked = false; $('#dtSearch').value = '';
   renderDetail();
   window.scrollTo(0, 0);   // Filter oben sichtbar; die Diagramme darunter ändern nach dem Zeichnen noch ihre Höhe
 }

@@ -76,12 +76,25 @@ export function fillOESelect() {
   sel.innerHTML = '<option value="">Alle Organisationseinheiten</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
 }
+export const NOPROF = '(ohne Professur)';
+export const profOf = r => r.prof || NOPROF;
+export const selProf = () => $('#dtProf').value ? decodeURIComponent($('#dtProf').value) : null;
+export const inProf = r => { const p = selProf(); return !p || profOf(r) === p; };
+/* Professuren: nur, wenn die Personalliste sie nennt; eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
+export function fillProfSelect() {
+  const sel = $('#dtProf'), cur = selProf(), da = used().some(r => r.prof);
+  $('#dtProfCtl').classList.toggle('hidden', !da);
+  const names = da ? [...new Set(used().filter(r => inCluster(r) && inLab(r) && inOE(r)).map(profOf))]
+    .sort((a, b) => ((a === NOPROF) - (b === NOPROF)) || a.localeCompare(b, 'de')) : [];
+  sel.innerHTML = '<option value="">Alle Professuren</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
+  sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
+}
 
 export function detailRows() {
   const q = $('#dtSearch').value.trim().toLowerCase();
   const all = $('#dtAll').checked, soon = $('#dtSoon').checked, T = PS.today;
   return used().filter(r => {
-    if (!inCluster(r) || !inLab(r) || !inOE(r)) return false;
+    if (!inCluster(r) || !inLab(r) || !inOE(r) || !inProf(r)) return false;
     if (!all && !inContract(r, T)) return false;   // ruhende Verträge stehen in der Liste (markiert), zählen aber nicht
     if (soon && !(isActive(r, T) && r.ende != null && r.ende <= T + 365)) return false;
     if (q && ![r.pnr, r.name, r.vorname, r.oe, r.labor, r.prof, r.tarif, r.vart, kreisOf(r)].join(' ').toLowerCase().includes(q)) return false;
@@ -98,13 +111,14 @@ export function renderDetail() {
   fillClusterSelect($('#dtCluster'));
   fillLabSelect();
   fillOESelect();
+  fillProfSelect();
   const cf = $('#dtCluster').value || null, lf = selLab(), T = PS.today;
-  const oe = selOE();
-  const scope = [oe ? `Organisationseinheit ${oe}` : '', lf ? `Laborbereich ${labLabel(lf, !cf)}` : '', cf ? `Cluster ${cf}` : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
+  const oe = selOE(), prof = selProf();
+  const scope = [prof ? `Professur ${prof}` : '', oe ? `Organisationseinheit ${oe}` : '', lf ? `Laborbereich ${labLabel(lf, !cf)}` : '', cf ? `Cluster ${cf}` : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
   // ---- Betreuungsverhältnis ----
-  const act = used().filter(r => isActive(r, T) && inCluster(r) && inLab(r) && inOE(r));
+  const act = used().filter(r => isActive(r, T) && inCluster(r) && inLab(r) && inOE(r) && inProf(r));
   const {g, PL, MA, K, V} = staffStats(act);
-  const withStud = !lf && !oe;
+  const withStud = !lf && !oe && !prof;
   const studN = withStud ? PS.students.filter(s => s.n > 0 && (!cf || s.cluster === cf)).reduce((t, s) => t + s.n, 0) : 0;
   const byV = PS.measure === 'vzae', base = l => byV ? V(l) : K(l);
   const amount = l => byV ? `${nf1.format(V(l))} VZÄ` : `${nf0.format(K(l))} ${K(l) === 1 ? 'Person' : 'Personen'}`;
@@ -116,7 +130,7 @@ export function renderDetail() {
   if (withStud) tiles.push(['Studierende', f2(q2(studN, base(PL))), `${nf0.format(studN)} Studierende`]);
   $('#dtRatioTitle').textContent = `${withStud ? 'Betreuungsverhältnis' : 'Verhältnis Professuren : Mitarbeitende'} – ${scope}`;
   $('#dtRatioSub').textContent = `Auf eine Professur (inkl. LfbA) kommen … · Basis ${byV ? 'VZÄ' : 'Köpfe'} (oben umschaltbar), Stand ${fmtD(T)}, nur aktive Verträge.` +
-    (withStud ? (cf ? '' : ' Fakultät = alle Personen und alle Studierenden.') : ` Studierende sind keine${lf && oe ? 'm Laborbereich und keiner Organisationseinheit' : lf ? 'm Laborbereich' : 'r Organisationseinheit'} zugeordnet und werden hier nicht berücksichtigt.`);
+    (withStud ? (cf ? '' : ' Fakultät = alle Personen und alle Studierenden.') : ` Studierende sind ${[lf && 'keinem Laborbereich', oe && 'keiner Organisationseinheit', prof && 'keiner Professur'].filter(Boolean).join(' und ')} zugeordnet und werden hier nicht berücksichtigt.`);
   $('#dtRatio').innerHTML = tiles.map(([l, v, d], i) => `${i ? '<div class="ratio-sep">:</div>' : ''}<div class="kpi ratio-tile"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
   const sc = withStud ? (l => `<td class="n">${f2(q2(studN, K(l)))}</td><td class="n">${f2(q2(studN, V(l)))}</td>`) : (() => '');
   const rowR = (lbl, l, strong) => `<tr${strong ? ' class="tot"' : ''}><td>${lbl}</td><td class="n">${nf0.format(K(l))}</td><td class="n">${nf1.format(V(l))}</td><td class="n">${f2(q2(K(l), K(PL)))}</td><td class="n">${f2(q2(V(l), V(PL)))}</td>${sc(l)}</tr>`;
@@ -131,15 +145,15 @@ export function renderDetail() {
 /* Verhältnis Professuren : Mitarbeitende je Laborbereich (innerhalb des gewählten Clusters) */
 export function renderLabBreakdown() {
   const cf = $('#dtCluster').value || null, lf = selLab(), T = PS.today, byV = PS.measure === 'vzae';
-  const act = used().filter(r => isActive(r, T) && inCluster(r) && inOE(r));
+  const act = used().filter(r => isActive(r, T) && inCluster(r) && inOE(r) && inProf(r));
   const keys = [...new Set(act.map(labKey))].sort(labSort);
   const st = Object.fromEntries(keys.map(k => [k, staffStats(act.filter(r => labKey(r) === k))]));
   const tot = staffStats(act);
   const m = (s, l) => byV ? s.V(l) : s.K(l);
   const ratioW = s => q2(m(s, s.g.W), m(s, s.PL)), ratioO = s => q2(m(s, s.g.O), m(s, s.PL));
   const avg = q2(m(tot, tot.MA), m(tot, tot.PL));
-  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je Laborbereich – ${cf ? 'Cluster ' + cf : 'alle Cluster'}${selOE() ? ' · Organisationseinheit ' + selOE() : ''}`;
-  $('#dtLabSub').textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? 'VZÄ' : 'Köpfe'}, Stand ${fmtD(T)}. Linie = Durchschnitt ${selOE() ? 'der Organisationseinheit' + (cf ? ' im Cluster' : '') : cf ? 'des Clusters' : 'der Fakultät'} (${f2(avg)}). Laborbereiche ohne Professur haben keinen Balken.`;
+  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je Laborbereich – ${cf ? 'Cluster ' + cf : 'alle Cluster'}${selOE() ? ' · Organisationseinheit ' + selOE() : ''}${selProf() ? ' · Professur ' + selProf() : ''}`;
+  $('#dtLabSub').textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? 'VZÄ' : 'Köpfe'}, Stand ${fmtD(T)}. Linie = Durchschnitt ${selProf() ? 'der Professur' + (cf ? ' im Cluster' : '') : selOE() ? 'der Organisationseinheit' + (cf ? ' im Cluster' : '') : cf ? 'des Clusters' : 'der Fakultät'} (${f2(avg)}). Laborbereiche ohne Professur haben keinen Balken.`;
   const labels = keys.map(k => labLabel(k, !cf));
   const dsW = barDs('WiMi je Professur', keys.map(k => ratioW(st[k])), catColor('WiMi'), {stack: 's', borderRadius: 0, borderWidth: {right: 2}, borderColor: css('--card'), maxBarThickness: 18});
   const dsO = barDs('Sonstige Mitarbeitende je Professur', keys.map(k => ratioO(st[k])), css('--s4'), {stack: 's', borderRadius: 0, maxBarThickness: 18});
@@ -237,7 +251,7 @@ export function detailCsv() {
   const n = v => v == null ? '' : nf1.format(v);
   const lines = [head.map(q).join(';')].concat(rows.map(r => [kreisOf(r), PS.catMap[kreisOf(r)], r.pnr, r.name, r.vorname, clusterOf(r), r.oe, r.labor, r.prof, r.tarif, n(r.arb), n(r.vz), n(r.deputat), n(effDep(r, PS.today)), r.vart,
     r.beginn == null ? '' : fmtD(r.beginn), r.vertragsende == null ? (r.fixedTerm ? '' : 'unbefristet') : fmtD(r.vertragsende), r.ruhestand == null ? '' : fmtD(r.ruhestand), r.ende == null ? '' : fmtD(r.ende) + ' (' + r.endType + ')', r.ruht == null ? '' : fmtD(r.ruht), n(r.ruht == null ? null : r2((r.vz || 0) * restShare(r))), n(effVz(r, PS.today)), r.vertretungFuer, n(restJahre(r)), r.kw ? 'x' : '', contractStatus(r).txt].map(q).join(';')));
-  const lab = (selLab() ? '_' + labLabel(selLab(), false) : '') + (selOE() ? '_' + selOE() : '');
+  const lab = (selLab() ? '_' + labLabel(selLab(), false) : '') + (selOE() ? '_' + selOE() : '') + (selProf() ? '_' + selProf() : '');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = ('Personalliste_' + ($('#dtCluster').value || 'Fakultaet') + lab).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
