@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const XLSX = require('xlsx');
+const fs = require('fs');
+const path = require('path');
 const {loadApp, plain} = require('./load-app');
 
 const PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'Professur'];
@@ -94,4 +96,47 @@ test('Bereich Personal: Spalte „Professur“ in der erweiterten Detailansicht 
   assert.match(elemente.get('#pdBody').innerHTML, /<dt>Professur<\/dt><dd>Professur Optik<\/dd>/);
   get('showPerson')(PS.recs.find(x => x.name === 'Eibe').row);
   assert.doesNotMatch(elemente.get('#pdBody').innerHTML, /<dt>Professur<\/dt>/, 'ohne Eintrag keine Zeile');
+});
+
+/** Demodaten: Personalliste mit Professuren, Forecast mit Einträgen */
+function demo() {
+  const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente}), lies = n => ({name: n, data: new Uint8Array(fs.readFileSync(path.join(__dirname, '..', 'testdaten', n)))});
+  get('uebernehme')(['Testdaten_Raumplanung.xlsx', 'Testdaten_Personalliste.xlsx'].map(lies));
+  const S = get('S'), html = tab => { S.tab = tab; get('renderAll')(); return [...elemente.values()].map(e => e.innerHTML || '').join('\n'); };
+  return {get, S, html, elemente};
+}
+
+test('Raum-Forecast: Spalte, Filter und CSV-Spalte „Professur“, nur wenn die Personalliste sie nennt', () => {
+  const {get, S, html, elemente} = demo();
+  S.fc.ziel = get('semesterEnde')(get('semesterNr')(S.heute) + 12);
+  html('fc');
+  assert.match(elemente.get('#fcFilter').innerHTML, /data-fcwahl="prof"/);
+  assert.match(elemente.get('#fcListe').innerHTML, /data-sort="fcListe:prof"/);
+  assert.match(get('forecastCsv')().split('\n')[0], /Organisationseinheit;Professur;Grund/);
+  const alle = get('forecastListe')().length, prof = get('forecastListe')().find(e => e.pl.professur).pl.professur;
+  S.fc.prof = prof;
+  const gefiltert = plain(get('forecastListe')().map(e => e.pl.professur));
+  assert.ok(gefiltert.length > 0 && gefiltert.length < alle && gefiltert.every(p => p === prof));
+
+  const ohne = lade({profPl: false});
+  ohne.S.fc.prof = 'Professur Optik';   // ein Rest aus einer früheren Auswahl
+  const seite = ohne.html('fc');
+  assert.doesNotMatch(seite, /data-fcwahl="prof"|fcListe:prof/);
+  assert.equal(ohne.S.fc.prof, '');
+  assert.doesNotMatch(ohne.get('forecastCsv')().split('\n')[0], /Professur/);
+});
+
+test('Neue Stelle: Professuren je Cluster zur Auswahl; die Planstelle trägt die Professur in Forecast und Raumnutzung', () => {
+  const {get, S} = demo(), PS = get('PS'), SPLAN = get('SPLAN');
+  const cluster = PS.recs.find(r => r.prof).cluster, liste = plain(get('unitsInCluster')(cluster, 'prof'));
+  assert.ok(liste.length > 1 && liste.every(p => PS.recs.some(r => r.prof === p && r.cluster === cluster)));
+  SPLAN.items.push({id: SPLAN.seq++, type: 'neu', label: 'Neue Stelle', kreis: 'WiMi', cluster, oe: '', labor: '', prof: liste[0], beginn: S.heute + 10, ende: null, vz: 1, kw: false});
+  get('planTouch')();
+  const r = get('planRecords')().find(x => x.plan && x.plan.type === 'neu');
+  assert.equal(r.prof, liste[0]);
+  assert.equal(plain(get('planStellen')()).find(z => z.stelle.type === 'neu').pl.professur, liste[0]);
+  const nach = PS.recs.find(x => x.prof && x.ende != null);
+  SPLAN.items.push({id: SPLAN.seq++, type: 'nach', row: nach.row, beginn: nach.ende + 1, ende: null, vz: 1, label: 'Nachbesetzung'});
+  get('planTouch')();
+  assert.equal(get('planRecords')().find(x => x.plan && x.plan.type === 'nach').prof, nach.prof, 'Nachbesetzung übernimmt die Professur');
 });

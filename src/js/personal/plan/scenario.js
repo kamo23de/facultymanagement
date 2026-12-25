@@ -37,7 +37,7 @@ export function planRecords() {
     const kreis = prev ? prev.kreis : it.kreis;
     out.push({row: planRow(it), rawRow: [], plan: it, planOf: prev || null, problems: [],
       pnr: 'PLAN-' + it.id, name: it.label || (prev ? 'Nachbesetzung' : 'Neue Stelle'), vorname: prev ? `für ${[prev.vorname, prev.name].filter(Boolean).join(' ')}` : '(Plan)',
-      kreis, cluster: prev ? prev.cluster : it.cluster, oe: prev ? prev.oe : (it.oe || ''), labor: prev ? prev.labor : (it.labor || ''),
+      kreis, cluster: prev ? prev.cluster : it.cluster, oe: prev ? prev.oe : (it.oe || ''), labor: prev ? prev.labor : (it.labor || ''), prof: prev ? prev.prof : (it.prof || ''),
       tarif: prev ? prev.tarif : '', vart: it.ende == null ? 'unbefristet' : 'befristet', befr: it.ende != null, fixedTerm: it.ende != null,
       arb: r2(it.vz * 100), vz: it.vz, deputat: it.deputat ?? (prev && prev.deputat != null && prev.vz ? r2(prev.deputat * it.vz / prev.vz) : null),
       beginn: it.beginn, ende: it.ende, vertragsende: it.ende, ruhestand: null, endType: it.ende == null ? null : 'Vertragsende',

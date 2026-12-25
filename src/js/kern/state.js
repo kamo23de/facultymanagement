@@ -16,7 +16,7 @@ export const S = {
   karte: 'frei',    // Campus: eingefärbte Kennzahl
   geb: '',          // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
   frei: {geb: '', min: 1, suche: ''},
-  fc: {ziel: 0, geb: '', lab: '', grund: '', stelle: ''},   // Forecast: Zieldatum und Filter
+  fc: {ziel: 0, geb: '', lab: '', prof: '', grund: '', stelle: ''},   // Forecast: Zieldatum und Filter
   nutz: {ebene: 'laborbereich', wahl: ''},   // Organisation: gezeigte Ebene und gewählte Einheit
   bil: {org: '', geb: '', recht: '', form: '', gruppe: 'geb'},   // Flächenbilanz: Filter und Vergleich
   sort: {},         // Sortierung je Tabelle: Tabelle → {sp: Spalte, ab: absteigend} (liste.js)
