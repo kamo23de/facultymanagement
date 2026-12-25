@@ -44,9 +44,15 @@ export function renderForecast() {
   const nutzt = (r, f) => [...r.personen, ...(r.ist?.personen || []), ...(r.zugang || [])].some(p => p.pl && f(p.pl));
   const clusterMitRaum = [...new Set(S.personal.map(p => p.cluster))].filter(c => c && imGeb.some(r => r.soll != null && nutzt(r, pl => pl.cluster === c)));
   if (S.fc.cl && !clusterMitRaum.includes(S.fc.cl)) S.fc.cl = '';
+  // ebenso Laborbereiche (des gewählten Clusters) und Professuren (des gewählten Clusters und Laborbereichs)
+  const hatRaum = f => imGeb.some(r => r.soll != null && nutzt(r, pl => (!S.fc.cl || pl.cluster === S.fc.cl) && f(pl)));
   const imCluster = S.personal.filter(p => !S.fc.cl || p.cluster === S.fc.cl);
-  if (S.fc.lab && !imCluster.some(p => p.laborbereich === S.fc.lab)) S.fc.lab = '';
-  if (S.fc.prof && S.fc.prof !== OHNE_PROF && !imCluster.some(p => p.professur === S.fc.prof)) S.fc.prof = '';
+  const labMitRaum = [...new Set(imCluster.map(p => p.laborbereich))].filter(l => l && hatRaum(pl => pl.laborbereich === l));
+  if (S.fc.lab && !labMitRaum.includes(S.fc.lab)) S.fc.lab = '';
+  const imLab = pl => !S.fc.lab || pl.laborbereich === S.fc.lab;
+  const profMitRaum = [...new Set(imCluster.filter(imLab).map(p => p.professur))].filter(v => v && hatRaum(pl => imLab(pl) && pl.professur === v));
+  if (hatRaum(pl => imLab(pl) && !pl.professur)) profMitRaum.push(OHNE_PROF);
+  if (S.fc.prof && !profMitRaum.includes(S.fc.prof)) S.fc.prof = '';
   const F = S.fc, alle = forecastListe(), bis = alle.filter(e => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
   const plan = planAktiv(), raeume = imGeb, bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen = new Set(bis.map(e => e.r.key));
   const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter(z => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
@@ -59,8 +65,8 @@ export function renderForecast() {
   const sem = Array.from({length: SEMESTER}, (_, i) => jetzt + i);
   $('#fcFilter').innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some(i => semesterEnde(i) === F.ziel) ? '' : '<option value="">eigenes Datum</option>'}${sem.map(i => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? ' selected' : ''}>${semesterName(i)}</option>`).join('')}</select></label>` +
     `<label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` +
-    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(clusterMitRaum)) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(imCluster.map(p => p.laborbereich))) +
-    (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(imCluster.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
+    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(clusterMitRaum)) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(labMitRaum)) +
+    (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(profMitRaum.filter(v => v !== OHNE_PROF)), ...(profMitRaum.includes(OHNE_PROF) ? [[OHNE_PROF, OHNE_PROF]] : [])]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
   // Mit Cluster, Laborbereich oder Professur zählen die Kennzahlen nur die Räume, die die Auswahl heute oder geplant nutzt (keine leeren Räume)
