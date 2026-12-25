@@ -42,3 +42,21 @@ test('Detailansicht: Organisationseinheiten und Professuren nur mit Verträgen a
   assert.match(html('#dtOE'), /OE aktiv.*OE beendet.*OE künftig/s);
   assert.match(html('#dtProf'), /Professur aktiv.*Professur beendet.*Professur künftig/s);
 });
+
+test('Auswahl „Laborbereich“ (Stellenplan, Kapazität, Lehrverpflichtung): je Cluster, mit Cluster im Namen, veraltete Wahl entfällt', () => {
+  const elemente = new Map();
+  const {get} = setup([
+    {cluster: 'Informatik', labor: 'Labor 1'},
+    {cluster: 'Informatik', labor: 'Labor 2', beginn: '01.01.2020', ende: '31.12.2023'},
+    {cluster: 'Technik', labor: 'Labor 3'},
+  ], {elemente});
+  const $ = get('$'), fill = get('fillLabAuswahl'), html = () => elemente.get('#lvLab').innerHTML;
+  assert.equal(fill('lvLab', null, () => true), null);
+  assert.match(html(), /Alle Laborbereiche.*Informatik › Labor 1.*Informatik › Labor 2.*Technik › Labor 3/s);
+  $('#lvLab').value = encodeURIComponent('Informatik\u0000Labor 2');
+  assert.equal(fill('lvLab', 'Informatik', r => r.cluster === 'Informatik'), 'Informatik\u0000Labor 2');
+  assert.doesNotMatch(html(), /›|Labor 3/, 'mit Cluster-Wahl ohne Clusternamen');
+  const T = get('PS').today, amStichtag = r => get('inContract')(r, T);
+  assert.equal(fill('lvLab', 'Informatik', r => r.cluster === 'Informatik' && amStichtag(r)), null, 'Laborbereich ohne Vertrag am Stichtag entfällt');
+  assert.doesNotMatch(html(), /Labor 2/);
+});

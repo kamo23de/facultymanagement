@@ -94,6 +94,15 @@ export function fillProfAuswahl(selId, ctlId, scope) {
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
   return sel.value ? decodeURIComponent(sel.value) : null;
 }
+/* Auswahlliste „Laborbereich“ (Stellenplan, Kapazität, Lehrverpflichtung): Laborbereiche der Datensätze in scope
+   (z. B. gewählter Cluster, Vertrag am Stichtag), ohne Cluster-Wahl mit Cluster im Namen. Rückgabe: Schlüssel (labKey) oder null. */
+export function fillLabAuswahl(selId, cf, scope) {
+  const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null;
+  const keys = [...new Set(used().filter(scope).map(labKey))].sort(labSort);
+  sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
+  sel.value = keys.includes(cur) ? encodeURIComponent(cur) : '';
+  return sel.value ? decodeURIComponent(sel.value) : null;
+}
 /* Detailansicht: eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
 export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inOE(r) && amStichtag(r));
 
