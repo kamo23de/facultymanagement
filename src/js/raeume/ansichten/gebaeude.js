@@ -2,7 +2,7 @@
 import {$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {sortiere, tabelleHtml} from '../../kern/liste.js';
-import {PEBENEN, raumEinheiten} from '../../kern/personal.js';
+import {pebenen, PEBENEN, raumEinheiten} from '../../kern/personal.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
@@ -61,7 +61,7 @@ const raumSpalten = () => [
   {id: 'etage', t: 'Etage', nw: true, w: r => r.etage, z: r => etageName(r.etage)},
   {id: 'name', t: 'Bezeichnung', w: r => r.name},
   {id: 'nutzung', t: 'Nutzungsart', w: r => nutzungById(r.nutzung).name, z: r => `<i class="sw" style="background:${farbe(r.nutzung)}"></i>${nutzungById(r.nutzung).name}`},
-  ...(S.personal ? PEBENEN.filter(e => e.id !== 'cluster').map(e => ({id: e.id, t: e.name, w: r => raumEinheiten(r, e.id).join(', ')})) : []),
+  ...(S.personal ? pebenen(S.personal).filter(e => e.id !== 'cluster').map(e => ({id: e.id, t: e.name, w: r => raumEinheiten(r, e.id).join(', ')})) : []),
   {id: 'flaeche', t: 'Fläche', n: true, w: r => r.flaeche, z: r => r.flaeche == null ? '–' : nf2.format(r.flaeche) + ' m²'},
   {id: 'plaetze', t: 'Sitzplätze', n: true, w: r => r.plaetze}, {id: 'soll', t: 'Arbeitsplätze', n: true, w: r => r.soll}, {id: 'belegt', t: 'belegt', n: true, w: r => r.belegt},
   // überbelegte Räume ordnen sich unterhalb von „0 frei“ ein
@@ -84,8 +84,9 @@ export function zeigeRaum(key) {
   if (r.plaetze) z.push(['Sitzplätze', r.plaetze]);
   if (r.soll != null) z.push(['Arbeitsplätze', `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
   for (const e of PEBENEN) { const l = raumEinheiten(r, e.id); if (l.length) z.push([e.name, l.join(', ')]); }
+  if (r.professurFl) z.push(['Professur laut Flächenliste', r.professurFl.join(', ')]);
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +
-    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
+    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
   $('#raumDlg').showModal();
 }

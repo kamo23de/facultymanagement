@@ -2,7 +2,7 @@
 import {$, datumText, esc, nf0, pct, qm, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {tabelleHtml} from '../../kern/liste.js';
-import {PEBENEN, platzNutzung, vollName} from '../../kern/personal.js';
+import {pebenen, platzNutzung, vollName} from '../../kern/personal.js';
 import {raumRang} from '../model.js';
 import {freiwerdend} from '../forecast.js';
 
@@ -12,8 +12,10 @@ const einheitVon = (x, ebene) => x.art === 'person' ? x.pl[ebene] || 'ohne Angab
 const istGeteilt = r => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
 
 export function renderNutzung() {
-  const N = S.nutz, ebene = PEBENEN.find(e => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter(e => e.ab <= S.fc.ziel);
-  $('#nuSeg').innerHTML = PEBENEN.map(e => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? 'on' : ''}">${e.mehrzahl}</button>`).join('');
+  const N = S.nutz, ebenen = pebenen(S.personal);
+  if (!ebenen.some(e => e.id === N.ebene)) Object.assign(N, {ebene: 'laborbereich', wahl: ''});   // Professur ohne Angaben in der Personalliste
+  const ebene = ebenen.find(e => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter(e => e.ab <= S.fc.ziel);
+  $('#nuSeg').innerHTML = ebenen.map(e => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? 'on' : ''}">${e.mehrzahl}</button>`).join('');
   // Räume ohne Personen und Arbeitsplätze haben keine Einheit. Sie stehen als eigene Zeile da, damit die Summe den ganzen Bestand ergibt
   const belegt = new Set(plaetze.map(x => x.r)), rest = S.raeume.filter(r => !belegt.has(r)).map(r => ({r, p: null, pl: null, art: 'leer', flaeche: r.flaeche || 0}));
   const m = new Map();

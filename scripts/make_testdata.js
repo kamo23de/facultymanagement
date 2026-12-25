@@ -13,18 +13,21 @@ const vl = [['faculty_name', 'building_name', 'room_name', 'room_type_name', 'ro
 const pe = [['Standort', 'Gebäude', 'Raum', 'Raum', 'Bezeichnung', 'Nachname', 'Vorname', 'Org-Einheit']];
 const fp = [['Büroräume mit freien Arbeitsplätzen (fiktive Testdaten)'], ['Raum-Nr.', 'Raumbezeichnung', 'Aktuelle Org.-Zuordnung', 'Soll Arbeitsplätze Büro', 'Belegte Anzahl Arbeitsplätze', 'Freie Anzahl Arbeitsplätze']];
 const fl = [['Ort', 'Lieg.', 'Geb.', 'Geschoss', 'Raum', 'Raumbezeichnung', 'Raumstatus', 'Nutzungsart', 'DIN 277 - Flächenbezeichnung', 'DIN 277-1 ID', 'DIN 277 - Flächengliederung', 'HKS', 'Rechtsverhältnis',
-  'Forschungsfläche drittmittelfinanziert', 'Raumnutzer-ID', 'Raumnutzer-Bezeichnung', 'Org.-Zuordnung', 'Anteil Raumfläche [m²]', 'Summe Raumfläche [m²]', 'Laborbereich', 'Labor']];
+  'Forschungsfläche drittmittelfinanziert', 'Raumnutzer-ID', 'Raumnutzer-Bezeichnung', 'Org.-Zuordnung', 'Anteil Raumfläche [m²]', 'Summe Raumfläche [m²]', 'Laborbereich', 'Labor', 'Professur']];
 const ZIFFER = {'NUF 2': 21111, 'NUF 3': 33111, 'NUF 4': 41111, 'NUF 5': 52111, SF: 78111, TF: 81111, VF: 91111};
 /** Zeile des Flächenblatts; SD ist angemietet, SO drittmittelfinanzierte Forschung (frei erfunden) */
 function flaeche(nr, bez, din, qm, bereich = '', labor = '', o = {}) {
   const geb = nr.slice(0, 2), org = o.org || 'FAK IuI';
   fl.push(['Osnabrück', geb[0], geb, nr.slice(0, 5), nr, bez, 'Aktiv', o.nutzung || 'Eigennutzung', bez, ZIFFER[din], din, '', geb === 'SD' ? 'Anmietung' : 'Eigentum', geb === 'SO' && org === 'FAK IuI' ? 'Ja' : 'Nein',
-    org === 'FAK IuI' ? 11 : 999, org === 'FAK IuI' ? FAK : org, org, qm, o.ganz || qm, bereich, labor]);
+    org === 'FAK IuI' ? 11 : 999, org === 'FAK IuI' ? FAK : org, org, qm, o.ganz || qm, bereich, labor, '']);
 }
 
 // Erfundene Organisationsstruktur: Gebäude → Laborbereich, je Etage ein Labor; das jeweils erste Büro gehört zum Labor
 const BEREICH = {AA: 'Musterbereich Nord', AD: 'Musterbereich Nord', SB: 'Musterbereich Süd', SI: 'Musterbereich West', SD: 'Musterbereich West', SO: 'Musterbereich West'};
 const LABOR = ['Musterlabor Grundlagen', 'Musterlabor Messen', 'Musterlabor Simulation', 'Musterlabor Robotik'];
+// Je Etage eine Professur; ihr gehören die Professorinnen, Professoren und wiss. Mitarbeitenden in den Büros der Etage
+const PROFESSUR = (geb, e) => BEREICH[geb] && `Musterprofessur ${['Physik', 'Messtechnik', 'Modellbildung', 'Robotik'][e]} ${BEREICH[geb].split(' ')[1]}`;
+const P_SPALTE = 21;   // Spalte „Professur“ der Flächenliste; Büros erhalten sie, wenn die Personalliste steht
 
 let person = 0;
 for (const [geb, etagen] of [['AA', 3], ['AD', 2], ['SB', 4], ['SI', 2], ['SD', 2], ['SO', 2], ['MA', 1]]) {
@@ -40,6 +43,7 @@ for (const [geb, etagen] of [['AA', 3], ['AD', 2], ['SB', 4], ['SI', 2], ['SD', 
       const f = qm + rnd(300) / 10, nr = `0${e}${80 + i}`;
       vl.push([FAK, geb, geb + nr, typ, 1, pl, f]);
       flaeche(`${geb} ${nr}`, typ, din, f, ...(typ === 'Labor' ? org : []));
+      if (typ === 'Labor' && BEREICH[geb]) fl[fl.length - 1][P_SPALTE] = PROFESSUR(geb, e);
     });
     flaeche(`${geb} 0${e}90`, 'Lager', 'NUF 4', 12 + rnd(80) / 10, '', '', geb === 'MA' ? {nutzung: 'Vermietung'} : {});
     [['Flur', 'VF', 60], ['Toilette', 'SF', 14], ['Technik', 'TF', 18]].forEach(([b, din, qm], i) => flaeche(`${geb} 0${e}9${i + 1}`, b, din, qm + e, '', '', {org: 'Allgemeine Hochschulfläche'}));
@@ -69,18 +73,13 @@ fp.find(r => r[0] === 'SB 0062')[1] = 'Projektraum';                           /
 vl.find(r => r[2] === 'SI0080')[6] += 5;                                       // Fläche deutlich anders
 vl.find(r => r[2] === 'SI0180')[6] += 0.4;                                     // Fläche knapp anders
 
-const wb = XLSX.utils.book_new();
-for (const [n, rows] of [['IuI_Vorlesungsraeume', vl], ['IuI_Personal', pe], ['IuI_freiePlätze', fp], ['IuI_Flaechen', fl]]) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
-wb.Props = {CreatedDate: new Date(Date.UTC(2026, 0, 1))};
-XLSX.writeFile(wb, path.join(__dirname, '..', 'testdaten', 'Testdaten_Raumplanung.xlsx'), {compression: true});
-console.log('Testdaten geschrieben:', person, 'Personen');
 
 // --- Personalliste (testdaten/Testdaten_Personalliste.xlsx) zu denselben erfundenen Personen, Stand 1.11.2026 ---
 const tag = (j, m, t) => Math.round(Date.UTC(j, m - 1, t) / 864e5) + 25569;   // Excel-Datumszahl
-const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'TrfGr', 'Deputat'];
+const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'TrfGr', 'Deputat', 'Professur'];
 const TARIF = {WiMi: 'E13', Professur: 'W2', MTV: 'E9', LfbA: 'E13'}, DEPUTAT = {WiMi: 4, Professur: 18, LfbA: 20};
 const CLUSTER = {'Musterbereich Nord': 'Cluster A', 'Musterbereich Süd': 'Cluster B', 'Musterbereich West': 'Cluster B', Dekanat: 'Zentral'};
-const pl = [KOPF_PL], gesehen = new Set();
+const pl = [KOPF_PL], gesehen = new Set(), profRaum = new Map();   // profRaum: erste Professur der Personen je Büro
 const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => ({TrfGr: TARIF[o.Mitarbeiterkreis], Deputat: DEPUTAT[o.Mitarbeiterkreis], ...o})[k] ?? null));
 const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, Organisationseinheit: bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
 for (const z of pe.slice(1)) {
@@ -89,8 +88,10 @@ for (const z of pe.slice(1)) {
   gesehen.add(name);
   if (n % 11 === 10) continue;                                                 // steht nicht in der Personalliste
   const bereich = BEREICH[geb.slice(2)] || 'Dekanat', befristet = n % 3 === 0, jahr = 2027 + rnd(5);
-  plZeile({Personalnummer: String(100000 + n).padStart(8, '0'), Name: nachname, Vorname: vorname, Mitarbeiterkreis: befristet ? 'WiMi' : ['Professur', 'MTV', 'LfbA'][n % 3], ArbAnteil: 1, 'VZÄ': 1,
-    Vertragsart: befristet ? 'Zeitvertrag' : 'unbefristet', Beginn: '01.11.2026', Vertragsende: befristet ? tag(jahr, 3 + 6 * rnd(2), 0) : null, Ruhestand: tag(befristet ? 2055 : 2028 + rnd(25), 3 + 6 * rnd(2), 0), kw: befristet && n % 2 ? 'x' : null, ...einheit(bereich)});
+  const kreis = befristet ? 'WiMi' : ['Professur', 'MTV', 'LfbA'][n % 3], prof = ['WiMi', 'Professur'].includes(kreis) && PROFESSUR(geb.slice(2), +z[3][4]) || null;
+  if (prof && !profRaum.has(z[3])) profRaum.set(z[3], prof);
+  plZeile({Personalnummer: String(100000 + n).padStart(8, '0'), Name: nachname, Vorname: vorname, Mitarbeiterkreis: kreis, ArbAnteil: 1, 'VZÄ': 1,
+    Vertragsart: befristet ? 'Zeitvertrag' : 'unbefristet', Beginn: '01.11.2026', Vertragsende: befristet ? tag(jahr, 3 + 6 * rnd(2), 0) : null, Ruhestand: tag(befristet ? 2055 : 2028 + rnd(25), 3 + 6 * rnd(2), 0), kw: befristet && n % 2 ? 'x' : null, Professur: prof, ...einheit(bereich)});
 }
 const plPerson = i => pl[i];
 const plSetze = (i, feld, wert) => { plPerson(i)[KOPF_PL.indexOf(feld)] = wert; };
@@ -103,10 +104,23 @@ plSetze(6, 'ruht bis', tag(2027, 8, 31)); plSetze(6, 'Ruheanteil', 1);
 plSetze(7, 'Vertretung für', '00999999');                                      // unbekannte Nummer
 plSetze(8, 'Vertragsende', tag(2026, 5, 1)); plSetze(8, 'Vertragsart', 'Zeitvertrag');   // endet vor dem Beginn
 plSetze(9, 'Laborbereich', 'Musterbereich  nord');                             // andere Schreibweise
+plSetze(pl.findIndex(r => r[KOPF_PL.indexOf('Professur')] === 'Musterprofessur Robotik Süd'), 'Professur', 'Musterprofessur Robotik süd');   // andere Schreibweise
 plZeile({...Object.fromEntries(KOPF_PL.map((k, i) => [k, pl[4][i]])), Beginn: tag(2027, 9, 1), Vertragsende: tag(2029, 8, 31)});   // Folgevertrag
 plZeile({Personalnummer: '00200001', Name: 'Platane', Vorname: 'Kim', Mitarbeiterkreis: 'Professur', 'VZÄ': 1, Vertragsart: 'unbefristet', Beginn: '01.11.2026', Ruhestand: tag(2045, 2, 28), ...einheit('Musterbereich Süd')});   // ohne Raum
 plZeile({Personalnummer: '00200002', Name: 'Robinie', Vorname: 'Toni', Mitarbeiterkreis: 'WiMi', 'VZÄ': 0.5, Vertragsart: 'Zeitvertrag', Beginn: tag(2027, 9, 1), Vertragsende: tag(2030, 8, 31), ...einheit('Musterbereich West')});   // künftig, ohne Raum
 plZeile({Personalnummer: '00100001', Name: 'Salweide', Vorname: 'Robin', Mitarbeiterkreis: 'MTV', 'VZÄ': 1, Vertragsart: 'Zeitvertrag', Beginn: '01.11.2026', ...einheit('Dekanat')});   // doppelte Nummer, ohne Ende und ohne Raum
+
+// Professur der Büros in der Flächenliste: wie bei den Personen im Raum, dazu absichtliche Abweichungen
+for (const z of fl.slice(1)) if (z[19] && z[5] === 'Büroraum' && profRaum.has(z[4])) z[P_SPALTE] = profRaum.get(z[4]);
+const buero = fl.filter(z => z[5] === 'Büroraum' && z[P_SPALTE]);
+buero[1][P_SPALTE] = buero[1][P_SPALTE].replace('Musterprofessur ', 'Musterprofessur-');   // andere Schreibweise
+buero[3][P_SPALTE] = 'Musterprofessur Gast';                                  // keine Person im Raum gehört dazu
+
+const wb = XLSX.utils.book_new();
+for (const [n, rows] of [['IuI_Vorlesungsraeume', vl], ['IuI_Personal', pe], ['IuI_freiePlätze', fp], ['IuI_Flaechen', fl]]) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n);
+wb.Props = {CreatedDate: new Date(Date.UTC(2026, 0, 1))};
+XLSX.writeFile(wb, path.join(__dirname, '..', 'testdaten', 'Testdaten_Raumplanung.xlsx'), {compression: true});
+console.log('Testdaten geschrieben:', person, 'Personen');
 
 const wbP = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(pl), 'Personal');

@@ -19,6 +19,7 @@ export const VERTRAG_SPALTEN = [
   ['cluster', 'Cluster', ['cluster']],
   ['oe', 'Organisationseinheit', ['organisationseinheit', 'orgeinheit', 'oe']],
   ['labor', 'Laborbereich', ['laborbereich', 'labor']],
+  ['prof', 'Professur', ['professur']],
   ['ruht', 'ruht bis', ['ruhtbis', 'ruhendbis', 'ruhenbis', 'ruht', 'ruhend']],
   ['ruhestand', 'Ruhestand', ['ruhestand', 'ruhestandsdatum', 'ruhestandsbeginn', 'renteneintritt', 'pensionierung']],
   ['ruheanteil', 'Ruheanteil', ['ruheanteil', 'ruhenderanteil', 'ruhendeanteil', 'ruhenderstellenanteil', 'ruhendesvzä']],
@@ -57,7 +58,7 @@ const ohneKomma = v => text(v).replace(/\.0+$/, '');
 /** Vertrag aus einer Zeile. Maßgebliches Ende (ende, endType): das frühere Datum aus Vertragsende und Ruhestand. */
 export function vertragAus(z) {
   const r = {row: z.zeile, dupOf: z.dupOf ?? null, excluded: z.dupOf != null, pnr: ohneKomma(z.pnr), vertretungFuer: ohneKomma(z.vertretung), name: text(z.name), vorname: text(z.vorname),
-    kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), vart: text(z.vart)};
+    kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), prof: text(z.prof), vart: text(z.vart)};
   r.pk = pnrKey(r.pnr); r.vertretungPk = pnrKey(r.vertretungFuer);
   // Stellenumfang: ArbAnteil als Anteil oder Prozent, VZÄ auch in Prozent; ohne VZÄ aus dem ArbAnteil
   const a = parseNum(z.arb), v = parseNum(z.vz), ra = parseNum(z.ruheanteil);

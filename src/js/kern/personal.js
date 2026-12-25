@@ -3,7 +3,10 @@ import {norm, text} from './util.js';
 import {inContract, isResting, leseVertraege, nieAktiv, stelleEntfaellt} from './vertrag.js';
 
 /** Einheiten der Personalliste von oben nach unten */
-export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'oe', name: 'Organisationseinheit', mehrzahl: 'Organisationseinheiten'}];
+export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'oe', name: 'Organisationseinheit', mehrzahl: 'Organisationseinheiten'},
+  {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
+/** Ebenen, zu denen die Personalliste Angaben hat: Die Professur ist eine optionale Spalte und entfällt ohne Einträge */
+export const pebenen = personal => PEBENEN.filter(e => e.id !== 'professur' || (personal || []).some(p => p.professur));
 
 const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc', 'mult', 'jur', 'oec', 'pol']);
 /** Namensteile ohne Titel; Schreibweisen von Umlauten („ü“, „ue“), Akzente, Groß- und Kleinschreibung zählen nicht */
@@ -33,7 +36,7 @@ export function vertragsStand(vertraege, heute) {
   const laufend = v.filter(x => inContract(x, heute)), letzter = v.find(x => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
   const jetzt = laufend[0] || v.filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
   return {bis: letzter.ende, grund: letzter.endType || '', entfaellt: stelleEntfaellt(letzter), beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
-    aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe,
+    aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe, professur: jetzt.prof,
     ruhtBis: laufend.length && laufend.every(x => isResting(x, heute)) ? Math.max(...laufend.map(x => x.ruht)) : null};
 }
 

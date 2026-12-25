@@ -26,7 +26,7 @@ export function baueRaeume(raw) {
     }
   };
   // Bei doppelten Zeilen zählt die erste (die Datenprüfung meldet sie)
-  jede('fl', (r, z, neu) => { if (neu) { r.bez.fl = text(z.bez); r.din = text(z.din); r.flaecheFl = positiv(z.flaeche); } });
+  jede('fl', (r, z, neu) => { if (neu) { r.bez.fl = text(z.bez); r.din = text(z.din); r.flaecheFl = positiv(z.flaeche); if (text(z.prof)) r.professurFl = [text(z.prof)]; } });
   jede('vl', (r, z, neu) => { if (neu) { r.bez.vl = text(z.typ); r.flaecheVl = positiv(z.flaeche); r.plaetze = positiv(z.plaetze); } });
   jede('fp', (r, z, neu) => {
     if (!neu) return;
@@ -60,6 +60,9 @@ export function baueRaeume(raw) {
     // Geteilte Räume zählen mit dem Anteil der Fakultät, Räume anderer Einheiten ganz
     if (!nurAbgleich || r.flaecheVl == null) r.flaecheFl = (eigene.length ? positiv(sumBy(eigene, x => positiv(x.flaeche))) : r.flaecheGanz) ?? r.flaecheFl;
     r.fb = {bez: text(z.bez), din: text(z.din), recht: text(z.recht), nutzart: text(z.nutzart), forschung: /^ja$/i.test(text(z.forschung)), orgs: [...new Set(l.map(x => text(x.orgzu)))], eigen: eigene.length > 0};
+    // Professur laut Flächenliste: nur zum Abgleich mit der Personalliste, die Einheiten des Raums folgen aus den Personen
+    const prof = [...new Set((eigene.length ? eigene : l).map(x => text(x.prof)).filter(Boolean))];
+    if (prof.length) r.professurFl = prof;
   }
   for (const r of raeume.values()) {
     r.name = r.bez.fl || r.bez.vl || r.bez.fp || r.bez.pe || '';

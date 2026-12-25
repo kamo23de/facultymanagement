@@ -7,7 +7,7 @@ import {istIuI} from './bilanz.js';
 const ARTEN = ['vl', 'pe', 'fp', 'fl', 'fb'];
 /** Angaben in fester Reihenfolge; id verbindet Übersicht und Befunde der Datenprüfung */
 export const ANGABEN = [['raum', 'Raum vorhanden'], ['org', 'Org.-Zuordnung'], ['bez', 'Raumbezeichnung'], ['typ', 'Raumtyp und DIN-Gruppe'], ['flaeche', 'Fläche'], ['din', 'DIN-277-Gruppe'],
-  ['belegt', 'Belegte Arbeitsplätze'], ['person', 'Personen']].map(([id, name]) => ({id, name}));
+  ['belegt', 'Belegte Arbeitsplätze'], ['person', 'Personen'], ['professur', 'Professur']].map(([id, name]) => ({id, name}));
 
 // Welche DIN-Gruppen passen zum Raumtyp des Vorlesungsraumblatts? Die erste passende Regel gilt; andere Typen (Sonderräume) sind nicht vergleichbar.
 const ERWARTET = [[/kombiraum/i, ['NUF 2', 'NUF 5']], [/hörsaal|seminar|pc-?\s?pool|lernlandschaft|sprachlabor/i, ['NUF 5']], [/besprechung/i, ['NUF 2']], [/labor|werkstatt/i, ['NUF 3', 'NUF 5']]];

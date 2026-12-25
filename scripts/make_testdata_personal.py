@@ -256,11 +256,26 @@ lehre.append([999997, "WS 2026/27", "Signale und Systeme", "Vorlesung", 4, None,
 lehre.append([pool[8][0], "Herbst 2026", "Signale und Systeme", "Vorlesung", 4, None, None, None])     # Fehler: Semester nicht erkannt
 lehre.append([pool[9][0], "WS 2026/27", "Projektarbeit", "Seminar", None, None, None, None])            # Fehler: weder SWS noch LVS
 
+# ---- „Professur“: je Professorin/Professor eine Professur der Organisationseinheit; wiss. Mitarbeitende gehören zu einer
+#      Professur derselben Einheit (deterministisch, ohne Zufall, damit alle übrigen Werte gleich bleiben) ----
+PROF = len(rows[0])
+profs = {}
+for r in rows:
+    if r[3] == "Professor/in" and r[12]:
+        l = profs.setdefault((str(r[11]).strip(), r[12]), [])
+        l.append(f"Professur {r[12]} {len(l) + 1}")
+        r.append(l[-1])
+    else:
+        r.append(None)
+for r in rows:
+    l = profs.get((str(r[11]).strip(), r[12]))
+    if r[3] == "Wiss. Mitarbeiter/in" and l: r[PROF] = l[r[0] % len(l)]
+
 wb = Workbook()
 ws = wb.active; ws.title = "Personal"
 hdr = ["Personalnummer", "Name", "Vorname", "Mitarbeiterkreis", "ArbAnteil", "VZÄ", "TrfGr", "Vertragsart",
        "Beginn", "Vertragsende", "kw", "Cluster", "Organisationseinheit", "Laborbereich", "Deputat"]
-hdr.append("ruht bis"); hdr.append("Ruhestand"); hdr.append("Vertretung für"); hdr.append("Ruheanteil"); hdr.append("LVVO-Gruppe")
+hdr.append("ruht bis"); hdr.append("Ruhestand"); hdr.append("Vertretung für"); hdr.append("Ruheanteil"); hdr.append("LVVO-Gruppe"); hdr.append("Professur")
 ws.append(hdr)
 for r in rows: ws.append(r)
 for c in ws[1]: c.font = Font(bold=True)

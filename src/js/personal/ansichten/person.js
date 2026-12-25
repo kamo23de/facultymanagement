@@ -37,6 +37,7 @@ export function showPerson(rowNo) {
         ['Cluster', esc(clusterOf(r))],
         ['Organisationseinheit', esc(r.oe)],
         ['Laborbereich', esc(r.labor)],
+        r.prof && ['Professur', esc(r.prof)],
         S.raeume.length && ['Raum', raumHtml(r)],
       ])}</section>
       <section><h3>Vertrag</h3>${dl([

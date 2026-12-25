@@ -101,7 +101,8 @@ test('Demodaten: jede Personalprüfung hat ein Beispiel, der Forecast ist gefül
   const i = plain(get('pruefe')(raw, rs, {personal, abgl, heute}));
   assert.deepEqual([...new Set(i.filter(x => x.thema === 'Personalliste').map(x => x.sev))], ['W']);
   assert.ok(abgl.fehlt.length && abgl.aehnlich.length && get('freiwerdend')(rs, heute).length > 20);
-  assert.ok(get('personalPaare')(raw, rs, personal, abgl, heute).length === 2);
+  assert.deepEqual(plain(get('personalPaare')(raw, rs, personal, abgl, heute).map(x => x.id)), ['person', 'person', 'professur']);
+  assert.deepEqual([...new Set(i.filter(x => x.thema === 'Abgleich Professur').map(x => x.sev))].sort(), ['I', 'W']);
 });
 
 test('Detailkarte einer Person: Raum laut Raumtabelle, geplanter Umzug, ohne Raum ein Hinweis', () => {

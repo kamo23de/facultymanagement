@@ -1,7 +1,7 @@
 // Ansicht „Freie Plätze“: freie Kapazitäten an Büroarbeitsplätzen
 import {$, esc, nf0, pct, toCsv} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
-import {einheitenText, PEBENEN, raumEinheiten} from '../../kern/personal.js';
+import {einheitenText, pebenen, raumEinheiten} from '../../kern/personal.js';
 import {kennzahlen, nachGebaeude} from '../model.js';
 import {raumTabelle, sortiereRaeume} from './gebaeude.js';
 
@@ -33,4 +33,4 @@ export function renderFreiListe() {
   $('#frCount').textContent = `${nf0.format(l.length)} Räume mit ${nf0.format(l.reduce((t, r) => t + r.frei, 0))} freien Arbeitsplätzen`;
   $('#frList').innerHTML = l.length ? raumTabelle('freiRaeume', l) : '<p class="note">Kein Raum passt zur Auswahl.</p>';
 }
-export const freiCsv = () => toCsv([['Raum', 'Gebäude', 'Bezeichnung', 'Fläche m²', 'Soll', 'Belegt', 'Frei', ...PEBENEN.map(e => e.name)], ...sortiereRaeume('freiRaeume', freieRaeume()).map(r => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...PEBENEN.map(e => raumEinheiten(r, e.id).join(', '))])]);
+export const freiCsv = () => { const E = pebenen(S.personal); return toCsv([['Raum', 'Gebäude', 'Bezeichnung', 'Fläche m²', 'Soll', 'Belegt', 'Frei', ...E.map(e => e.name)], ...sortiereRaeume('freiRaeume', freieRaeume()).map(r => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...E.map(e => raumEinheiten(r, e.id).join(', '))])]); };
