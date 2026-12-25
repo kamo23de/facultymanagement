@@ -58,16 +58,16 @@ export function renderForecast() {
     (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(imCluster.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
-  // Mit Cluster oder Professur zählen die Kennzahlen nur die Räume, die die Auswahl heute oder geplant nutzt (keine leeren Räume)
-  const eng = F.cl || F.prof, auswahl = F.prof ? 'der Professur' : 'des Clusters';
-  const passtK = pl => (!F.cl || pl.cluster === F.cl) && passtProf(F.prof, pl.professur);
+  // Mit Cluster, Laborbereich oder Professur zählen die Kennzahlen nur die Räume, die die Auswahl heute oder geplant nutzt (keine leeren Räume)
+  const eng = F.cl || F.lab || F.prof, auswahl = F.prof ? 'der Professur' : F.lab ? 'des Laborbereichs' : 'des Clusters';
+  const passtK = pl => (!F.cl || pl.cluster === F.cl) && (!F.lab || pl.laborbereich === F.lab) && passtProf(F.prof, pl.professur);
   const auswahlRaum = r => [...r.personen, ...(r.ist?.personen || []), ...(r.zugang || [])].some(p => p.pl && passtK(p.pl));
   const belK = eng ? bel.filter(b => auswahlRaum(b.r)) : bel, raeumeK = eng ? raeume.filter(auswahlRaum) : raeume;
   const mitPlatz = bis.filter(e => e.r.soll != null), leerNeu = bel.filter(b => b.leerDann && !b.leerHeute && betroffen.has(b.r.key));
   const unbekannt = raeumeK.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
   $('#fcKpis').innerHTML = [['Arbeitsplätze frei heute', sumBy(belK, b => b.freiHeute), eng ? `in den ${nf0.format(belK.length)} Räumen ${auswahl}` : ''],
     ['werden bis dahin verlassen', mitPlatz.length, `davon ${nf0.format(mitPlatz.filter(e => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-    [`frei am ${datumText(F.ziel)}`, sumBy(belK, b => b.freiDann), (eng ? `Räume ${auswahl}, ` : F.lab || F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
+    [`frei am ${datumText(F.ziel)}`, sumBy(belK, b => b.freiDann), (eng ? `Räume ${auswahl}, ` : F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
     ['Raumnutzungen ohne bekanntes Ende', unbekannt, 'nicht im Forecast enthalten']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
 

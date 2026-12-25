@@ -264,3 +264,14 @@ test('Raum-Forecast: mit Cluster zählen die Kennzahlen nur dessen Räume, keine
   S.fc.prof = 'Musterprofessur Physik Nord'; html('fc');
   assert.match(elemente.get('#fcKpis').innerHTML, /in den 4 Räumen der Professur/);
 });
+
+test('Raum-Forecast: mit Laborbereich zählen die Kennzahlen nur dessen Räume, keine leeren Räume', () => {
+  const {S, html, elemente} = demo();
+  const frei = () => +elemente.get('#fcKpis').innerHTML.match(/frei heute<\/div><div class="v">(\d+)/)[1];
+  html('fc');
+  const alle = frei();
+  S.fc.lab = S.personal.find(p => p.laborbereich).laborbereich; html('fc');
+  assert.match(elemente.get('#fcKpis').innerHTML, /in den \d+ Räumen des Laborbereichs/);
+  assert.match(elemente.get('#fcKpis').innerHTML, /Räume des Laborbereichs, /);
+  assert.ok(frei() < alle);
+});
