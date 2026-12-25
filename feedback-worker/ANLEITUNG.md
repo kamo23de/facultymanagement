@@ -12,7 +12,7 @@ Einmaliger Aufwand: etwa 15 Minuten.
 
 ## 1. Privates Repository für die Rückmeldungen
 
-1. Auf GitHub **New repository** → Name z. B. `iui_planung_feedback` → **Private** → *Add a README* → **Create**.
+1. Auf GitHub **New repository** → Name z. B. `app_feedback` → **Private** → *Add a README* → **Create**.
 2. Optional: unter *Issues → Labels* prüfen, dass `bug`, `enhancement` existieren (Standard) und ein Label `feedback` anlegen.
    Fehlt ein Label, legt der Dienst das Issue trotzdem an (dann ohne Labels).
 
@@ -20,7 +20,7 @@ Einmaliger Aufwand: etwa 15 Minuten.
 
 1. GitHub → *Settings → Developer settings → Personal access tokens → Fine-grained tokens* → **Generate new token**.
 2. *Token name*: `iui-feedback` · *Expiration*: z. B. 1 Jahr (Erinnerung im Kalender setzen).
-3. *Repository access*: **Only select repositories** → nur `iui_planung_feedback`.
+3. *Repository access*: **Only select repositories** → nur `app_feedback`.
 4. *Permissions → Repository permissions*: **Issues: Read and write** (sonst nichts; *Metadata: Read* wird automatisch gesetzt).
 5. **Generate token** und den Schlüssel kopieren (er wird nur einmal angezeigt). Nirgends speichern außer in Schritt 3.
 
@@ -34,7 +34,7 @@ Einmaliger Aufwand: etwa 15 Minuten.
    | Typ    | Name              | Wert                                         |
    |--------|-------------------|----------------------------------------------|
    | Secret | `GITHUB_TOKEN`    | der Schlüssel aus Schritt 2                  |
-   | Text   | `GITHUB_REPO`     | `kamo23de/iui_planung_feedback`              |
+   | Text   | `GITHUB_REPO`     | `kamo23de/app_feedback`                      |
    | Text   | `ALLOWED_ORIGINS` | `https://kamo23de.github.io,null`            |
 
    `null` erlaubt Rückmeldungen aus einer lokal geöffneten HTML-Datei (der Browser meldet dann keine Herkunft).

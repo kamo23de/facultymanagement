@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const workerMod = () => import(path.join(__dirname, '..', 'feedback-worker', 'worker.js'));
-const env = {GITHUB_TOKEN: 'geheim', GITHUB_REPO: 'kamo23de/iui_planung_feedback', ALLOWED_ORIGINS: 'https://kamo23de.github.io,null'};
+const env = {GITHUB_TOKEN: 'geheim', GITHUB_REPO: 'kamo23de/app_feedback', ALLOWED_ORIGINS: 'https://kamo23de.github.io,null'};
 const req = (body, {origin = 'https://kamo23de.github.io', ip = '1.2.3.4', method = 'POST'} = {}) =>
   new Request('https://iui-feedback.example.workers.dev/', {method, headers: {Origin: origin, 'CF-Connecting-IP': ip, 'Content-Type': 'text/plain'},
     body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined});
@@ -30,7 +30,7 @@ test('Dienst: legt Issue mit Kategorie, Name und Labels an; Schlüssel nur im He
     assert.deepEqual(await res.json(), {ok: true, number: 42});
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
     const c = gh.calls[0];
-    assert.equal(c.url, 'https://api.github.com/repos/kamo23de/iui_planung_feedback/issues');
+    assert.equal(c.url, 'https://api.github.com/repos/kamo23de/app_feedback/issues');
     assert.equal(c.init.headers.Authorization, 'Bearer geheim');
     assert.equal(c.body.title, '[Fehler] Forecast');
     assert.deepEqual(c.body.labels, ['bug', 'feedback']);
