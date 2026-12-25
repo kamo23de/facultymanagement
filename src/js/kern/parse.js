@@ -15,15 +15,15 @@ export const BLAETTER = {
     soll: ['pnr', 'vorname', 'kreis', 'vart', 'beginn', 'ende', 'ruhestand', 'kw', 'oe', 'labor']},
   fb: {name: 'IuI_Flaechen', inhalt: 'Flächen mit Rechtsverhältnis und Nutzung', optional: true, pflicht: ['raum', 'flaeche', 'orgzu'], soll: ['bez', 'din', 'nutzart', 'recht', 'forschung', 'summe'], felder: {
     raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,
-    forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/}},
+    forschung: /^forschungsflaeche/, nutzer: /^raumnutzerbez/, orgzu: /^orgzuordnung/, flaeche: /^anteilraumflaeche/, summe: /^summeraumflaeche/, prof: /^professur$/}},
   fl: {name: 'IuI_Flaechenliste', inhalt: 'Ältere Liste der Fakultätsflächen', optional: true, pflicht: ['raum', 'flaeche'], soll: ['bez', 'din'], felder: {
-    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, orgzu: /^raumnutzungdurch/, flaeche: /nutzungsflaeche.*m2|^flaeche/}}
+    raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, din: /^din277/, orgzu: /^raumnutzungdurch/, flaeche: /nutzungsflaeche.*m2|^flaeche/, prof: /^professur$/}}
 };
 /** Titelzeile der Zusatzblätter in einer ausgegebenen Planung – beim erneuten Einlesen werden sie übergangen */
 export const PLAN_TITEL = 'Raumplanung IuI –';
 export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze: 'Sitzplätze', flaeche: 'Fläche', nachname: 'Nachname', vorname: 'Vorname',
   oe: 'Org-Einheit', soll: 'Soll Arbeitsplätze', belegt: 'Belegte Arbeitsplätze', frei: 'Freie Arbeitsplätze', bez: 'Raumbezeichnung', din: 'DIN 277 - Flächengliederung',
-  nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung'};
+  nutzart: 'Nutzungsart', recht: 'Rechtsverhältnis', forschung: 'Forschungsfläche drittmittelfinanziert', summe: 'Summe Raumfläche', orgzu: 'Org.-Zuordnung', prof: 'Professur'};
 
 /** Überschriftenzeile eines Blatts suchen (erste 10 Zeilen) und das Blatt einer Art zuordnen. */
 export function erkenneBlatt(rows) {

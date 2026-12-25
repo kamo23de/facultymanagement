@@ -37,7 +37,7 @@ export const raumText = key => key == null ? 'ohne Raum' : 'Raum ' + (raumLabel(
 export function planStellen() {
   if (!PS.applyPlan || !SPLAN.items.length) return [];
   return planRecords().filter(r => r.plan).map(r => ({id: 'stelle' + r.plan.id, stelle: r.plan, nachname: r.planOf ? `${r.name} ${r.vorname}` : r.name, vorname: '', oe: r.oe, zeilen: [], von: null, nach: raumDerStelle(r.plan), ab: r.beginn,
-    pl: {kreis: r.kreis, cluster: r.cluster, laborbereich: r.labor, oe: r.oe, beginn: r.beginn, bis: r.ende, grund: r.endType || '', entfaellt: r.kw, vertraege: [], raeume: []}}));
+    pl: {kreis: r.kreis, cluster: r.cluster, laborbereich: r.labor, oe: r.oe, professur: r.prof, beginn: r.beginn, bis: r.ende, grund: r.endType || '', entfaellt: r.kw, vertraege: [], raeume: []}}));
 }
 
 /** Alle Zuordnungen mit Ist- (von) und Planraum (nach), geplante Stellen zuerst. Wer zwei Räume hat, erscheint zweimal. */

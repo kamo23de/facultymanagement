@@ -6,7 +6,7 @@ import {CATS, PS} from './state.js';
 import {grundKey, lehrartKey, LVVO_FASSUNGEN, nichtAnwesend, parseLvvoGruppe} from './lvvo.js';
 
 export const FIELDS = VERTRAG_SPALTEN;
-export const OPTIONAL_COLS = ['ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe', 'Deputat'];
+export const OPTIONAL_COLS = ['ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe', 'Deputat', 'Professur'];
 /** Optionales Blatt „Ermäßigungen“ (LVVO): eine Zeile je Ermäßigung der Lehrverpflichtung. */
 export const ERM_FIELDS = [
   ['pnr', 'Personalnummer', ['personalnummer', 'persnr', 'personalnr', 'pnr']],

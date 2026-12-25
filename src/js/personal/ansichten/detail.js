@@ -10,7 +10,7 @@ import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
 export const DT = {sort: 'name', dir: 1, group: 'kreis', expanded: false};
-export const DT_EXT = new Set(['ruht', 'tarif', 'arb', 'deputat', 'vart', 'beginn']);
+export const DT_EXT = new Set(['ruht', 'tarif', 'arb', 'deputat', 'vart', 'beginn', 'prof']);
 /* Schmale Bildschirme (z. B. iPad hochkant): zusätzlich OE und Laborbereich erst beim Erweitern */
 export const DT_EXT_NARROW = new Set(['oe', 'labor']);
 export const DT_NARROW_PX = 1000;
@@ -30,6 +30,7 @@ export const DT_COLS = [
   ['cluster', 'Cluster', r => clusterOf(r)],
   ['oe', 'Organisationseinheit', r => r.oe],
   ['labor', 'Laborbereich', r => r.labor || '￿'],
+  ['prof', 'Professur', r => r.prof || '￿'],
   ['tarif', 'TrfGr', r => r.tarif],
   ['arb', 'ArbAnteil', r => r.arb, 'n'],
   ['vz', 'VZÄ', r => r.vz, 'n'],
@@ -83,7 +84,7 @@ export function detailRows() {
     if (!inCluster(r) || !inLab(r) || !inOE(r)) return false;
     if (!all && !inContract(r, T)) return false;   // ruhende Verträge stehen in der Liste (markiert), zählen aber nicht
     if (soon && !(isActive(r, T) && r.ende != null && r.ende <= T + 365)) return false;
-    if (q && ![r.pnr, r.name, r.vorname, r.oe, r.labor, r.tarif, r.vart, kreisOf(r)].join(' ').toLowerCase().includes(q)) return false;
+    if (q && ![r.pnr, r.name, r.vorname, r.oe, r.labor, r.prof, r.tarif, r.vart, kreisOf(r)].join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
 }
@@ -178,7 +179,8 @@ export function renderDetailList() {
   const top = rows.filter(r => !isChild(r));
   const issuesByRow = {};
   PS.issues.filter(i => i.sheet === 'Personal' && i.row && i.sev !== 'I').forEach(i => (issuesByRow[i.row] = issuesByRow[i.row] || []).push(i));
-  const cols = DT_COLS.filter(c => !((cf || byLab) && c[0] === 'cluster') && !(byLab ? c[0] === 'labor' : c[0] === 'kreis') && (DT.expanded || (!DT_EXT.has(c[0]) && !(isNarrow() && DT_EXT_NARROW.has(c[0])))));
+  const hatProf = rows.some(r => r.prof);   // Spalte „Professur“ nur, wenn die Personalliste Einträge hat
+  const cols = DT_COLS.filter(c => (c[0] !== 'prof' || hatProf) && !((cf || byLab) && c[0] === 'cluster') && !(byLab ? c[0] === 'labor' : c[0] === 'kreis') && (DT.expanded || (!DT_EXT.has(c[0]) && !(isNarrow() && DT_EXT_NARROW.has(c[0])))));
   const col = DT_COLS.find(c => c[0] === DT.sort) || DT_COLS[1];
   const cmp = (a, b) => { const x = col[2](a), y = col[2](b);
     const d = (typeof x === 'number' || typeof y === 'number') ? ((x ?? -Infinity) - (y ?? -Infinity)) : String(x ?? '').localeCompare(String(y ?? ''), 'de');
@@ -222,18 +224,18 @@ export function renderDetailList() {
   $$('#dtLists th.sortable').forEach(th => th.onclick = () => { if (DT.sort === th.dataset.k) DT.dir *= -1; else { DT.sort = th.dataset.k; DT.dir = 1; } renderDetailList(); });
   $$('#dtLists tr.prow').forEach(tr => tr.onclick = () => showPerson(+tr.dataset.row));
   $('#dtExpand').textContent = DT.expanded ? '◂ Reduzieren' : 'Erweitern ▸';
-  const extNames = (isNarrow() ? 'Organisationseinheit, Laborbereich, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
+  const extNames = (isNarrow() ? 'Organisationseinheit, Laborbereich, ' : '') + (rows.some(r => r.prof) ? 'Professur, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
   $('#dtExpand').title = (DT.expanded ? 'Ausblenden: ' : 'Einblenden: ') + extNames;
   DT.lastNarrow = isNarrow();
 }
 export function detailCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const head = ['Mitarbeiterkreis', 'Gruppe', 'Personalnummer', 'Name', 'Vorname', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'TrfGr', 'ArbAnteil', 'VZÄ', 'Deputat (SWS)', 'wirksames Deputat heute', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'Ausscheiden', 'ruht bis', 'Ruheanteil (VZÄ)', 'wirksame VZÄ heute', 'Vertretung für', 'Restlaufzeit (Jahre)', 'kw', 'Status'];
+  const head = ['Mitarbeiterkreis', 'Gruppe', 'Personalnummer', 'Name', 'Vorname', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'Professur', 'TrfGr', 'ArbAnteil', 'VZÄ', 'Deputat (SWS)', 'wirksames Deputat heute', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'Ausscheiden', 'ruht bis', 'Ruheanteil (VZÄ)', 'wirksame VZÄ heute', 'Vertretung für', 'Restlaufzeit (Jahre)', 'kw', 'Status'];
   const rows = detailRows().sort(DT.group === 'lab'
     ? (a, b) => labSort(labKey(a), labKey(b)) || PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de')
     : (a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
   const n = v => v == null ? '' : nf1.format(v);
-  const lines = [head.map(q).join(';')].concat(rows.map(r => [kreisOf(r), PS.catMap[kreisOf(r)], r.pnr, r.name, r.vorname, clusterOf(r), r.oe, r.labor, r.tarif, n(r.arb), n(r.vz), n(r.deputat), n(effDep(r, PS.today)), r.vart,
+  const lines = [head.map(q).join(';')].concat(rows.map(r => [kreisOf(r), PS.catMap[kreisOf(r)], r.pnr, r.name, r.vorname, clusterOf(r), r.oe, r.labor, r.prof, r.tarif, n(r.arb), n(r.vz), n(r.deputat), n(effDep(r, PS.today)), r.vart,
     r.beginn == null ? '' : fmtD(r.beginn), r.vertragsende == null ? (r.fixedTerm ? '' : 'unbefristet') : fmtD(r.vertragsende), r.ruhestand == null ? '' : fmtD(r.ruhestand), r.ende == null ? '' : fmtD(r.ende) + ' (' + r.endType + ')', r.ruht == null ? '' : fmtD(r.ruht), n(r.ruht == null ? null : r2((r.vz || 0) * restShare(r))), n(effVz(r, PS.today)), r.vertretungFuer, n(restJahre(r)), r.kw ? 'x' : '', contractStatus(r).txt].map(q).join(';')));
   const lab = (selLab() ? '_' + labLabel(selLab(), false) : '') + (selOE() ? '_' + selOE() : '');
   const a = document.createElement('a');

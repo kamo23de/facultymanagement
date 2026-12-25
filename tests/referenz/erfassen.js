@@ -36,7 +36,7 @@ function erfasseRaeume(app = root) {
   elemente.forEach(e => { e.innerHTML = ''; });
   const zeichne = (name, tab, aendern = () => {}) => { S.tab = tab; aendern(); get('renderAll')(); merke(name); };
   for (const t of ['check', 'campus', 'geb', 'bil', 'frei', 'fc', 'plan']) zeichne(t, t);
-  for (const e of ['laborbereich', 'cluster', 'oe']) zeichne('org ' + e, 'org', () => { S.nutz = {ebene: e, wahl: ''}; });
+  for (const e of ['laborbereich', 'cluster', 'oe', 'professur']) zeichne('org ' + e, 'org', () => { S.nutz = {ebene: e, wahl: ''}; });
   for (const g of Object.keys(out.kennzahlen.jeGebaeude)) zeichne('geb ' + g, 'geb', () => { S.geb = g; });
   for (const r of S.raeume.filter((x, i) => i % 25 === 0)) { elemente.get('#raumDlg') || get('$')('#raumDlg'); elemente.get('#raumDlg').showModal = () => {}; get('zeigeRaum')(r.key); merke('raum ' + r.key); }
   for (const f of ['checkCsv', 'bilanzCsv', 'freiCsv', 'forecastCsv']) out.csv[f] = kurz(get(f)());
