@@ -3739,13 +3739,17 @@ Keine Räume in den Daten`;
     }).join("");
     $("#cpMap").innerHTML = `<svg viewBox="0 0 1848 1724" role="group" aria-label="Campusplan Westerberg">` + UMFELD.map((p) => `<path class="umfeld" d="${pfad(p)}"/>`).join("") + STRASSEN.map(([w, p]) => `<polyline class="str" stroke-width="${w}" points="${p}"/>`).join("") + NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join("") + ORTE.map((o) => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join("") + geb2 + "</svg>";
     $("#cpLegend").innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
+    const k = kennzahlen(S.raeume), ap = (x) => k.apRaeume ? nf0.format(x) : "–";
     $("#cpTable").innerHTML = tabelleHtml("campus", [
       { id: "geb", t: "Gebäude", w: (g) => g.geb, z: (g) => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? "" : ' <span class="note">nicht auf dem Plan</span>'}` },
       { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
       { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
       { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
       { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
-    ], gs, { zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"` });
+    ], gs, {
+      zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
+      fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`
+    });
   }
 
   // src/js/raeume/ansichten/nutzung.js

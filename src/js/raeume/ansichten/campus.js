@@ -2,7 +2,7 @@
 import {$, esc, nf0, qm} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {tabelleHtml} from '../../kern/liste.js';
-import {nachGebaeude} from '../model.js';
+import {kennzahlen, nachGebaeude} from '../model.js';
 import {GEBAEUDE, NAMEN, ORTE, STRASSEN, UMFELD} from '../campusplan.js';
 
 const KARTE = {
@@ -30,11 +30,13 @@ export function renderCampus() {
     NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join('') +
     ORTE.map(o => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join('') + geb + '</svg>';
   $('#cpLegend').innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
+  const k = kennzahlen(S.raeume), ap = x => k.apRaeume ? nf0.format(x) : '–';
   $('#cpTable').innerHTML = tabelleHtml('campus', [
     {id: 'geb', t: 'Gebäude', w: g => g.geb, z: g => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? '' : ' <span class="note">nicht auf dem Plan</span>'}`},
     {id: 'raeume', t: 'Räume', n: true, w: g => g.raeume, z: g => nf0.format(g.raeume)},
     {id: 'flaeche', t: 'Fläche', n: true, w: g => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: g => g.ohneFlaeche === g.raeume ? '–' : qm(g.flaeche)},
     {id: 'soll', t: 'Arbeitsplätze', n: true, w: g => g.apRaeume ? g.soll : null, z: g => g.apRaeume ? nf0.format(g.soll) : '–'},
     {id: 'frei', t: 'frei', n: true, w: g => g.apRaeume ? g.frei : null, z: g => g.apRaeume ? nf0.format(g.frei) : '–'}
-  ], gs, {zeile: g => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`});
+  ], gs, {zeile: g => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
+    fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? '–' : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`});
 }
