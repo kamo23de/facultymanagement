@@ -1,4 +1,4 @@
-// Startseite: Kacheln für die beiden Bereiche Personal und Raumplanung mit ihren wichtigsten Kennzahlen
+// Startseite: Kacheln für die beiden Bereiche Personal und Räume mit ihren wichtigsten Kennzahlen
 import {$, esc, nf0, qm, sumBy} from './kern/util.js';
 import {S} from './kern/state.js';
 import {isActive} from './kern/vertrag.js';
@@ -32,6 +32,6 @@ export function renderStart() {
       `<div class="dkreise">${p.kreise.map(k => `<span>${esc(k.kreis)}</span><i><b style="width:${k.n / max * 100}%;background:${kreisColor(k.kreis)}"></b></i><span class="dn">${nf0.format(k.n)}</span>`).join('')}</div>`)
     : fehlt('Personal', 'Die Personalliste ist noch nicht geladen.')) +
     (r
-      ? kachel('raeume', 'Raumplanung', `<div class="dzahlen">${zahl1('Genutzte Fläche', qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ', ohne vermietete Flächen' : ''}`)}${zahl1('Gebäude', nf0.format(r.gebaeude), 'mit Räumen der Fakultät')}</div>`)
-      : fehlt('Raumplanung', 'Die Raumplanungstabelle ist noch nicht geladen.'));
+      ? kachel('raeume', 'Räume', `<div class="dzahlen">${zahl1('Genutzte Fläche', qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ', ohne vermietete Flächen' : ''}`)}${zahl1('Gebäude', nf0.format(r.gebaeude), 'mit Räumen der Fakultät')}</div>`)
+      : fehlt('Räume', 'Die Raumplanungstabelle ist noch nicht geladen.'));
 }

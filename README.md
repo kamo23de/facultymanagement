@@ -8,7 +8,7 @@ Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gesp
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | 0 | Vergleichswerte beider Anwendungen festhalten | fertig |
-| 1 | Rahmen mit Bereichen, gemeinsames Laden, Raumplanung | fertig |
+| 1 | Rahmen mit Bereichen, gemeinsames Laden, Bereich Räume | fertig |
 | 2 | Gemeinsamer Personenkern nach den Regeln der Personalplanung | fertig |
 | 3 | Personalplanung umziehen, Startseite mit Kennzahlen | fertig |
 | 4 | Gemeinsame Planung von Stellen und Räumen | fertig |
@@ -20,7 +20,7 @@ Die beiden bisherigen Anwendungen bleiben erreichbar, verweisen aber auf diese u
 
 1. https://kamo23de.github.io/facultymanagement/ öffnen, oder `Fakultaetsmanagement.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
 2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste**. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten.
-3. Die **Startseite** zeigt die Bereiche Personal und Raumplanung mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
+3. Die **Startseite** zeigt die Bereiche Personal und Räume mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
 
 Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Raumplanung, Raum-Forecast und Raumbelegung brauchen die Raumplanungstabelle, Personal und Stellenplanung die Personalliste.
 
@@ -32,14 +32,14 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 
 | Bereich | Reiter | Inhalt |
 |---|---|---|
-| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Raumplanung: genutzte Fläche und Zahl der Gebäude |
+| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Räume: genutzte Fläche und Zahl der Gebäude |
 | Datenprüfung | Räume | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Datenprüfung | Personal | Prüfung der Personaldatei: Verträge, Studierende, Ermäßigungen und Lehre; CSV |
-| Raumplanung | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
-| Raumplanung | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
-| Raumplanung | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
-| Raumplanung | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Laborbereich, Organisationseinheit oder Professur; Klick auf eine Einheit zeigt ihre Räume und Personen mit Flächenanteil, Gesamtfläche des Raums sowie vorhandenen und genutzten Arbeitsplätzen |
-| Raumplanung | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
+| Räume | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume |
+| Räume | Gebäude & Flächen | Flächen nach Nutzungsart je Gebäude, Räume je Etage, Raumliste; Klick auf einen Raum zeigt Details und Personen |
+| Räume | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
+| Räume | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Laborbereich, Organisationseinheit oder Professur; Klick auf eine Einheit zeigt ihre Räume und Personen mit Flächenanteil, Gesamtfläche des Raums sowie vorhandenen und genutzten Arbeitsplätzen |
+| Räume | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
 | Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
 | Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |
 | Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur |
@@ -126,7 +126,7 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 - Überbelegung ist möglich und wird gekennzeichnet.
 - Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
 - Die Excel-Ausgabe enthält aus der Personalliste nur die Organisationseinheit umziehender Personen (Blatt „Planung“) und die Namen, auf die sich geplante Nachbesetzungen beziehen (Blatt „Geplante Stellen“).
-- Die Reiter der Bereiche Raumplanung und Datenprüfung zeigen weiter die eingelesenen Daten.
+- Die Reiter der Bereiche Räume und Datenprüfung zeigen weiter die eingelesenen Daten.
 
 ## Gemeinsame Planung
 

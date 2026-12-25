@@ -9,7 +9,7 @@ export const hatPersonal = raw => !!raw.blaetter.pl;
 export const BEREICHE = [
   {id: 'start', name: 'Startseite', reiter: ['home'], da: () => true},
   {id: 'daten', name: 'Datenprüfung', reiter: ['check', 'pcheck'], da: () => true, nur: {check: raw => hatRaeume(raw) || !hatPersonal(raw), pcheck: hatPersonal}},
-  {id: 'raeume', name: 'Raumplanung', reiter: ['campus', 'geb', 'bil', 'org', 'frei'], da: hatRaeume},
+  {id: 'raeume', name: 'Räume', reiter: ['campus', 'geb', 'bil', 'org', 'frei'], da: hatRaeume},
   {id: 'personal', name: 'Personal', reiter: ['overview', 'semester', 'ratio', 'detail', 'cap', 'lvvo'], da: hatPersonal},
   {id: 'planung', name: 'Planung', reiter: ['forecast', 'fc', 'plan'], da: () => true, nur: {forecast: hatPersonal, fc: hatRaeume, plan: hatRaeume}}
 ];

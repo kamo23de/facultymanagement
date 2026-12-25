@@ -447,7 +447,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen der Bereich Personal, die Nutzung nach Organisationseinheiten und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Raumplanung.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen der Bereich Personal, die Nutzung nach Organisationseinheiten und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -1655,7 +1655,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var BEREICHE = [
     { id: "start", name: "Startseite", reiter: ["home"], da: () => true },
     { id: "daten", name: "Datenprüfung", reiter: ["check", "pcheck"], da: () => true, nur: { check: (raw) => hatRaeume(raw) || !hatPersonal(raw), pcheck: hatPersonal } },
-    { id: "raeume", name: "Raumplanung", reiter: ["campus", "geb", "bil", "org", "frei"], da: hatRaeume },
+    { id: "raeume", name: "Räume", reiter: ["campus", "geb", "bil", "org", "frei"], da: hatRaeume },
     { id: "personal", name: "Personal", reiter: ["overview", "semester", "ratio", "detail", "cap", "lvvo"], da: hatPersonal },
     { id: "planung", name: "Planung", reiter: ["forecast", "fc", "plan"], da: () => true, nur: { forecast: hatPersonal, fc: hatRaeume, plan: hatRaeume } }
   ];
@@ -5760,7 +5760,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   var zahl1 = (l, v, d) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   function renderStart() {
     const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), max = p && Math.max(1, ...p.kreise.map((k) => k.n));
-    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div><div class="dkreise">${p.kreise.map((k) => `<span>${esc(k.kreis)}</span><i><b style="width:${k.n / max * 100}%;background:${kreisColor(k.kreis)}"></b></i><span class="dn">${nf0.format(k.n)}</span>`).join("")}</div>`) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Raumplanung", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Raumplanung", "Die Raumplanungstabelle ist noch nicht geladen."));
+    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div><div class="dkreise">${p.kreise.map((k) => `<span>${esc(k.kreis)}</span><i><b style="width:${k.n / max * 100}%;background:${kreisColor(k.kreis)}"></b></i><span class="dn">${nf0.format(k.n)}</span>`).join("")}</div>`) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen."));
   }
 
   // src/js/render.js
