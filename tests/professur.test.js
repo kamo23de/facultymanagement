@@ -199,3 +199,18 @@ test('Raum-Forecast: Filter „Cluster“ schränkt Liste, Laborbereiche und Pro
   assert.equal(S.fc.lab, '', 'Laborbereich aus einem anderen Cluster entfällt');
   assert.doesNotMatch(elemente.get('#fcFilter').innerHTML, new RegExp(`value="${fremd.laborbereich}"`));
 });
+
+test('Raumbelegung: Filter „Cluster“ schränkt Personen und Räume ein', () => {
+  const {get, S, html, elemente} = demo();
+  html('plan');
+  assert.match(elemente.get('#plCl').innerHTML, /Alle Cluster.*Cluster A.*Cluster B/s);
+  const knoepfe = () => (elemente.get('#plPersonen').innerHTML.match(/data-plp=/g) || []).length;
+  const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
+  S.plan.nurFrei = false; html('plan');
+  const alleP = knoepfe(), alleR = raeume();
+  S.plan.cl = 'Cluster A'; html('plan');
+  assert.ok(knoepfe() > 0 && knoepfe() < alleP, 'weniger Personen');
+  assert.ok(raeume() > 0 && raeume() < alleR, 'weniger Räume');
+  S.plan.cl = 'Gibt es nicht'; html('plan');
+  assert.equal(S.plan.cl, '', 'unbekannter Cluster entfällt');
+});
