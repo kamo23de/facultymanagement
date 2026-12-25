@@ -34,12 +34,19 @@ export function renderPlan() {
   if (P.lab && !labs.includes(P.lab)) P.lab = '';
   $('#plLabCtl').classList.toggle('hidden', !zu.some(z => z.pl?.laborbereich));
   $('#plLab').innerHTML = '<option value="">Alle Laborbereiche</option>' + labs.map(c => `<option${c === P.lab ? ' selected' : ''}>${esc(c)}</option>`).join('');
-  // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die des gewählten Clusters und Laborbereichs
+  const gebs = [...new Set(bel.map(b => b.raum.geb))];
+  if (P.geb && !gebs.includes(P.geb)) P.geb = '';
+  // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die des gewählten Clusters und Laborbereichs,
+  // die in der Raumliste (Gebäude, „nur mit freien Plätzen“) mindestens einen Raum haben – sonst bliebe sie leer
   const mitProf = zu.some(z => z.pl?.professur);
-  const profs = [...new Set(zu.filter(z => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl) && (!P.lab || z.pl.laborbereich === P.lab)).map(z => z.pl.professur))].sort((a, b) => a.localeCompare(b, 'de'));
-  if (P.prof && (!mitProf || (P.prof !== OHNE_PROF && !profs.includes(P.prof)))) P.prof = '';
+  const raumBasis = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab));
+  const mitRaum = prof => raumBasis.some(b => raumImFilter({cl: P.cl, lab: P.lab, prof}, b));
+  const profs = [...new Set(zu.filter(z => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl) && (!P.lab || z.pl.laborbereich === P.lab)).map(z => z.pl.professur))]
+    .filter(mitRaum).sort((a, b) => a.localeCompare(b, 'de'));
+  if (mitRaum(OHNE_PROF)) profs.push(OHNE_PROF);
+  if (P.prof && (!mitProf || !profs.includes(P.prof))) P.prof = '';
   $('#plProfCtl').classList.toggle('hidden', !mitProf);
-  $('#plProf').innerHTML = '<option value="">Alle Professuren</option>' + [...profs, OHNE_PROF].map(c => `<option${c === P.prof ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#plProf').innerHTML = '<option value="">Alle Professuren</option>' + profs.map(c => `<option${c === P.prof ? ' selected' : ''}>${esc(c)}</option>`).join('');
   if (P.wahl && !zu.some(z => z.id === P.wahl)) P.wahl = null;
   $('#plKpis').innerHTML = [['Änderungen', ch.length, ''], ['freie Arbeitsplätze geplant', sumBy(bel, b => b.frei), `bisher ${nf0.format(sumBy(bel, b => b.raum.frei))}`],
     ['überzählig belegt geplant', sumBy(bel, b => b.ueber), `bisher ${nf0.format(sumBy(bel, b => b.raum.ueber))}`], ['Personen ohne Raum', zu.filter(z => z.nach == null).length, '']]
@@ -57,8 +64,6 @@ export function renderPlan() {
     (w.nach != null ? `<button data-plraus="${esc(w.id)}">Aus dem Raum nehmen</button> ` : '') + '<button data-plp="">Auswahl aufheben</button>'
     : 'Person anklicken und dann einen freien Platz wählen, oder die Person in einen Raum ziehen.';
 
-  const gebs = [...new Set(bel.map(b => b.raum.geb))];
-  if (P.geb && !gebs.includes(P.geb)) P.geb = '';
   $('#plGeb').innerHTML = '<option value="">Alle Gebäude</option>' + gebs.map(g => `<option${g === P.geb ? ' selected' : ''}>${esc(g)}</option>`).join('');
   const rl = bel.filter(b => (!P.geb || b.raum.geb === P.geb) && raumImFilter(P, b) && (!P.nurFrei || b.frei > 0 || b.zu || b.ab) && passt(P.raum, b.raum.label, b.raum.key, b.raum.name, einheitenText(b.raum), ...b.personen.map(name)));
   $('#plAnzahl').textContent = `${nf0.format(rl.length)} Räume`;

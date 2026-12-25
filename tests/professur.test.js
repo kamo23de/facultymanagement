@@ -289,3 +289,20 @@ test('Raumbelegung: Filter „Laborbereich“ schränkt Personen, Räume und Pro
   S.plan.cl = 'Cluster B'; html('plan');
   assert.equal(S.plan.lab, '', 'Laborbereich aus einem anderen Cluster entfällt');
 });
+
+test('Raumbelegung: Professuren ohne passenden Raum (z. B. ohne freie Plätze) stehen nicht zur Auswahl', () => {
+  const {S, html, elemente} = demo();
+  const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
+  const angeboten = () => [...elemente.get('#plProf').innerHTML.matchAll(/<option(?: selected)?>([^<]*)</g)].map(m => m[1]).filter(Boolean);
+  S.plan.nurFrei = false; html('plan');
+  const alle = angeboten();
+  assert.ok(alle.includes('Musterprofessur Physik Nord'));
+  S.plan.prof = 'Musterprofessur Physik Nord'; S.plan.nurFrei = true; html('plan');
+  const frei = angeboten();
+  assert.ok(frei.length < alle.length && !frei.includes('Musterprofessur Physik Nord'), 'Professur ohne Raum mit freien Plätzen entfällt');
+  assert.equal(S.plan.prof, '', 'die Auswahl entfällt mit');
+  for (const prof of frei) {
+    S.plan.prof = prof; html('plan');
+    assert.ok(raeume() > 0, prof + ' hat mindestens einen Raum');
+  }
+});
