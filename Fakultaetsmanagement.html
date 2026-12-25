@@ -3503,8 +3503,10 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     { id: "danach", t: "dann frei im Raum", n: true, w: (e) => e.danach, z: (e) => e.danach == null ? "–" : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ""}` }
   ];
   var mitProf = () => pebenen(S.personal).some((e) => e.id === "professur");
+  var OHNE_PROF = "(ohne Professur)";
+  var passtProf = (wahl, v) => !wahl || (wahl === OHNE_PROF ? !v : v === wahl);
   var fcSpalten = () => FC_SPALTEN.filter((c) => c.id !== "prof" || mitProf());
-  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && (!f.prof || e.pl.professur === f.prof) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
+  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
   var forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter((e) => passtFc(e, S.fc));
   var raum = (key) => S.raeume.find((r) => r.key === key);
   var geb = (key) => raum(key)?.geb;
@@ -3517,7 +3519,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     if (!mitProf()) S.fc.prof = "";
     const F = S.fc, alle = forecastListe(), bis = alle.filter((e) => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
     const plan = planAktiv(), raeume = raeumeMitPlan().filter((r) => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen2 = new Set(bis.map((e) => e.r.key));
-    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.lab || z.pl?.laborbereich === F.lab) && (!F.prof || z.pl?.professur === F.prof)) : [];
+    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
     zugaenge.forEach((z) => {
       betroffen2.add(z.nach);
       if (z.von != null) betroffen2.add(z.von);
@@ -3528,7 +3530,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
     const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
     const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
-    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("lab", "Laborbereich", "Alle", eindeutig(S.personal.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", eindeutig(S.personal.map((p) => p.professur))) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
+    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("lab", "Laborbereich", "Alle", eindeutig(S.personal.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(S.personal.map((p) => p.professur)), [OHNE_PROF, OHNE_PROF]]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
     const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
     const unbekannt = raeume.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
     $("#fcKpis").innerHTML = [
@@ -3567,7 +3569,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       { id: "bis", t: "bis", nw: true, w: (z) => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: (z) => z.stelle && z.pl.bis == null ? "unbefristet" : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis) }
     ], zugaenge, { zeile: (z) => `class="click" data-raum="${esc(z.nach)}" tabindex="0"` }) : "";
     const ausgezogen = plan ? S.personal.filter((p) => p.raeume.length && planRaeume(p) === 0) : [];
-    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => (!F.lab || p.laborbereich === F.lab) && (!F.prof || p.professur === F.prof));
+    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
     $("#fcBedarf").innerHTML = bedarf.length ? tabelleHtml("fcBedarf", [
       { id: "person", t: "Person", w: vollName },
       { id: "kreis", t: "Mitarbeiterkreis", w: (p) => p.kreis },
