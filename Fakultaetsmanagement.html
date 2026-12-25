@@ -1213,7 +1213,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     geb: "",
     // Gebäude & Flächen: gewähltes Gebäude ('' = alle)
     frei: { geb: "", min: 1, suche: "" },
-    fc: { ziel: 0, geb: "", lab: "", grund: "", stelle: "" },
+    fc: { ziel: 0, geb: "", lab: "", prof: "", grund: "", stelle: "" },
     // Forecast: Zieldatum und Filter
     nutz: { ebene: "laborbereich", wahl: "" },
     // Organisation: gezeigte Ebene und gewählte Einheit
@@ -2201,8 +2201,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       const bereiche = raumEinheiten(r, "laborbereich");
       if (new Set(bereiche.map(einheitKey)).size > 1) add("I", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Personen aus mehreren Laborbereichen nutzen den Raum: ${bereiche.join(", ")}. Die Fläche wird aufgeteilt.`);
     }
-    const mitProf = raeume.filter((r) => r.professurFl);
-    if (mitProf.length && !professurGefuellt(raw)) add("I", T_PROF, flaechenArt(raw), null, "", `Die Flächenliste nennt für ${mitProf.length} Räume eine Professur, die Personalliste nennt keine. Der Abgleich entfällt.`, "professur");
+    const mitProf2 = raeume.filter((r) => r.professurFl);
+    if (mitProf2.length && !professurGefuellt(raw)) add("I", T_PROF, flaechenArt(raw), null, "", `Die Flächenliste nennt für ${mitProf2.length} Räume eine Professur, die Personalliste nennt keine. Der Abgleich entfällt.`, "professur");
     for (const { r, v, pers, gleich } of professurAbgleich(raw, raeume)) {
       if (gleich == null) add("W", T_PROF, flaechenArt(raw), null, r.label, pers.length ? `Professur laut Flächenliste „${v}“, laut Personalliste: ${pers.join(", ")}.` : `Professur laut Flächenliste „${v}“; den Personen im Raum ist laut Personalliste keine Professur zugeordnet.`, "professur");
       else if (gleich !== v) add("I", T_PROF, flaechenArt(raw), null, r.label, `Andere Schreibweise: Professur „${v}“ in der Flächenliste, „${gleich}“ in der Personalliste.`, "professur");
@@ -3093,6 +3093,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         cluster: prev ? prev.cluster : it.cluster,
         oe: prev ? prev.oe : it.oe || "",
         labor: prev ? prev.labor : it.labor || "",
+        prof: prev ? prev.prof : it.prof || "",
         tarif: prev ? prev.tarif : "",
         vart: it.ende == null ? "unbefristet" : "befristet",
         befr: it.ende != null,
@@ -3493,11 +3494,14 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     { id: "kreis", t: "Mitarbeiterkreis", w: (e) => e.pl.kreis },
     { id: "lab", t: "Laborbereich", w: (e) => e.pl.laborbereich },
     { id: "oe", t: "Organisationseinheit", w: (e) => e.pl.oe },
+    { id: "prof", t: "Professur", w: (e) => e.pl.professur },
     { id: "grund", t: "Grund", w: (e) => e.pl.grund },
     { id: "stelle", t: "Stelle", w: stelleText },
     { id: "danach", t: "dann frei im Raum", n: true, w: (e) => e.danach, z: (e) => e.danach == null ? "–" : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ""}` }
   ];
-  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
+  var mitProf = () => pebenen(S.personal).some((e) => e.id === "professur");
+  var fcSpalten = () => FC_SPALTEN.filter((c) => c.id !== "prof" || mitProf());
+  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && (!f.prof || e.pl.professur === f.prof) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
   var forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter((e) => passtFc(e, S.fc));
   var raum = (key) => S.raeume.find((r) => r.key === key);
   var geb = (key) => raum(key)?.geb;
@@ -3507,9 +3511,10 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     $("#fcInhalt").classList.toggle("hidden", !da);
     $("#fcLeer").classList.toggle("hidden", da);
     if (!da) return;
+    if (!mitProf()) S.fc.prof = "";
     const F = S.fc, alle = forecastListe(), bis = alle.filter((e) => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
     const plan = planAktiv(), raeume = raeumeMitPlan().filter((r) => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen2 = new Set(bis.map((e) => e.r.key));
-    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.lab || z.pl?.laborbereich === F.lab)) : [];
+    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.lab || z.pl?.laborbereich === F.lab) && (!F.prof || z.pl?.professur === F.prof)) : [];
     zugaenge.forEach((z) => {
       betroffen2.add(z.nach);
       if (z.von != null) betroffen2.add(z.von);
@@ -3520,13 +3525,13 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
     const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
     const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
-    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("lab", "Laborbereich", "Alle", eindeutig(S.personal.map((p) => p.laborbereich))) + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
+    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("lab", "Laborbereich", "Alle", eindeutig(S.personal.map((p) => p.laborbereich))) + (mitProf() ? wahl("prof", "Professur", "Alle", eindeutig(S.personal.map((p) => p.professur))) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
     const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
     const unbekannt = raeume.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
     $("#fcKpis").innerHTML = [
       ["Arbeitsplätze frei heute", sumBy(bel, (b) => b.freiHeute), ""],
       ["werden bis dahin verlassen", mitPlatz.length, `davon ${nf0.format(mitPlatz.filter((e) => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-      [`frei am ${datumText(F.ziel)}`, sumBy(bel, (b) => b.freiDann), (F.lab || F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
+      [`frei am ${datumText(F.ziel)}`, sumBy(bel, (b) => b.freiDann), (F.lab || F.prof || F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
       ["Räume werden ganz leer", leerNeu.length, leerNeu.slice(0, 6).map((b) => esc(b.r.label)).join(", ") + (leerNeu.length > 6 ? " …" : "")],
       ["Raumnutzungen ohne bekanntes Ende", unbekannt, "nicht im Forecast enthalten"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
@@ -3538,7 +3543,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
 ${weg} ohne Nachbesetzung
 ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg} 1 0;background:var(--s1)"></i>` : ""}${l.length - weg ? `<i style="flex:${l.length - weg} 1 0;background:var(--s0)"></i>` : ""}</div></div><span>${l.length || "–"}</span></div>`).join("");
     $("#fcCount").textContent = `${nf0.format(bis.length)} Einträge bis ${datumText(F.ziel)}`;
-    $("#fcListe").innerHTML = bis.length ? tabelleHtml("fcListe", FC_SPALTEN, bis, { zeile: (e) => `class="click" data-raum="${esc(e.r.key)}" tabindex="0"` }) : '<p class="note">Bis zu diesem Datum wird nach den vorliegenden Daten nichts frei.</p>';
+    $("#fcListe").innerHTML = bis.length ? tabelleHtml("fcListe", fcSpalten(), bis, { zeile: (e) => `class="click" data-raum="${esc(e.r.key)}" tabindex="0"` }) : '<p class="note">Bis zu diesem Datum wird nach den vorliegenden Daten nichts frei.</p>';
     const rl = bel.filter((b) => betroffen2.has(b.r.key));
     $("#fcRaeume").innerHTML = rl.length ? tabelleHtml("fcRaeume", [
       { id: "raum", t: "Raum", nw: true, w: (b) => raumRang(b.r), z: (b) => raumZelle(b.r) },
@@ -3559,20 +3564,24 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       { id: "bis", t: "bis", nw: true, w: (z) => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: (z) => z.stelle && z.pl.bis == null ? "unbefristet" : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis) }
     ], zugaenge, { zeile: (z) => `class="click" data-raum="${esc(z.nach)}" tabindex="0"` }) : "";
     const ausgezogen = plan ? S.personal.filter((p) => p.raeume.length && planRaeume(p) === 0) : [];
-    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => !F.lab || p.laborbereich === F.lab);
+    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => (!F.lab || p.laborbereich === F.lab) && (!F.prof || p.professur === F.prof));
     $("#fcBedarf").innerHTML = bedarf.length ? tabelleHtml("fcBedarf", [
       { id: "person", t: "Person", w: vollName },
       { id: "kreis", t: "Mitarbeiterkreis", w: (p) => p.kreis },
       { id: "lab", t: "Laborbereich", w: (p) => p.laborbereich },
       { id: "oe", t: "Organisationseinheit", w: (p) => p.oe },
+      ...mitProf() ? [{ id: "prof", t: "Professur", w: (p) => p.professur }] : [],
       { id: "beginn", t: "beschäftigt ab", nw: true, w: (p) => p.beginn > S.heute ? p.beginn : 0, z: (p) => p.beginn > S.heute ? datumText(p.beginn) : "bereits beschäftigt" },
       { id: "bis", t: "bis", nw: true, w: (p) => p.bis, z: (p) => datumText(p.bis) }
     ], bedarf) : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
   }
-  var forecastCsv = () => toCsv([
-    ["Frei ab", "Raum", "Gebäude", "Nachname", "Vorname", "Mitarbeiterkreis", "Laborbereich", "Organisationseinheit", "Grund", "Stelle", "Arbeitsplätze im Raum", "Dann frei", "Raum leer"],
-    ...sortiere("fcListe", FC_SPALTEN, forecastListe().filter((e) => e.ab <= S.fc.ziel)).map((e) => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, e.pl.oe, e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? "ja" : "nein"])
-  ]);
+  var forecastCsv = () => {
+    const p = mitProf() ? (e) => [e.pl.professur] : () => [];
+    return toCsv([
+      ["Frei ab", "Raum", "Gebäude", "Nachname", "Vorname", "Mitarbeiterkreis", "Laborbereich", "Organisationseinheit", ...mitProf() ? ["Professur"] : [], "Grund", "Stelle", "Arbeitsplätze im Raum", "Dann frei", "Raum leer"],
+      ...sortiere("fcListe", FC_SPALTEN, forecastListe().filter((e) => e.ab <= S.fc.ziel)).map((e) => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, e.pl.oe, ...p(e), e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? "ja" : "nein"])
+    ]);
+  };
 
   // src/js/raeume/ansichten/gebaeude.js
   var farbe = (id) => `var(${nutzungById(id).color})`;
@@ -5782,6 +5791,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       ${f("Cluster", `<select id="pfCluster">${clOpts}</select>`)}
       ${f("Organisationseinheit", `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der Organisationseinheit">`, "Auswahl aus dem gewählten Cluster")}
       ${f("Laborbereich", `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, "Auswahl aus dem gewählten Cluster")}
+      ${mitProfessur() ? f("Professur", `<select id="pfProf"></select><input type="text" id="pfProfNeu" class="hidden" placeholder="Name der Professur">`, "Auswahl aus dem gewählten Cluster") : ""}
       ${f("Beginn", dateIn("pfBeginn", it.beginn ?? pre.beginn ?? semStart(semIdx(PS.today) + 1)))}
       ${f("Ende", dateIn("pfEnde", it.ende ?? pre.ende ?? null), "leer = unbefristet")}
       ${f("Umfang (VZÄ)", `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it.vz ?? pre.vz ?? 1}">`, pre.hint || "")}
@@ -5802,15 +5812,18 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const c = () => $("#pfCluster").value;
       unitSelect("pfOe", "oe", c(), it.oe || pre.oe || "");
       unitSelect("pfLab", "labor", c(), it.labor || pre.labor || "");
+      if ($("#pfProf")) unitSelect("pfProf", "prof", c(), it.prof || pre.prof || "");
       const keep = (id, field) => $("#" + id).value === "__neu" ? unitValue(id) : unitsInCluster(c(), field).includes(unitValue(id)) ? unitValue(id) : "";
       $("#pfCluster").onchange = () => {
-        const o = keep("pfOe", "oe"), l = keep("pfLab", "labor");
+        const o = keep("pfOe", "oe"), l = keep("pfLab", "labor"), p = $("#pfProf") && keep("pfProf", "prof");
         unitSelect("pfOe", "oe", c(), o);
         unitSelect("pfLab", "labor", c(), l);
+        if ($("#pfProf")) unitSelect("pfProf", "prof", c(), p);
       };
     }
     $("#plOverlay").classList.remove("hidden");
   }
+  var mitProfessur = () => usedBase().some((r) => r.prof);
   var unitsInCluster = (cluster, field) => [...new Set(usedBase().filter((r) => clusterOf(r) === cluster).map((r) => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"));
   function unitSelect(id, field, cluster, keep) {
     const list = unitsInCluster(cluster, field), sel = $("#" + id), neu = $("#" + id + "Neu");
@@ -5852,6 +5865,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         cluster: $("#pfCluster").value,
         oe: unitValue("pfOe"),
         labor: unitValue("pfLab"),
+        prof: $("#pfProf") ? unitValue("pfProf") : it.prof || "",
         beginn: b,
         ende: d("pfEnde"),
         vz: r2(num("pfVz") || 1),
@@ -7307,7 +7321,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     uebernehmePersonal(personal && dateien.find((d) => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map((b) => b.blatt));
     Object.assign(S, { raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && { personal, abgl, heute }), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)] });
     planLeeren();
-    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", lab: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true } });
+    Object.assign(S, { demo, zuletzt: {}, sev: "all", abgl: "", geb: "", frei: { geb: "", min: 1, suche: "" }, nutz: { ebene: "laborbereich", wahl: "" }, fc: { ziel: semesterEnde(semesterNr(heute) + 3), geb: "", lab: "", prof: "", grund: "", stelle: "" }, bil: { org: S.bilanz.find((z) => istIuI(z.org))?.org || "", geb: "", recht: "", form: "", gruppe: "geb" }, sort: {}, plan: { wahl: null, person: "", geb: "", raum: "", nurFrei: true } });
     ["#frSuche", "#plPerson", "#plRaum"].forEach((s) => {
       $(s).value = "";
     });
