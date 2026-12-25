@@ -1,6 +1,6 @@
 # Fakultätsmanagement IuI
 
-Interaktives Werkzeug für die Planung und Steuerung der Fakultät. Es führt die [Raumplanung](https://github.com/kamo23de/iui_raumplanung) und die [Personalplanung](https://github.com/kamo23de/iui_planung) zusammen und löst beide ab.
+Interaktives Werkzeug für die Planung und Steuerung der Fakultät. Es führt die frühere Raumplanung und die frühere Personalplanung zusammen und löst beide ab; deren Versionsgeschichte ist in diesem Repository enthalten.
 Es läuft **vollständig lokal im Browser**. Eingelesene Daten werden nicht gespeichert oder übertragen.
 
 ## Stand

@@ -1,5 +1,6 @@
 // Vergleichswerte der beiden Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026.
-// Erfasst wurden sie mit dem Stand vor der Zusammenführung (iui_raumplanung b73af77, iui_planung 65e5fe9).
+// Erfasst wurden sie mit dem Stand vor der Zusammenführung: Raumplanung b73af77, Personalplanung 65e5fe9. Beide Commits
+// liegen in der Historie dieses Repositorys; als Ordner der Anwendung z. B.  git worktree add ../personal-alt 65e5fe9
 // Der Test referenz.test.js erfasst sie mit dem aktuellen Stand neu und vergleicht.
 //
 // Aufruf nur bei einer gewollten Änderung:  node tests/referenz/erfassen.js raeume|personal [Ordner der Anwendung]
