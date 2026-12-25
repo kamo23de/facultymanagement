@@ -14,11 +14,11 @@ const label = key => key == null ? 'ohne Raum' : S.raeume.find(r => r.key === ke
 const rangVon = key => raumRang(S.raeume.find(r => r.key === key));
 const PERSONEN = [{id: 'name', t: 'Person', w: name}, {id: 'raum', t: 'Raum', w: z => rangVon(z.nach)}];
 const passt = (q, ...t) => !q || t.join(' ').toLowerCase().includes(q.trim().toLowerCase());
-/* Filter „Cluster“ und „Professur“ (nur mit Personalliste): passende Personen und neu angelegte Personen ohne Angaben;
+/* Filter „Cluster“, „Laborbereich“ und „Professur“ (nur mit Personalliste): passende Personen und neu angelegte Personen ohne Angaben;
    Räume, die passende Personen heute oder geplant nutzen; Räume ganz ohne Personen nur ohne Filter */
-const passtPl = (P, pl) => (!P.cl || pl.cluster === P.cl) && passtProf(P.prof, pl.professur);
-const imFilter = (P, z) => (!P.cl && !P.prof) || (z.pl ? passtPl(P, z.pl) : !!z.neu);
-const raumImFilter = (P, b) => (!P.cl && !P.prof) || [...b.personen, ...b.raum.personen].some(z => z.pl && passtPl(P, z.pl));
+const passtPl = (P, pl) => (!P.cl || pl.cluster === P.cl) && (!P.lab || pl.laborbereich === P.lab) && passtProf(P.prof, pl.professur);
+const imFilter = (P, z) => (!P.cl && !P.lab && !P.prof) || (z.pl ? passtPl(P, z.pl) : !!z.neu);
+const raumImFilter = (P, b) => (!P.cl && !P.lab && !P.prof) || [...b.personen, ...b.raum.personen].some(z => z.pl && passtPl(P, z.pl));
 
 export function renderPlan() {
   const P = S.plan, tag = Math.max(P.tag ?? S.heute, S.heute), spaeter = tag > S.heute, bel = [...planBelegung(tag).values()], ch = aenderungen(), st = planStellen(), zu = zuordnungen().filter(z => !istWeg(z, tag));
@@ -29,9 +29,14 @@ export function renderPlan() {
   if (P.cl && !cls.includes(P.cl)) P.cl = '';
   $('#plClCtl').classList.toggle('hidden', !cls.length);
   $('#plCl').innerHTML = '<option value="">Alle Cluster</option>' + cls.map(c => `<option${c === P.cl ? ' selected' : ''}>${esc(c)}</option>`).join('');
-  // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die des gewählten Clusters
+  // Laborbereiche des gewählten Clusters
+  const labs = [...new Set(zu.filter(z => z.pl?.laborbereich && (!P.cl || z.pl.cluster === P.cl)).map(z => z.pl.laborbereich))].sort((a, b) => a.localeCompare(b, 'de'));
+  if (P.lab && !labs.includes(P.lab)) P.lab = '';
+  $('#plLabCtl').classList.toggle('hidden', !zu.some(z => z.pl?.laborbereich));
+  $('#plLab').innerHTML = '<option value="">Alle Laborbereiche</option>' + labs.map(c => `<option${c === P.lab ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die des gewählten Clusters und Laborbereichs
   const mitProf = zu.some(z => z.pl?.professur);
-  const profs = [...new Set(zu.filter(z => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl)).map(z => z.pl.professur))].sort((a, b) => a.localeCompare(b, 'de'));
+  const profs = [...new Set(zu.filter(z => z.pl?.professur && (!P.cl || z.pl.cluster === P.cl) && (!P.lab || z.pl.laborbereich === P.lab)).map(z => z.pl.professur))].sort((a, b) => a.localeCompare(b, 'de'));
   if (P.prof && (!mitProf || (P.prof !== OHNE_PROF && !profs.includes(P.prof)))) P.prof = '';
   $('#plProfCtl').classList.toggle('hidden', !mitProf);
   $('#plProf').innerHTML = '<option value="">Alle Professuren</option>' + [...profs, OHNE_PROF].map(c => `<option${c === P.prof ? ' selected' : ''}>${esc(c)}</option>`).join('');

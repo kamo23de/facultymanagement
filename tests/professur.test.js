@@ -275,3 +275,17 @@ test('Raum-Forecast: mit Laborbereich zählen die Kennzahlen nur dessen Räume, 
   assert.match(elemente.get('#fcKpis').innerHTML, /Räume des Laborbereichs, /);
   assert.ok(frei() < alle);
 });
+
+test('Raumbelegung: Filter „Laborbereich“ schränkt Personen, Räume und Professuren ein', () => {
+  const {S, html, elemente} = demo();
+  S.plan.nurFrei = false; html('plan');
+  assert.match(elemente.get('#plLab').innerHTML, /Alle Laborbereiche.*Musterbereich Nord/s);
+  const knoepfe = () => (elemente.get('#plPersonen').innerHTML.match(/data-plp=/g) || []).length;
+  const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
+  const alleP = knoepfe(), alleR = raeume();
+  S.plan.lab = 'Musterbereich Nord'; html('plan');
+  assert.ok(knoepfe() > 0 && knoepfe() < alleP && raeume() > 0 && raeume() < alleR);
+  assert.doesNotMatch(elemente.get('#plProf').innerHTML, /Süd|West/, 'nur Professuren des Laborbereichs');
+  S.plan.cl = 'Cluster B'; html('plan');
+  assert.equal(S.plan.lab, '', 'Laborbereich aus einem anderen Cluster entfällt');
+});
