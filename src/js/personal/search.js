@@ -1,4 +1,4 @@
-// Globale Suche: Personen, Laborbereiche, Organisationseinheiten
+// Globale Suche: Personen, Laborbereiche, Organisationseinheiten, Professuren
 import {$, $$, esc} from '../kern/util.js';
 import {inContract, isActive} from '../kern/vertrag.js';
 import {PS} from './state.js';
@@ -9,13 +9,14 @@ import {closePerson, showPerson} from './ansichten/person.js';
 import {fillClusterSelect} from './ansichten/semester.js';
 import {showTab} from '../main.js';
 
-/* Treffer in drei Gruppen, in dieser Reihenfolge: Personen, Laborbereiche, Organisationseinheiten.
+/* Treffer in vier Gruppen, in dieser Reihenfolge: Personen, Laborbereiche, Organisationseinheiten, Professuren
+   (nur, wenn die Personalliste Professuren nennt).
    Personen: Anfang von Nachname, Vorname, „Vorname Name“, „Name, Vorname“ oder Personalnummer.
-   Laborbereiche und Organisationseinheiten: Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“).
+   Laborbereiche, Organisationseinheiten und Professuren: Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“).
    Immer ohne Rücksicht auf Groß-/Kleinschreibung und Akzente („muller“ findet „Müller“). Tab vervollständigt wie in der
    Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer; ist nichts mehr zu ergänzen, springt Tab durch die Liste. */
 export const GS = {items: [], sel: -1, completion: ''};
-export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Laborbereiche', 5], ['oe', 'Organisationseinheiten', 5]];
+export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Laborbereiche', 5], ['oe', 'Organisationseinheiten', 5], ['prof', 'Professuren', 5]];
 export const gsNorm = t => [...String(t ?? '')].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()[0] || c.toLowerCase()).join('');
 export function gsKeys(r) {
   const nv = [r.name, r.vorname].filter(Boolean).join(', '), vn = [r.vorname, r.name].filter(Boolean).join(' ');
@@ -32,15 +33,17 @@ function wordMatch(name, nq) {
   }
   return null;
 }
-/** Laborbereiche und Organisationseinheiten der Daten, je Cluster einmal, mit Zahl der aktiven Personen. */
+const UNIT_PILL = {labor: 'Labor', oe: 'OE', prof: 'Professur'};
+/** Laborbereiche, Organisationseinheiten und Professuren der Daten, je Cluster einmal, mit Zahl der aktiven Personen. */
 export function gsUnits() {
-  const lab = new Map(), oe = new Map();
+  const lab = new Map(), oe = new Map(), prof = new Map();
   for (const r of used()) {
     const act = isActive(r, PS.today) ? 1 : 0;
     if (r.labor) { const k = clusterOf(r) + '\u0000' + r.labor; const o = lab.get(k) || lab.set(k, {type: 'labor', name: r.labor, cluster: clusterOf(r), n: 0}).get(k); o.n += act; }
     if (r.oe) { const k = clusterOf(r) + '\u0000' + r.oe; const o = oe.get(k) || oe.set(k, {type: 'oe', name: r.oe, cluster: clusterOf(r), n: 0}).get(k); o.n += act; }
+    if (r.prof) { const k = clusterOf(r) + '\u0000' + r.prof; const o = prof.get(k) || prof.set(k, {type: 'prof', name: r.prof, cluster: clusterOf(r), n: 0}).get(k); o.n += act; }
   }
-  return {labor: [...lab.values()], oe: [...oe.values()]};
+  return {labor: [...lab.values()], oe: [...oe.values()], prof: [...prof.values()]};
 }
 export function gsMatches(q) {
   const nq = gsNorm(q.trim()); if (!nq) return [];
@@ -52,7 +55,7 @@ export function gsMatches(q) {
   persons.sort((a, b) => a.rank - b.rank || a.r.name.localeCompare(b.r.name, 'de') || a.r.vorname.localeCompare(b.r.vorname, 'de') || (isActive(b.r, PS.today) - isActive(a.r, PS.today)));
   const units = gsUnits(), byName = (a, b) => a.rank - b.rank || a.u.name.localeCompare(b.u.name, 'de') || a.u.cluster.localeCompare(b.u.cluster, 'de');
   const unitHits = list => list.map(u => { const m = wordMatch(u.name, nq); return m && {type: u.type, u, key: m.key, rank: m.rank}; }).filter(Boolean).sort(byName);
-  return [...persons, ...unitHits(units.labor), ...unitHits(units.oe)];
+  return [...persons, ...unitHits(units.labor), ...unitHits(units.oe), ...unitHits(units.prof)];
 }
 /* Längster gemeinsamer Anfang (ohne Rücksicht auf Groß-/Kleinschreibung und Akzente), in der Schreibweise des ersten Treffers */
 export function gsCommonPrefix(keys) {
@@ -84,16 +87,16 @@ export function gsRender() {
         <span class="gs-m">${esc(r.pnr || '–')} · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe ? ' · ' + esc(r.oe) : ''}${r.vertretungFuer ? ' · Vertretung' : ''}</span></div>`; }
     const u = x.u;
     return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
-      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${x.type === 'labor' ? 'Labor' : 'OE'}</span></span>
+      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
       <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · öffnet die Detailansicht</span></div>`; };
   const shownGroups = groups.filter(g => g.all.length);
   list.innerHTML = (shownGroups.length ? shownGroups.map(g => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ''}</div>` + g.shown.map(item).join('')).join('')
-    : '<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich und keine Organisationseinheit gefunden.</div>') +
+    : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some(r => r.prof) ? ', keine Organisationseinheit und keine Professur' : ' und keine Organisationseinheit'} gefunden.</div>`) +
     (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? ' – weiter tippen oder Tab drücken' : ''} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : '');
   list.classList.remove('hidden'); $('#gsInput').setAttribute('aria-expanded', 'true');
   $$('#gsList .gs-item').forEach(el => el.onmousedown = e => { e.preventDefault(); gsOpen(GS.items[+el.dataset.i]); });
 }
-/** Treffer öffnen: Person im Personenfenster, Laborbereich oder Organisationseinheit in der Detailansicht. */
+/** Treffer öffnen: Person im Personenfenster, Laborbereich, Organisationseinheit oder Professur in der Detailansicht. */
 export function gsOpen(it) {
   if (!it) return;
   gsClose(); $('#gsInput').blur();
@@ -127,7 +130,8 @@ export function showInDetail(rowNo) {
   const tr = $(`#dtLists tr.prow[data-row="${r.row}"]`);
   if (tr) { const d = tr.closest('details'); if (d) d.open = true; tr.scrollIntoView({block: 'center'}); tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); }
 }
-/* Laborbereich oder Organisationseinheit in der Detailansicht zeigen: Cluster und passenden Filter setzen */
+/* Laborbereich, Organisationseinheit oder Professur in der Detailansicht zeigen: Cluster und passenden Filter setzen.
+   Für die Professur gibt es keine Auswahlliste; sie steht im Suchfeld der Personalliste. */
 export function showUnitInDetail(u) {
   closePerson(); showTab('detail');
   fillClusterSelect($('#dtCluster')); $('#dtCluster').value = u.cluster === '(ohne Cluster)' ? '' : u.cluster;
@@ -136,7 +140,7 @@ export function showUnitInDetail(u) {
   if (u.type === 'labor') $('#dtLab').value = encodeURIComponent(u.cluster + '\u0000' + u.name);
   fillOESelect();
   if (u.type === 'oe') $('#dtOE').value = encodeURIComponent(u.name);
-  $('#dtSoon').checked = false; $('#dtSearch').value = '';
+  $('#dtSoon').checked = false; $('#dtSearch').value = u.type === 'prof' ? u.name : '';
   renderDetail();
   window.scrollTo(0, 0);   // Filter oben sichtbar; die Diagramme darunter ändern nach dem Zeichnen noch ihre Höhe
 }

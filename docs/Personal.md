@@ -52,12 +52,12 @@ Solange die Planung nicht gespeichert ist, steht „nicht gespeichert“ neben d
 
 ### Suche
 
-Das Suchfeld steht über den Reitern des Bereichs Personal und der Stellenplanung (Tastenkürzel **/** oder **Strg/⌘ + K**). Es findet Personen, Laborbereiche und Organisationseinheiten, ohne Rücksicht auf Groß-/Kleinschreibung und Akzente („mul“ findet „Müller“).
+Das Suchfeld steht über den Reitern des Bereichs Personal und der Stellenplanung (Tastenkürzel **/** oder **Strg/⌘ + K**). Es findet Personen, Laborbereiche, Organisationseinheiten und – wenn die Personalliste sie nennt – Professuren, ohne Rücksicht auf Groß-/Kleinschreibung und Akzente („mul“ findet „Müller“).
 
 - **Personen:** Anfang von Nachname, Vorname oder Personalnummer. Die Liste zeigt Personalnummer, Mitarbeiterkreis, Cluster und Status; **Enter** öffnet das Personenfenster. Dort führt „In Detailliste zeigen“ zur Person in der Detailansicht.
-- **Laborbereiche und Organisationseinheiten:** Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“). Gleiche Namen in verschiedenen Clustern erscheinen getrennt. **Enter** öffnet die Detailansicht mit passendem Cluster und Filter.
-- Die Auswahlliste ist in dieser Reihenfolge gruppiert: **Personen**, **Laborbereiche**, **Organisationseinheiten** (höchstens 8, 5 und 5 Einträge; weiter tippen grenzt ein).
-- **Tab** vervollständigt wie in der Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer (grau angezeigt), über alle drei Gruppen hinweg; ist nichts mehr zu ergänzen, springt Tab durch die Liste. **↑/↓** wählen, **Esc** schließt. Bei mehreren Treffern markiert das erste **Enter** den obersten, das zweite öffnet ihn.
+- **Laborbereiche, Organisationseinheiten und Professuren:** Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“). Gleiche Namen in verschiedenen Clustern erscheinen getrennt. **Enter** öffnet die Detailansicht mit passendem Cluster und Filter; eine Professur steht dort im Suchfeld der Personalliste.
+- Die Auswahlliste ist in dieser Reihenfolge gruppiert: **Personen**, **Laborbereiche**, **Organisationseinheiten**, **Professuren** (höchstens 8, 5, 5 und 5 Einträge; weiter tippen grenzt ein).
+- **Tab** vervollständigt wie in der Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer (grau angezeigt), über alle Gruppen hinweg; ist nichts mehr zu ergänzen, springt Tab durch die Liste. **↑/↓** wählen, **Esc** schließt. Bei mehreren Treffern markiert das erste **Enter** den obersten, das zweite öffnet ihn.
 
 ### Bereiche in Arbeit (WIP)
 
