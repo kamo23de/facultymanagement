@@ -306,3 +306,23 @@ test('Raumbelegung: Professuren ohne passenden Raum (z. B. ohne freie Plätze) s
     assert.ok(raeume() > 0, prof + ' hat mindestens einen Raum');
   }
 });
+
+test('Raumbelegung: Cluster und Laborbereiche ohne passenden Raum stehen nicht zur Auswahl', () => {
+  const {S, html, elemente} = demo();
+  const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
+  const angeboten = id => [...elemente.get(id).innerHTML.matchAll(/<option(?: selected)?>([^<]*)</g)].map(m => m[1]).filter(Boolean);
+  S.plan.nurFrei = false; html('plan');
+  const alleLabs = angeboten('#plLab');
+  assert.ok(alleLabs.includes('Musterbereich nord'));
+  S.plan.lab = 'Musterbereich nord'; S.plan.nurFrei = true; html('plan');
+  assert.ok(!angeboten('#plLab').includes('Musterbereich nord'), 'Laborbereich ohne Raum mit freien Plätzen entfällt');
+  assert.equal(S.plan.lab, '', 'die Auswahl entfällt mit');
+  for (const cl of angeboten('#plCl')) {
+    S.plan.cl = cl; S.plan.lab = ''; html('plan');
+    assert.ok(raeume() > 0, cl + ' hat mindestens einen Raum');
+    for (const lab of angeboten('#plLab')) {
+      S.plan.lab = lab; html('plan');
+      assert.ok(raeume() > 0, lab + ' hat mindestens einen Raum');
+    }
+  }
+});
