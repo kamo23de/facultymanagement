@@ -112,7 +112,8 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 ## Organisationsstruktur
 
 - Die Einheiten eines Raums (Cluster, Laborbereich, Organisationseinheit, Professur) folgen allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Angaben zu Einheiten in der Raumplanungstabelle werden nicht verwendet.
-- Die Professur ist eine optionale Spalte der Personalliste, typisch für Professorinnen, Professoren und ihre wissenschaftlichen Mitarbeitenden. Ohne Einträge entfällt die Ebene in allen Ansichten.
+- Ebenen: Cluster › Laborbereich › Organisationseinheit (z. B. ein Labor oder eine Professur, wie im SAP hinterlegt), dazu optional die Professur als eigene Ebene. Sie ist eine Spalte der Personalliste, typisch für Professorinnen, Professoren und ihre wissenschaftlichen Mitarbeitenden.
+- Die Professur zählt nur, wenn sie ausdrücklich gefüllt ist: Fehlt die Spalte oder ist sie leer, entfallen Ebene, Spalten und Abgleich in allen Ansichten.
 - Die Spalte „Professur“ der Flächenliste wird mit den Personen im Raum abgeglichen: Steht dort eine Professur, die keiner Person im Raum laut Personalliste zugeordnet ist, meldet die Datenprüfung eine Warnung, bei bloß anderer Schreibweise einen Hinweis. Räume ohne Person der Personalliste, etwa Labore, werden nicht verglichen. Das Raumfenster zeigt beide Angaben.
 - Nutzen Personen mehrerer Einheiten einen Raum, gehört er zu allen. Die Fläche verteilt sich auf die Arbeitsplätze.
 - Räume ohne Person der Personalliste bleiben ohne Einheit, zum Beispiel Labore, Seminarräume und leere Büros. Der Reiter „Organisation“ zeigt sie in eigenen Zeilen.

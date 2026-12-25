@@ -11,13 +11,15 @@ const T_PROF = 'Abgleich Professur';
 /** Professur laut Flächenliste und laut Personalliste je Raum. Verglichen werden nur Räume mit Personen aus der Personalliste.
  *  Ergebnis je Eintrag der Flächenliste: {r, v, pers: Professuren der Personen, gleich: passende Schreibweise oder null} */
 export function professurAbgleich(raw, raeume) {
-  if (!('prof' in (raw.blaetter.pl?.map || {}))) return [];
+  if (!professurGefuellt(raw)) return [];
   return raeume.filter(r => r.professurFl && r.personen.some(p => p.pl)).flatMap(r => {
     const pers = raumEinheiten(r, 'professur');
     return r.professurFl.map(v => ({r, v, pers, gleich: pers.find(x => einheitKey(x) === einheitKey(v)) ?? null}));
   });
 }
 const flaechenArt = raw => raw.blaetter.fb ? 'fb' : 'fl';
+/** Die Professur zählt nur, wenn die Personalliste sie bei mindestens einem Vertrag nennt; eine leere Spalte gilt als nicht vorhanden */
+const professurGefuellt = raw => !!raw.blaetter.pl && leseVertraege(raw.blaetter.pl).some(r => !r.excluded && r.prof);
 
 /** Einheiten der Personalliste, soweit sie die Raumnutzung betreffen. Alles andere an der Liste prüft der Bereich Personal (personal/checks.js). */
 function pruefeListe(raw, add) {
@@ -57,7 +59,7 @@ export function pruefePersonal(raw, raeume, personal, abgl, heute, add) {
   }
   // Professur: Flächenliste gegen die Personen im Raum
   const mitProf = raeume.filter(r => r.professurFl);
-  if (mitProf.length && !('prof' in B.pl.map)) add('I', T_PROF, flaechenArt(raw), null, '', `Die Flächenliste nennt für ${mitProf.length} Räume eine Professur, die Personalliste hat keine Spalte „Professur“. Der Abgleich entfällt.`, 'professur');
+  if (mitProf.length && !professurGefuellt(raw)) add('I', T_PROF, flaechenArt(raw), null, '', `Die Flächenliste nennt für ${mitProf.length} Räume eine Professur, die Personalliste nennt keine. Der Abgleich entfällt.`, 'professur');
   for (const {r, v, pers, gleich} of professurAbgleich(raw, raeume)) {
     if (gleich == null) add('W', T_PROF, flaechenArt(raw), null, r.label, pers.length ? `Professur laut Flächenliste „${v}“, laut Personalliste: ${pers.join(', ')}.`
       : `Professur laut Flächenliste „${v}“; den Personen im Raum ist laut Personalliste keine Professur zugeordnet.`, 'professur');

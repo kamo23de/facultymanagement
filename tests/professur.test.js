@@ -7,11 +7,11 @@ const {loadApp, plain} = require('./load-app');
 
 const PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'Professur'];
 /** AA 0001: Ahorn (Professur Optik) und Buche (Professur Physik); AA 0002: Eibe ohne Professur; AA 0003: Zeder fehlt in der Personalliste */
-function lade({profPl = true, profFl = ['Professur Optik', 'Professur Akustik', 'Professur Gast']} = {}) {
+function lade({profPl = true, leer = false, profFl = ['Professur Optik', 'Professur Akustik', 'Professur Gast']} = {}) {
   const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente});
   const datei = (name, blaetter) => { const wb = XLSX.utils.book_new(); for (const [n, rows] of Object.entries(blaetter)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n); return {name, data: new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}))}; };
   const sitzt = (raum, n) => ['AA', `${raum}, Büroraum`, 'Büroraum', n, 'Kim', 'OE'];
-  const vertrag = (nr, n, prof) => [nr, n, 'Kim', 'WiMi', 1, 'unbefristet', '01.01.2020', '', 'C1', 'OE 1', 'B1', prof].slice(0, profPl ? 12 : 11);
+  const vertrag = (nr, n, prof) => [nr, n, 'Kim', 'WiMi', 1, 'unbefristet', '01.01.2020', '', 'C1', 'OE 1', 'B1', leer ? '' : prof].slice(0, profPl ? 12 : 11);
   get('uebernehme')([datei('r.xlsx', {
     P: [['Gebäude', 'Raum', 'Bezeichnung', 'Nachname', 'Vorname', 'Org-Einheit'], sitzt('AA 0001', 'Ahorn'), sitzt('AA 0001', 'Buche'), sitzt('AA 0002', 'Eibe'), sitzt('AA 0003', 'Zeder')],
     F: [['Raum-Nr.', 'Raumbezeichnung', 'Soll Arbeitsplätze', 'Belegte', 'Freie'], ['AA 0001', 'Büroraum', 3, 2, 1], ['AA 0002', 'Büroraum', 1, 1, 0], ['AA 0003', 'Büroraum', 1, 1, 0]],
@@ -43,8 +43,17 @@ test('Ohne Spalte „Professur“ in der Personalliste entfällt die Ebene, der 
   assert.doesNotMatch(get('freiCsv')().split('\n')[0], /Professur/);
   const prof = S.issues.filter(i => i.thema === 'Abgleich Professur');
   assert.deepEqual(plain(prof.map(i => i.sev)), ['I']);
-  assert.match(prof[0].msg, /für 4 Räume eine Professur, die Personalliste hat keine Spalte „Professur“/);
+  assert.match(prof[0].msg, /für 4 Räume eine Professur, die Personalliste nennt keine/);
   assert.ok(!S.abgleich.some(p => p.id === 'professur'));
+});
+
+test('Spalte „Professur“ vorhanden, aber leer: keine Ebene, kein Abgleich, keine Spalte im Bereich Personal', () => {
+  const {get, S, html, elemente} = lade({leer: true});
+  assert.doesNotMatch(html('org'), /Professuren/);
+  assert.doesNotMatch(get('freiCsv')().split('\n')[0], /Professur/);
+  assert.deepEqual(plain(S.issues.filter(i => i.thema === 'Abgleich Professur').map(i => i.sev)), ['I'], 'nur der Hinweis, dass der Abgleich entfällt');
+  get('DT').expanded = true; get('renderDetailList')();
+  assert.doesNotMatch(elemente.get('#dtLists').innerHTML, /data-k="prof"/);
 });
 
 test('Abgleich: Professur der Flächenliste gegen die Personen im Raum, mit Übersichtszeile', () => {

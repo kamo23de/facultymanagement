@@ -2159,13 +2159,14 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var T_ABGL = "Abgleich Personal";
   var T_PROF = "Abgleich Professur";
   function professurAbgleich(raw, raeume) {
-    if (!("prof" in (raw.blaetter.pl?.map || {}))) return [];
+    if (!professurGefuellt(raw)) return [];
     return raeume.filter((r) => r.professurFl && r.personen.some((p) => p.pl)).flatMap((r) => {
       const pers = raumEinheiten(r, "professur");
       return r.professurFl.map((v) => ({ r, v, pers, gleich: pers.find((x) => einheitKey(x) === einheitKey(v)) ?? null }));
     });
   }
   var flaechenArt = (raw) => raw.blaetter.fb ? "fb" : "fl";
+  var professurGefuellt = (raw) => !!raw.blaetter.pl && leseVertraege(raw.blaetter.pl).some((r) => !r.excluded && r.prof);
   function pruefeListe(raw, add) {
     const B = raw.blaetter.pl, l = leseVertraege(B).filter((r) => !r.excluded && r.name), felder = ["oe", "labor"].filter((f) => f in B.map);
     const schreibweise = { labor: /* @__PURE__ */ new Map(), oe: /* @__PURE__ */ new Map(), prof: /* @__PURE__ */ new Map() };
@@ -2201,7 +2202,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       if (new Set(bereiche.map(einheitKey)).size > 1) add("I", T_ABGL, "pe", r.personen[0].zeilen[0], r.label, `Personen aus mehreren Laborbereichen nutzen den Raum: ${bereiche.join(", ")}. Die Fläche wird aufgeteilt.`);
     }
     const mitProf = raeume.filter((r) => r.professurFl);
-    if (mitProf.length && !("prof" in B.pl.map)) add("I", T_PROF, flaechenArt(raw), null, "", `Die Flächenliste nennt für ${mitProf.length} Räume eine Professur, die Personalliste hat keine Spalte „Professur“. Der Abgleich entfällt.`, "professur");
+    if (mitProf.length && !professurGefuellt(raw)) add("I", T_PROF, flaechenArt(raw), null, "", `Die Flächenliste nennt für ${mitProf.length} Räume eine Professur, die Personalliste nennt keine. Der Abgleich entfällt.`, "professur");
     for (const { r, v, pers, gleich } of professurAbgleich(raw, raeume)) {
       if (gleich == null) add("W", T_PROF, flaechenArt(raw), null, r.label, pers.length ? `Professur laut Flächenliste „${v}“, laut Personalliste: ${pers.join(", ")}.` : `Professur laut Flächenliste „${v}“; den Personen im Raum ist laut Personalliste keine Professur zugeordnet.`, "professur");
       else if (gleich !== v) add("I", T_PROF, flaechenArt(raw), null, r.label, `Andere Schreibweise: Professur „${v}“ in der Flächenliste, „${gleich}“ in der Personalliste.`, "professur");
