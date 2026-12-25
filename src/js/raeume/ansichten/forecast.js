@@ -24,7 +24,7 @@ const mitProf = () => pebenen(S.personal).some(e => e.id === 'professur');
 export const OHNE_PROF = '(ohne Professur)';
 export const passtProf = (wahl, v) => !wahl || (wahl === OHNE_PROF ? !v : v === wahl);
 const fcSpalten = () => FC_SPALTEN.filter(c => c.id !== 'prof' || mitProf());
-const passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.lab || e.pl.laborbereich === f.lab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
+const passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.cl || e.pl.cluster === f.cl) && (!f.lab || e.pl.laborbereich === f.lab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
 export const forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter(e => passtFc(e, S.fc));
 
 const raum = key => S.raeume.find(r => r.key === key), geb = key => raum(key)?.geb;
@@ -37,9 +37,14 @@ export function renderForecast() {
   $('#fcLeer').classList.toggle('hidden', da);
   if (!da) return;
   if (!mitProf()) S.fc.prof = '';
+  // Laborbereiche und Professuren richten sich nach dem gewählten Cluster; eine nicht mehr passende Wahl entfällt
+  const imCluster = S.personal.filter(p => !S.fc.cl || p.cluster === S.fc.cl);
+  if (S.fc.cl && !S.personal.some(p => p.cluster === S.fc.cl)) S.fc.cl = '';
+  if (S.fc.lab && !imCluster.some(p => p.laborbereich === S.fc.lab)) S.fc.lab = '';
+  if (S.fc.prof && S.fc.prof !== OHNE_PROF && !imCluster.some(p => p.professur === S.fc.prof)) S.fc.prof = '';
   const F = S.fc, alle = forecastListe(), bis = alle.filter(e => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
   const plan = planAktiv(), raeume = raeumeMitPlan().filter(r => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen = new Set(bis.map(e => e.r.key));
-  const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter(z => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
+  const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter(z => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
   zugaenge.forEach(z => { betroffen.add(z.nach); if (z.von != null) betroffen.add(z.von); });
   const anzahl = plan ? SPLAN.items.length + aenderungen().length : 0;
   $('#fcPlan').classList.toggle('hidden', !plan);
@@ -49,15 +54,15 @@ export function renderForecast() {
   const sem = Array.from({length: SEMESTER}, (_, i) => jetzt + i);
   $('#fcFilter').innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some(i => semesterEnde(i) === F.ziel) ? '' : '<option value="">eigenes Datum</option>'}${sem.map(i => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? ' selected' : ''}>${semesterName(i)}</option>`).join('')}</select></label>` +
     `<label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` +
-    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(S.personal.map(p => p.laborbereich))) +
-    (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(S.personal.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
+    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(S.personal.map(p => p.cluster))) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(imCluster.map(p => p.laborbereich))) +
+    (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(imCluster.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
   const mitPlatz = bis.filter(e => e.r.soll != null), leerNeu = bel.filter(b => b.leerDann && !b.leerHeute && betroffen.has(b.r.key));
   const unbekannt = raeume.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
   $('#fcKpis').innerHTML = [['Arbeitsplätze frei heute', sumBy(bel, b => b.freiHeute), ''],
     ['werden bis dahin verlassen', mitPlatz.length, `davon ${nf0.format(mitPlatz.filter(e => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-    [`frei am ${datumText(F.ziel)}`, sumBy(bel, b => b.freiDann), (F.lab || F.prof || F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
+    [`frei am ${datumText(F.ziel)}`, sumBy(bel, b => b.freiDann), (F.cl || F.lab || F.prof || F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
     ['Raumnutzungen ohne bekanntes Ende', unbekannt, 'nicht im Forecast enthalten']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
 
@@ -80,7 +85,7 @@ export function renderForecast() {
     {id: 'bis', t: 'bis', nw: true, w: z => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: z => z.stelle && z.pl.bis == null ? 'unbefristet' : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis)}], zugaenge, {zeile: z => `class="click" data-raum="${esc(z.nach)}" tabindex="0"`}) : '';
 
   const ausgezogen = plan ? S.personal.filter(p => p.raeume.length && planRaeume(p) === 0) : [];
-  const bedarf = [...planStellen().filter(z => z.nach == null).map(z => ({...z.pl, nachname: z.nachname, vorname: ''})), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter(p => (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
+  const bedarf = [...planStellen().filter(z => z.nach == null).map(z => ({...z.pl, nachname: z.nachname, vorname: ''})), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter(p => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
   $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: p => p.oe},
     ...(mitProf() ? [{id: 'prof', t: 'Professur', w: p => p.professur}] : []),
     {id: 'beginn', t: 'beschäftigt ab', nw: true, w: p => p.beginn > S.heute ? p.beginn : 0, z: p => p.beginn > S.heute ? datumText(p.beginn) : 'bereits beschäftigt'}, {id: 'bis', t: 'bis', nw: true, w: p => p.bis, z: p => datumText(p.bis)}], bedarf)
