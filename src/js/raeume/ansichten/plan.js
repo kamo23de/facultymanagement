@@ -15,10 +15,10 @@ const rangVon = key => raumRang(S.raeume.find(r => r.key === key));
 const PERSONEN = [{id: 'name', t: 'Person', w: name}, {id: 'raum', t: 'Raum', w: z => rangVon(z.nach)}];
 const passt = (q, ...t) => !q || t.join(' ').toLowerCase().includes(q.trim().toLowerCase());
 /* Filter „Cluster“ und „Professur“ (nur mit Personalliste): passende Personen und neu angelegte Personen ohne Angaben;
-   Räume, die passende Personen heute oder geplant nutzen; Räume ganz ohne Personen nur ohne gewählte Professur */
+   Räume, die passende Personen heute oder geplant nutzen; Räume ganz ohne Personen nur ohne Filter */
 const passtPl = (P, pl) => (!P.cl || pl.cluster === P.cl) && passtProf(P.prof, pl.professur);
 const imFilter = (P, z) => (!P.cl && !P.prof) || (z.pl ? passtPl(P, z.pl) : !!z.neu);
-const raumImFilter = (P, b) => (!P.cl && !P.prof) || [...b.personen, ...b.raum.personen].some(z => z.pl && passtPl(P, z.pl)) || (!P.prof && !b.personen.length && !b.raum.personen.length);
+const raumImFilter = (P, b) => (!P.cl && !P.prof) || [...b.personen, ...b.raum.personen].some(z => z.pl && passtPl(P, z.pl));
 
 export function renderPlan() {
   const P = S.plan, tag = Math.max(P.tag ?? S.heute, S.heute), spaeter = tag > S.heute, bel = [...planBelegung(tag).values()], ch = aenderungen(), st = planStellen(), zu = zuordnungen().filter(z => !istWeg(z, tag));
