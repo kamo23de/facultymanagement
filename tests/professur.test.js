@@ -326,3 +326,22 @@ test('Raumbelegung: Cluster und Laborbereiche ohne passenden Raum stehen nicht z
     }
   }
 });
+
+test('Raum-Forecast: Cluster ohne Raum mit Arbeitsplätzen im gewählten Gebäude stehen nicht zur Auswahl', () => {
+  const {S, html, elemente} = demo();
+  const cluster = () => { const m = elemente.get('#fcFilter').innerHTML.match(/data-fcwahl="cl">([^]*?)<\/select>/); return [...m[1].matchAll(/value="([^"]+)"/g)].map(x => x[1]); };
+  html('fc');
+  assert.deepEqual(cluster(), ['Cluster A', 'Cluster B', 'Zentral']);
+  S.fc.cl = 'Cluster A'; S.fc.geb = 'MA'; html('fc');
+  assert.deepEqual(cluster(), ['Zentral'], 'im Gebäude MA nutzt nur Zentral Räume mit Arbeitsplätzen');
+  assert.equal(S.fc.cl, '', 'die Auswahl entfällt mit');
+  for (const geb of ['AA', 'AD', 'SB', 'XY']) {
+    S.fc.geb = geb;
+    html('fc');
+    for (const cl of cluster()) {
+      S.fc.cl = cl; html('fc');
+      assert.doesNotMatch(elemente.get('#fcKpis').innerHTML, /in den 0 Räumen/, `${geb} / ${cl}`);
+    }
+    S.fc.cl = '';
+  }
+});
