@@ -49,7 +49,7 @@ export function openPlanForm(mode, ctx) {
   if (mode === 'neu') {
     const it = ctx.item || {}, pre = ctx.pre || {};
     const c = () => $('#pfCluster').value;
-    unitSelect('pfOe', 'oe', c(), it.oe || pre.oe || ''); unitSelect('pfLab', 'labor', c(), it.labor || pre.labor || '');
+    unitSelect('pfOe', 'oe', c(), it.oe || pre.oe || ''); unitSelect('pfLab', 'labor', c(), it.labor || pre.labor || tlLabor(c()));
     if ($('#pfProf')) unitSelect('pfProf', 'prof', c(), it.prof || pre.prof || ($('#tlProf').value && $('#tlProf').value !== encodeURIComponent('(ohne Professur)') ? decodeURIComponent($('#tlProf').value) : ''));
     // Clusterwechsel: Listen neu füllen; eine gewählte Einheit bleibt nur, wenn es sie im neuen Cluster gibt
     // (ein unter „andere / neu …“ eingegebener Name bleibt stehen)
@@ -63,6 +63,9 @@ export function openPlanForm(mode, ctx) {
   $('#plOverlay').classList.remove('hidden');
 }
 /** Professur im Formular nur, wenn die Personalliste sie ausdrücklich nennt */
+/** Vorbelegung aus dem Stellenplan-Filter „Laborbereich“, wenn er zum Cluster der Stelle passt */
+const tlLabor = cl => { const v = $('#tlLab').value ? decodeURIComponent($('#tlLab').value) : ''; const [c, l] = v.split('\u0000');
+  return v && c === cl && l !== '(ohne Laborbereich)' ? l : ''; };
 const mitProfessur = () => usedBase().some(r => r.prof);
 /** Organisationseinheiten, Laborbereiche bzw. Professuren (field = 'oe' | 'labor' | 'prof') der Ist-Verträge im Cluster, alphabetisch. */
 export const unitsInCluster = (cluster, field) => [...new Set(usedBase().filter(r => clusterOf(r) === cluster).map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
