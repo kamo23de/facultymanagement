@@ -58,11 +58,14 @@ export function renderForecast() {
     (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(imCluster.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
+  // Mit Professur zählen die Kennzahlen nur die Räume, die sie heute oder geplant nutzt (keine leeren Räume)
+  const profRaum = r => [...r.personen, ...(r.ist?.personen || []), ...(r.zugang || [])].some(p => p.pl && passtProf(F.prof, p.pl.professur));
+  const belK = F.prof ? bel.filter(b => profRaum(b.r)) : bel, raeumeK = F.prof ? raeume.filter(profRaum) : raeume;
   const mitPlatz = bis.filter(e => e.r.soll != null), leerNeu = bel.filter(b => b.leerDann && !b.leerHeute && betroffen.has(b.r.key));
-  const unbekannt = raeume.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
-  $('#fcKpis').innerHTML = [['Arbeitsplätze frei heute', sumBy(bel, b => b.freiHeute), ''],
+  const unbekannt = raeumeK.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
+  $('#fcKpis').innerHTML = [['Arbeitsplätze frei heute', sumBy(belK, b => b.freiHeute), F.prof ? `in den ${nf0.format(belK.length)} Räumen der Professur` : ''],
     ['werden bis dahin verlassen', mitPlatz.length, `davon ${nf0.format(mitPlatz.filter(e => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-    [`frei am ${datumText(F.ziel)}`, sumBy(bel, b => b.freiDann), (F.cl || F.lab || F.prof || F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
+    [`frei am ${datumText(F.ziel)}`, sumBy(belK, b => b.freiDann), (F.prof ? 'Räume der Professur, ' : F.cl || F.lab || F.grund || F.stelle ? 'alle Einheiten, ' : '') + (plan ? 'mit eingerechneter Planung' : 'wenn niemand nachrückt')], ['Räume werden ganz leer', leerNeu.length, leerNeu.slice(0, 6).map(b => esc(b.r.label)).join(', ') + (leerNeu.length > 6 ? ' …' : '')],
     ['Raumnutzungen ohne bekanntes Ende', unbekannt, 'nicht im Forecast enthalten']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
 

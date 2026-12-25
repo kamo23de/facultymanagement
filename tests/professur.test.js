@@ -240,3 +240,14 @@ test('Raumbelegung: Filter „Professur“ mit „(ohne Professur)“, eingeschr
   ohneSpalte.S.plan.prof = 'Professur Optik'; ohneSpalte.html('plan');
   assert.equal(ohneSpalte.S.plan.prof, '');
 });
+
+test('Raum-Forecast: mit Professur zählen die Kennzahlen nur ihre Räume, keine leeren Räume', () => {
+  const {S, html, elemente} = demo();
+  const frei = () => +elemente.get('#fcKpis').innerHTML.match(/frei heute<\/div><div class="v">(\d+)/)[1];
+  html('fc');
+  const alle = frei();
+  S.fc.prof = 'Musterprofessur Physik Nord'; html('fc');
+  assert.match(elemente.get('#fcKpis').innerHTML, /in den 4 Räumen der Professur/);
+  assert.ok(frei() < alle);
+  assert.match(elemente.get('#fcKpis').innerHTML, /Räume der Professur, /);
+});
