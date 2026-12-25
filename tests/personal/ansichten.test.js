@@ -76,9 +76,9 @@ test('Jede Ansicht lässt sich mit den Testdaten zeichnen (Köpfe, VZÄ, mit Sze
     try { showDoku(); saveDoku(); closeDoku(); } catch (e) { assert.fail(`Dokumentation § 18: ${e.name}: ${e.message}`); }
     // Suche: Treffer aller Gruppen und Sprung in die Detailansicht
     const {gsMatches, gsOpen} = await mod('personal/search.js');
-    for (const q of ['a', 'labor', 'technik']) {
+    for (const q of ['a', 'labor', 'technik', 'professur']) {
       const m = gsMatches(q);
-      for (const type of ['person', 'labor', 'oe']) {
+      for (const type of ['person', 'labor', 'oe', 'prof']) {
         const it = m.find(x => x.type === type); if (!it) continue;
         try { gsOpen(it); } catch (e) { assert.fail(`Suche „${q}“, ${type}: ${e.name}: ${e.message}`); }
       }

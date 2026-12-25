@@ -6,7 +6,7 @@ const HEADER = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnt
   'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'Deputat', 'ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe'];
 const KEY = {pnr: 'Personalnummer', name: 'Name', vorname: 'Vorname', kreis: 'Mitarbeiterkreis', arb: 'ArbAnteil', vz: 'VZÄ', tarif: 'TrfGr',
   vart: 'Vertragsart', beginn: 'Beginn', ende: 'Vertragsende', kw: 'kw', cluster: 'Cluster', oe: 'Organisationseinheit', labor: 'Laborbereich',
-  deputat: 'Deputat', ruht: 'ruht bis', ruheanteil: 'Ruheanteil', ruhestand: 'Ruhestand', vertretung: 'Vertretung für', lvvo: 'LVVO-Gruppe'};
+  deputat: 'Deputat', ruht: 'ruht bis', ruheanteil: 'Ruheanteil', ruhestand: 'Ruhestand', vertretung: 'Vertretung für', lvvo: 'LVVO-Gruppe', prof: 'Professur'};
 
 // Grundwerte einer unauffälligen Person; einzelne Tests überschreiben nur, was sie brauchen.
 const BASE = {name: 'Muster', vorname: 'Max', kreis: 'Wiss. Mitarbeiter/in', arb: 100, vz: 1, tarif: 'E13', vart: 'befristet',

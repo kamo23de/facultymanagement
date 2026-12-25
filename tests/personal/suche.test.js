@@ -1,8 +1,8 @@
-// Globale Suche: Personen, Laborbereiche und Organisationseinheiten
+// Globale Suche: Personen, Laborbereiche, Organisationseinheiten und Professuren
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {setup} = require('./helpers');
+const {setup, HEADER} = require('./helpers');
 
 const PEOPLE = [
   {pnr: 101, name: 'Ferber', vorname: 'Anna', cluster: 'Maschinenbau', oe: 'Fertigungstechnik', labor: 'Labor Fertigungstechnik'},
@@ -51,4 +51,18 @@ test('Anzahl aktiver Personen je Laborbereich und OE', () => {
   assert.equal(lab.n, 1);   // Otto Alt ist ausgelaufen
   assert.equal(u.oe.length, 4);
   assert.equal(u.labor.length, 4);
+});
+
+test('Professuren: eigene Gruppe nach den Organisationseinheiten, nur wenn die Personalliste sie nennt', () => {
+  const mit = PEOPLE.map((p, i) => ({...p, prof: ['Professur Fertigung', 'Professur Werkstoffe', '', 'Professur Fertigung', 'Professur Fertigung'][i]}));
+  const {get} = setup(mit, {header: [...HEADER, 'Professur']}), v = m => [...m].map(x => `${x.type} ${x.type === 'person' ? x.r.name : x.u.name + ' (' + x.u.cluster + ')'}`);
+  assert.deepEqual(v(get('gsMatches')('fert')), ['labor Labor Fertigungstechnik (Elektrotechnik)', 'labor Labor Fertigungstechnik (Maschinenbau)',
+    'oe Fertigungstechnik (Maschinenbau)', 'prof Professur Fertigung (Elektrotechnik)', 'prof Professur Fertigung (Maschinenbau)']);
+  assert.deepEqual([...get('GS_GROUPS')].map(g => g[0]), ['person', 'labor', 'oe', 'prof']);
+  const u = get('gsUnits')().prof.find(x => x.cluster === 'Maschinenbau');
+  assert.equal(u.n, 1, 'aktive Personen: Ferber; Alt ist ausgelaufen');
+  assert.deepEqual(v(get('gsMatches')('professur w')), ['prof Professur Werkstoffe (Maschinenbau)'], 'Anfang des ganzen Namens');
+  assert.deepEqual(v(get('gsMatches')('werk')).filter(x => x.startsWith('prof')), ['prof Professur Werkstoffe (Maschinenbau)']);
+  const {get: ohne} = setup(PEOPLE);
+  assert.deepEqual([...ohne('gsUnits')().prof], []);
 });

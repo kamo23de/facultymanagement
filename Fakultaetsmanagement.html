@@ -5898,7 +5898,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
 
   // src/js/personal/search.js
   var GS = { items: [], sel: -1, completion: "" };
-  var GS_GROUPS = [["person", "Personen", 8], ["labor", "Laborbereiche", 5], ["oe", "Organisationseinheiten", 5]];
+  var GS_GROUPS = [["person", "Personen", 8], ["labor", "Laborbereiche", 5], ["oe", "Organisationseinheiten", 5], ["prof", "Professuren", 5]];
   var gsNorm = (t) => [...String(t ?? "")].map((c) => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()[0] || c.toLowerCase()).join("");
   function gsKeys(r) {
     const nv = [r.name, r.vorname].filter(Boolean).join(", "), vn = [r.vorname, r.name].filter(Boolean).join(" ");
@@ -5913,8 +5913,9 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     }
     return null;
   }
+  var UNIT_PILL = { labor: "Labor", oe: "OE", prof: "Professur" };
   function gsUnits() {
-    const lab = /* @__PURE__ */ new Map(), oe = /* @__PURE__ */ new Map();
+    const lab = /* @__PURE__ */ new Map(), oe = /* @__PURE__ */ new Map(), prof = /* @__PURE__ */ new Map();
     for (const r of used()) {
       const act = isActive(r, PS.today) ? 1 : 0;
       if (r.labor) {
@@ -5927,8 +5928,13 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         const o = oe.get(k) || oe.set(k, { type: "oe", name: r.oe, cluster: clusterOf(r), n: 0 }).get(k);
         o.n += act;
       }
+      if (r.prof) {
+        const k = clusterOf(r) + "\0" + r.prof;
+        const o = prof.get(k) || prof.set(k, { type: "prof", name: r.prof, cluster: clusterOf(r), n: 0 }).get(k);
+        o.n += act;
+      }
     }
-    return { labor: [...lab.values()], oe: [...oe.values()] };
+    return { labor: [...lab.values()], oe: [...oe.values()], prof: [...prof.values()] };
   }
   function gsMatches(q) {
     const nq = gsNorm(q.trim());
@@ -5944,7 +5950,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const m = wordMatch(u.name, nq);
       return m && { type: u.type, u, key: m.key, rank: m.rank };
     }).filter(Boolean).sort(byName);
-    return [...persons, ...unitHits(units.labor), ...unitHits(units.oe)];
+    return [...persons, ...unitHits(units.labor), ...unitHits(units.oe), ...unitHits(units.prof)];
   }
   function gsCommonPrefix(keys) {
     if (!keys.length) return "";
@@ -5991,11 +5997,11 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       }
       const u = x.u;
       return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
-      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${x.type === "labor" ? "Labor" : "OE"}</span></span>
+      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
       <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · öffnet die Detailansicht</span></div>`;
     };
     const shownGroups = groups.filter((g) => g.all.length);
-    list.innerHTML = (shownGroups.length ? shownGroups.map((g) => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ""}</div>` + g.shown.map(item).join("")).join("") : '<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich und keine Organisationseinheit gefunden.</div>') + (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? " – weiter tippen oder Tab drücken" : ""} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : "");
+    list.innerHTML = (shownGroups.length ? shownGroups.map((g) => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ""}</div>` + g.shown.map(item).join("")).join("") : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some((r) => r.prof) ? ", keine Organisationseinheit und keine Professur" : " und keine Organisationseinheit"} gefunden.</div>`) + (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? " – weiter tippen oder Tab drücken" : ""} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : "");
     list.classList.remove("hidden");
     $("#gsInput").setAttribute("aria-expanded", "true");
     $$("#gsList .gs-item").forEach((el) => el.onmousedown = (e) => {
@@ -6106,7 +6112,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     fillOESelect();
     if (u.type === "oe") $("#dtOE").value = encodeURIComponent(u.name);
     $("#dtSoon").checked = false;
-    $("#dtSearch").value = "";
+    $("#dtSearch").value = u.type === "prof" ? u.name : "";
     renderDetail();
     window.scrollTo(0, 0);
   }
