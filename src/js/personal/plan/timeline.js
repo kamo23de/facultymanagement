@@ -17,10 +17,14 @@ export function renderTimeline() {
   sel.value = cls.includes(cur0) ? cur0 : (cur0 === '' && sel.dataset.init ? '' : (cls[0] || '')); sel.dataset.init = '1';
   const ks = $('#tlKreis'), k0 = ks.value;
   ks.innerHTML = '<option value="">Alle</option>' + PS.kreisOrder.map(k => `<option>${esc(k)}</option>`).join(''); ks.value = PS.kreisOrder.includes(k0) ? k0 : '';
-  const cf = sel.value || null, kf = ks.value || null, grp = $('#tlGroup').value, need = $('#tlNeed').checked;
+  const cf = sel.value || null, kf = ks.value || null, need = $('#tlNeed').checked;
   const cur = semIdx(PS.today), s0 = cur - 2, s1 = cur + +$('#tlRange').value, A = semStart(s0), B = semEnd(s1);
   const X = d => Math.max(0, Math.min(100, (d - A) / (B - A + 1) * 100));
   const recs = withPlan(true, () => used());
+  // Gliederung nach Professur nur, wenn die Personalliste Professuren nennt (Eintrag nach „Laborbereich“)
+  const gs = $('#tlGroup'), profOpt = gs.querySelector('option[value="prof"]'), mitProf = recs.some(r => r.prof);
+  if (mitProf && !profOpt) gs.querySelector('option[value="labor"]').insertAdjacentHTML('afterend', '<option value="prof">Professur</option>');
+  if (!mitProf && profOpt) { if (gs.value === 'prof') gs.value = 'oe'; profOpt.remove(); }
   const inRange = r => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
   // Handlungsbedarf: Stelle endet im Zeitraum, ohne kw, keine Vertretung, noch keine Nachbesetzung geplant
   const openEnd = r => !r.plan && r.ende != null && r.ende >= PS.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
@@ -29,7 +33,8 @@ export function renderTimeline() {
   if (need) rows = rows.filter(r => openEnd(r) || r.plan || r.planMod || nachFor(r).length);
   const top = rows.filter(r => !isChildRow(r));
   const kids = r => rows.filter(x => (x.vertretene === r) || (x.plan && x.plan.type === 'nach' && x.planOf && x.planOf.row === r.row)).sort((a, b) => (a.beginn ?? 0) - (b.beginn ?? 0));
-  const gKey = r => grp === 'oe' ? (r.oe || '(ohne Organisationseinheit)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : kreisOf(r);
+  const grp = gs.value;
+  const gKey = r => grp === 'prof' ? (r.prof || '(ohne Professur)') : grp === 'oe' ? (r.oe || '(ohne Organisationseinheit)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : kreisOf(r);
   const gk = [...new Set(top.map(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r)))].sort((a, b) => (a.includes('(ohne') - b.includes('(ohne')) || a.localeCompare(b, 'de'));
   const sems = []; for (let i = s0; i <= s1; i++) sems.push(i);
   const head = `<div class="tl-head"><div class="tl-lbl"><b>${rows.length} Verträge/Stellen</b></div><div class="tl-track">${sems.map(i => `<div class="tl-sem${i === cur ? ' cur' : ''}" style="left:${X(semStart(i))}%;width:${X(semEnd(i) + 1) - X(semStart(i))}%" title="${semLabel(i)}: ${fmtD(semStart(i))} – ${fmtD(semEnd(i))}">${(i % 2 ? 'WS ' : 'SS ') + pad(Math.floor(i / 2) % 100)}</div>`).join('')}<div class="tl-today" style="left:${X(PS.today)}%" title="heute"></div></div></div>`;
@@ -66,7 +71,7 @@ export function renderTimeline() {
     return h;
   };
   const lbl = r => `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${r.plan ? '<b>PLAN</b> ' : ''}${esc([r.name, r.vorname].filter(Boolean).join(', '))} <span class="note">${nf1.format(r.vz || 0)}</span>`;
-  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.labor ? ' · ' + r.labor : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
+  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.prof ? ' · ' + r.prof : '') + (r.labor ? ' · ' + r.labor : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
   $('#tlBox').innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map(g => {
     const list = top.filter(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
     return `<div class="tl-grp"><div class="tl-lbl">${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map(r => rowHtml(r, false) + kids(r).map(k => rowHtml(k, true)).join('')).join('');
