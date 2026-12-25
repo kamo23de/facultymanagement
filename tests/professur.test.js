@@ -182,3 +182,20 @@ test('Stellenplan: Wirkung Ist/Plan lässt sich auf eine Professur einschränken
   assert.equal(get('snapshot')(D, null, r => get('profOf')(r) === 'Professur Optik').b, 1);
   assert.equal(get('snapshot')(D, null, r => get('profOf')(r) === '(ohne Professur)').b, 1);
 });
+
+test('Raum-Forecast: Filter „Cluster“ schränkt Liste, Laborbereiche und Professuren ein', () => {
+  const {get, S, html, elemente} = demo();
+  S.fc.ziel = get('semesterEnde')(get('semesterNr')(S.heute) + 12);
+  html('fc');
+  assert.match(elemente.get('#fcFilter').innerHTML, /data-fcwahl="cl"/);
+  const alle = get('forecastListe')();
+  const cl = alle.find(e => e.pl.cluster).pl.cluster;
+  S.fc.cl = cl;
+  const gefiltert = get('forecastListe')();
+  assert.ok(gefiltert.length > 0 && gefiltert.length < alle.length && gefiltert.every(e => e.pl.cluster === cl));
+  const fremd = S.personal.find(p => p.cluster && p.cluster !== cl && p.laborbereich && !S.personal.some(q => q.cluster === cl && q.laborbereich === p.laborbereich));
+  S.fc.lab = fremd.laborbereich;
+  html('fc');
+  assert.equal(S.fc.lab, '', 'Laborbereich aus einem anderen Cluster entfällt');
+  assert.doesNotMatch(elemente.get('#fcFilter').innerHTML, new RegExp(`value="${fremd.laborbereich}"`));
+});
