@@ -117,6 +117,13 @@ test('Raum-Forecast: Spalte, Filter und CSV-Spalte „Professur“, nur wenn die
   S.fc.prof = prof;
   const gefiltert = plain(get('forecastListe')().map(e => e.pl.professur));
   assert.ok(gefiltert.length > 0 && gefiltert.length < alle && gefiltert.every(p => p === prof));
+  html('fc');
+  assert.match(elemente.get('#fcFilter').innerHTML, /<option value="\(ohne Professur\)">\(ohne Professur\)<\/option><\/select>/);
+  S.fc.prof = '(ohne Professur)';
+  const ohneProf = plain(get('forecastListe')().map(e => e.pl.professur));
+  assert.ok(ohneProf.length > 0 && ohneProf.every(p => !p), 'nur Einträge ohne Professur');
+  S.fc.prof = '';
+  assert.equal(ohneProf.length, get('forecastListe')().filter(e => !e.pl.professur).length, 'genau die Einträge ohne Professur');
 
   const ohne = lade({profPl: false});
   ohne.S.fc.prof = 'Professur Optik';   // ein Rest aus einer früheren Auswahl
