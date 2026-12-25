@@ -57,7 +57,7 @@ export function uebernehme(dateien, demo = false) {
   uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
-  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', cl: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   $('#fileInfo').textContent = demo ? '' : raw.dateien.join(' + ');
@@ -180,6 +180,7 @@ export function init() {
   $('#plPerson').oninput = e => { S.plan.person = e.target.value; renderPlan(); };
   $('#plRaum').oninput = e => { S.plan.raum = e.target.value; renderPlan(); };
   $('#plGeb').onchange = e => { S.plan.geb = e.target.value; renderPlan(); };
+  $('#plCl').onchange = e => { S.plan.cl = e.target.value; renderPlan(); };
   $('#plTag').onchange = e => { const n = datum(e.target.value); S.plan.tag = n == null || Number.isNaN(n) ? null : n; renderPlan(); };
   $('#plHeute').onclick = () => { S.plan.tag = null; renderPlan(); };
   $('#rpSave').onclick = savePlan;
