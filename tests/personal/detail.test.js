@@ -60,3 +60,15 @@ test('Auswahl „Laborbereich“ (Stellenplan, Kapazität, Lehrverpflichtung): j
   assert.equal(fill('lvLab', 'Informatik', r => r.cluster === 'Informatik' && amStichtag(r)), null, 'Laborbereich ohne Vertrag am Stichtag entfällt');
   assert.doesNotMatch(html(), /Labor 2/);
 });
+
+test('Auswahl „Organisationseinheit“ (Kapazität, Lehrverpflichtung): Namen in scope, veraltete Wahl entfällt', () => {
+  const elemente = new Map();
+  const {get} = setup([{oe: 'OE B'}, {oe: 'OE A'}, {oe: 'OE C', cluster: 'Technik'}, {oe: ''}], {elemente});
+  const $ = get('$'), fill = get('fillOEAuswahl'), html = () => elemente.get('#lvOE').innerHTML;
+  assert.equal(fill('lvOE', () => true), null);
+  assert.match(html(), /Alle Organisationseinheiten.*OE A.*OE B.*OE C.*\(ohne/s);
+  $('#lvOE').value = encodeURIComponent('OE C');
+  assert.equal(fill('lvOE', () => true), 'OE C');
+  assert.equal(fill('lvOE', r => r.cluster === 'Informatik'), null, 'OE aus einem anderen Cluster entfällt');
+  assert.doesNotMatch(html(), /OE C/);
+});
