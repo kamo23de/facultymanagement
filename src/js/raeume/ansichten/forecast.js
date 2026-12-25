@@ -38,12 +38,17 @@ export function renderForecast() {
   if (!da) return;
   if (!mitProf()) S.fc.prof = '';
   // Laborbereiche und Professuren richten sich nach dem gewählten Cluster; eine nicht mehr passende Wahl entfällt
+  // Cluster nur mit mindestens einem Raum mit Arbeitsplatzangabe (im gewählten Gebäude), den er heute oder geplant nutzt –
+  // nur solche Räume zählen die Kennzahlen, sonst bliebe die Auswahl leer
+  const imGeb = raeumeMitPlan().filter(r => !S.fc.geb || r.geb === S.fc.geb);
+  const nutzt = (r, f) => [...r.personen, ...(r.ist?.personen || []), ...(r.zugang || [])].some(p => p.pl && f(p.pl));
+  const clusterMitRaum = [...new Set(S.personal.map(p => p.cluster))].filter(c => c && imGeb.some(r => r.soll != null && nutzt(r, pl => pl.cluster === c)));
+  if (S.fc.cl && !clusterMitRaum.includes(S.fc.cl)) S.fc.cl = '';
   const imCluster = S.personal.filter(p => !S.fc.cl || p.cluster === S.fc.cl);
-  if (S.fc.cl && !S.personal.some(p => p.cluster === S.fc.cl)) S.fc.cl = '';
   if (S.fc.lab && !imCluster.some(p => p.laborbereich === S.fc.lab)) S.fc.lab = '';
   if (S.fc.prof && S.fc.prof !== OHNE_PROF && !imCluster.some(p => p.professur === S.fc.prof)) S.fc.prof = '';
   const F = S.fc, alle = forecastListe(), bis = alle.filter(e => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
-  const plan = planAktiv(), raeume = raeumeMitPlan().filter(r => !F.geb || r.geb === F.geb), bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen = new Set(bis.map(e => e.r.key));
+  const plan = planAktiv(), raeume = imGeb, bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen = new Set(bis.map(e => e.r.key));
   const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter(z => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
   zugaenge.forEach(z => { betroffen.add(z.nach); if (z.von != null) betroffen.add(z.von); });
   const anzahl = plan ? SPLAN.items.length + aenderungen().length : 0;
@@ -54,14 +59,14 @@ export function renderForecast() {
   const sem = Array.from({length: SEMESTER}, (_, i) => jetzt + i);
   $('#fcFilter').innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some(i => semesterEnde(i) === F.ziel) ? '' : '<option value="">eigenes Datum</option>'}${sem.map(i => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? ' selected' : ''}>${semesterName(i)}</option>`).join('')}</select></label>` +
     `<label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` +
-    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(S.personal.map(p => p.cluster))) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(imCluster.map(p => p.laborbereich))) +
+    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(clusterMitRaum)) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(imCluster.map(p => p.laborbereich))) +
     (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(imCluster.map(p => p.professur)), [OHNE_PROF, OHNE_PROF]]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
   // Mit Cluster, Laborbereich oder Professur zählen die Kennzahlen nur die Räume, die die Auswahl heute oder geplant nutzt (keine leeren Räume)
   const eng = F.cl || F.lab || F.prof, auswahl = F.prof ? 'der Professur' : F.lab ? 'des Laborbereichs' : 'des Clusters';
   const passtK = pl => (!F.cl || pl.cluster === F.cl) && (!F.lab || pl.laborbereich === F.lab) && passtProf(F.prof, pl.professur);
-  const auswahlRaum = r => [...r.personen, ...(r.ist?.personen || []), ...(r.zugang || [])].some(p => p.pl && passtK(p.pl));
+  const auswahlRaum = r => nutzt(r, passtK);
   const belK = eng ? bel.filter(b => auswahlRaum(b.r)) : bel, raeumeK = eng ? raeume.filter(auswahlRaum) : raeume;
   const mitPlatz = bis.filter(e => e.r.soll != null), leerNeu = bel.filter(b => b.leerDann && !b.leerHeute && betroffen.has(b.r.key));
   const unbekannt = raeumeK.flatMap(r => r.personen).filter(p => !p.pl || p.pl.bis == null).length;
