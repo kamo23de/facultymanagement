@@ -8,7 +8,7 @@ import {catColor, clusterOf} from '../parse.js';
 import {clusterList, used} from '../model.js';
 import {showPerson} from './person.js';
 import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
-import {showOE} from './oe-fenster.js';
+import {clusterLink, showOE} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 import {DOKU_CSS, dokuDatei, dokuDaten, dokuHtml, sjLabel, sjStart, studienjahre} from '../doku.js';
@@ -62,7 +62,7 @@ export function renderLvvo() {
 
   const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
   const row = (lbl, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ''}><td>${lbl}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? '–' : nf(o.p9Quote) + ' %'}</td></tr>`;
-  $('#lvTable').innerHTML = `<table>${head}${cls.map(c => row(esc(c), cs[c])).join('')}${row(pf || lf || oef ? 'Auswahl gesamt' : cf ? 'Cluster gesamt' : 'Fakultät gesamt', st, 'tot')}</table>` +
+  $('#lvTable').innerHTML = `<table>${head}${cls.map(c => row(clusterLink(c, D), cs[c])).join('')}${row(pf || lf || oef ? 'Auswahl gesamt' : cf ? 'Cluster gesamt' : 'Fakultät gesamt', st, 'tot')}</table>` +
     '<p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>';
 
   // ---- Ermäßigungen nach Grund ----
@@ -240,7 +240,7 @@ function drawLvPersons() {
     cls.map(c => {
       const l = sorted.filter(o => clusterOf(o.r) === c), regel = l.filter(o => o.x.gruppe.art === 'regel');
       const k = l.filter(o => abw(o.x)).length;
-      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${esc(c)}</b>` +
+      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${clusterLink(c, D)}</b>` +
         `<span class="ksum">${l.length} ${l.length === 1 ? 'Person' : 'Personen'} · Lehrverpflichtung ${nf(sumR(l, o => lvPflicht(o.x)))} LVS · Ermäßigungen ${nf(sumR(regel, o => o.x.ermSum))} · Soll ${nf(sumR(l, o => o.x.soll || 0))} LVS` +
         `${k ? ` · <span class="pill sev-W">${k} ${k === 1 ? 'Abweichung' : 'Abweichungen'}</span>` : ''}</span></summary>` +
         `<div style="overflow-x:auto"><table>${head}${l.map(zeile).join('')}</table></div></details>`;

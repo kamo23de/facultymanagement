@@ -3976,7 +3976,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
 
   // src/js/personal/ansichten/oe-fenster.js
   var OEF = { type: "oe", c: null, oe: null };
-  var fensterSchluessel = (type) => ({ labor: labOf, prof: profOf })[type] || oeOf;
+  var fensterSchluessel = (type) => ({ labor: labOf, prof: profOf, cluster: clusterOf })[type] || oeOf;
   var FENSTER_SPALTEN = [["labor", "Laborbereich", (r) => r.labor], ["oe", "Organisationseinheit", (r) => r.oe], ["prof", "Professur", (r) => r.prof]];
   var FENSTER_ART = { oe: "", labor: "Laborbereich · ", prof: "Professur · " };
   var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
@@ -3996,7 +3996,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const g = PS.catMap[kreisOf(r)] || "Sonstige";
       je[g] = (je[g] || 0) + valAt(r, D);
     });
-    $("#oeTitle").innerHTML = `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
+    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
     $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
     $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
     $$("#oeBody [data-oerow]").forEach((el) => {
@@ -4019,6 +4019,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   var showOE = (c, oe, D) => showEinheit("oe", c, oe, D);
   var showLab = (c, lab, D) => showEinheit("labor", c, lab, D);
   var showProf = (c, prof, D) => showEinheit("prof", c, prof, D);
+  var showCluster = (c, D) => showEinheit("cluster", c, c, D);
+  var clusterLink = (c, D) => `<a href="#" data-clfenster="${encodeURIComponent(c)}" data-clstag="${D}" title="Personen des Clusters anzeigen">${esc(c)}</a>`;
   function closeOE() {
     $("#oeOverlay").classList.add("hidden");
     document.body.style.overflow = "";
@@ -4646,7 +4648,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     } });
     const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
     const row = (lbl2, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ""}><td>${lbl2}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? "–" : nf(o.p9Quote) + " %"}</td></tr>`;
-    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(esc(c), cs[c])).join("")}${row(pf || lf || oef ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
+    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(clusterLink(c, D), cs[c])).join("")}${row(pf || lf || oef ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
     const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
     const lbl = (k) => {
       const g = F.gruende.find((x) => x.key === k);
@@ -4851,7 +4853,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#lvPersons").innerHTML = `<div class="row" style="margin-bottom:8px"><button data-lv-all="1">Alle aufklappen</button><button data-lv-all="0">Alle zuklappen</button><span class="note">${people.length} Personen mit Lehrverpflichtung in ${cls.length} ${cls.length === 1 ? "Cluster" : "Clustern"}</span></div>` + cls.map((c) => {
       const l = sorted.filter((o) => clusterOf(o.r) === c), regel = l.filter((o) => o.x.gruppe.art === "regel");
       const k = l.filter((o) => abw(o.x)).length;
-      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${esc(c)}</b><span class="ksum">${l.length} ${l.length === 1 ? "Person" : "Personen"} · Lehrverpflichtung ${nf(sumR(l, (o) => lvPflicht(o.x)))} LVS · Ermäßigungen ${nf(sumR(regel, (o) => o.x.ermSum))} · Soll ${nf(sumR(l, (o) => o.x.soll || 0))} LVS${k ? ` · <span class="pill sev-W">${k} ${k === 1 ? "Abweichung" : "Abweichungen"}</span>` : ""}</span></summary><div style="overflow-x:auto"><table>${head}${l.map(zeile).join("")}</table></div></details>`;
+      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${clusterLink(c, D)}</b><span class="ksum">${l.length} ${l.length === 1 ? "Person" : "Personen"} · Lehrverpflichtung ${nf(sumR(l, (o) => lvPflicht(o.x)))} LVS · Ermäßigungen ${nf(sumR(regel, (o) => o.x.ermSum))} · Soll ${nf(sumR(l, (o) => o.x.soll || 0))} LVS${k ? ` · <span class="pill sev-W">${k} ${k === 1 ? "Abweichung" : "Abweichungen"}</span>` : ""}</span></summary><div style="overflow-x:auto"><table>${head}${l.map(zeile).join("")}</table></div></details>`;
     }).join("");
     $$("#lvPersons details[data-cluster]").forEach((d) => d.addEventListener("toggle", () => LV_OPEN.set(d.dataset.cluster, d.open)));
     $$("#lvPersons button[data-lv-all]").forEach((btn) => btn.onclick = () => {
@@ -4987,7 +4989,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       }
     });
     const maxV = Math.max(1, ...Object.values(snap.cell).map(tot));
-    $("#multiples").innerHTML = cl.map((c, i) => `<div class="m"><h3>${esc(c)}</h3><div class="t">${fmtV(tot(snap.byCluster[c]))} ${unit()}</div><div class="chartbox" style="height:${ks.length * 24 + 30}px"><canvas id="cm${i}"></canvas></div></div>`).join("");
+    $("#multiples").innerHTML = cl.map((c, i) => `<div class="m"><h3>${clusterLink(c, T)}</h3><div class="t">${fmtV(tot(snap.byCluster[c]))} ${unit()}</div><div class="chartbox" style="height:${ks.length * 24 + 30}px"><canvas id="cm${i}"></canvas></div></div>`).join("");
     cl.forEach((c, i) => {
       const data = ks.map((k) => tot(snap.cell[c + "\0" + k]));
       mkChart("cm" + i, {
@@ -5002,7 +5004,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         }
       });
     });
-    $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${esc(c)}</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.cell[c + "\0" + k]))}</td>`).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
+    $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${clusterLink(c, T)}</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.cell[c + "\0" + k]))}</td>`).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
   }
 
   // src/js/personal/ansichten/ratio.js
@@ -5071,7 +5073,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       }
     });
     const row = (n, o) => `<td class="n">${n ? nf0.format(n) : '<span class="note">–</span>'}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.L)}</td><td class="n">${fmtV(o.PL)}</td><td class="n"><b>${rc(ratio(n, o.PL))}</b></td><td class="n">${fmtV(o.W)}</td><td class="n"><b>${rc(ratio(n, o.W))}</b></td><td class="n">${rc(ratio(n, r2(o.PL + o.W)))}</td>`;
-    $("#raTable").innerHTML = `<table><tr><th>Cluster</th><th class="n">Studierende</th><th class="n">Professor/innen (${unitLbl})</th><th class="n">+ LfbA (${unitLbl})</th><th class="n"><span class="sw" style="background:${catColor("Professor/in")}"></span>Prof. inkl. LfbA</th><th class="n">Stud. je Prof. inkl. LfbA</th><th class="n"><span class="sw" style="background:${catColor("WiMi")}"></span>WiMi (${unitLbl})</th><th class="n">Stud. je WiMi</th><th class="n">Stud. je (Prof. inkl. LfbA + WiMi)</th></tr>` + cls.map((c) => `<tr><td>${esc(c)}${!stud[c] ? ' <span class="pill sev-W">keine Studierenden</span>' : !staff[c] ? ' <span class="pill sev-W">kein Personal</span>' : ""}</td>${row(stud[c], staff[c] || { P: 0, L: 0, PL: 0, W: 0 })}</tr>`).join("") + `<tr class="tot"><td>${FAK}*</td>${row(Gs, G)}</tr></table><p class="note">* Summe nur über Cluster, für die sowohl Studierende als auch Personal vorliegen. Alle Werte auf zwei Nachkommastellen gerundet.</p>`;
+    $("#raTable").innerHTML = `<table><tr><th>Cluster</th><th class="n">Studierende</th><th class="n">Professor/innen (${unitLbl})</th><th class="n">+ LfbA (${unitLbl})</th><th class="n"><span class="sw" style="background:${catColor("Professor/in")}"></span>Prof. inkl. LfbA</th><th class="n">Stud. je Prof. inkl. LfbA</th><th class="n"><span class="sw" style="background:${catColor("WiMi")}"></span>WiMi (${unitLbl})</th><th class="n">Stud. je WiMi</th><th class="n">Stud. je (Prof. inkl. LfbA + WiMi)</th></tr>` + cls.map((c) => `<tr><td>${clusterLink(c, D)}${!stud[c] ? ' <span class="pill sev-W">keine Studierenden</span>' : !staff[c] ? ' <span class="pill sev-W">kein Personal</span>' : ""}</td>${row(stud[c], staff[c] || { P: 0, L: 0, PL: 0, W: 0 })}</tr>`).join("") + `<tr class="tot"><td>${FAK}*</td>${row(Gs, G)}</tr></table><p class="note">* Summe nur über Cluster, für die sowohl Studierende als auch Personal vorliegen. Alle Werte auf zwei Nachkommastellen gerundet.</p>`;
     const wcl = cls.filter((c) => staff[c] && (staff[c].P || staff[c].W));
     const WG = { P: sumR(wcl, (c) => staff[c].P), W: sumR(wcl, (c) => staff[c].W) };
     const wLabels = [...wcl, FAK];
@@ -5130,7 +5132,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     };
     $("#wmTable").innerHTML = `<table><tr><th>Cluster${hasOe ? " / Organisationseinheit" : ""}</th><th class="n">Professuren (${unitLbl})</th><th class="n">WiMi (${unitLbl})</th><th class="n">WiMi je Professur</th><th class="n">Abweichung vom Fakultätsschnitt</th><th class="n">Anteil Professuren</th><th class="n">Anteil WiMi</th></tr>` + wcl.map((c, i) => {
       const o = staff[c], v = ratio(o.W, o.P);
-      return `<tr class="tot"><td>${esc(c)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` + (hasOe ? oes.filter((q) => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, "de")).map((q) => {
+      return `<tr class="tot"><td>${clusterLink(c, D)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` + (hasOe ? oes.filter((q) => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, "de")).map((q) => {
         const qv = ratio(q.W, q.P);
         return `<tr class="click" data-wmoe="${encodeURIComponent(c + "\0" + q.oe)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`;
       }).join("") : "");
@@ -6651,7 +6653,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         case "status":
           return contractStatus(r).t;
         case "cluster":
-          return esc(clusterOf(r));
+          return clusterLink(clusterOf(r), PS.today);
         case "labor":
           return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : "";
         case "prof":
@@ -6887,7 +6889,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     };
     const head = (first) => `<tr><th>${first}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Erforderlich je Jahr</th><th class="n">Bilanz</th><th class="n">Auslastung</th></tr>`;
     const fehlend = ohneAngebot.filter((c) => reqBy[c]);
-    $("#capClTable").innerHTML = `<table>${head("Cluster")}${cls.map((c) => row(esc(c), cs[c], reqBy[c] ?? null)).join("")}${row("Fakultät gesamt", T, reqTot, "tot")}</table>` + (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map((c) => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(", ")} – in „Fakultät gesamt“ enthalten.</p>` : "");
+    $("#capClTable").innerHTML = `<table>${head("Cluster")}${cls.map((c) => row(clusterLink(c, D), cs[c], reqBy[c] ?? null)).join("")}${row("Fakultät gesamt", T, reqTot, "tot")}</table>` + (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map((c) => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(", ")} – in „Fakultät gesamt“ enthalten.</p>` : "");
     const oeAct = act.filter((r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf));
     const oeKeys = [...new Set(oeAct.map((r) => clusterOf(r) + "\0" + oeOf(r)))].sort(labSort);
     const os = Object.fromEntries(oeKeys.map((k) => [k, capStats(oeAct.filter((r) => clusterOf(r) + "\0" + oeOf(r) === k), D, Q)]));
@@ -6916,7 +6918,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const offen = (c) => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
     $("#capOeTable").innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` in ${esc(oef)}` : ""}${pf ? ` für die Professur ${esc(pf)}` : ""}.</p>` : `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button><span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? "Cluster" : "Clustern"}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` · nur ${esc(oef)}` : ""}${pf ? ` · nur Professur ${esc(pf)}` : ""}</span></div>` + oeCl.map((c) => {
       const cst = capStats(oeAct.filter((r) => clusterOf(r) === c), D, Q), keys = oeShown.filter((k) => k.startsWith(c + "\0"));
-      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${esc(c)}</b><span class="ksum">${keys.length} ${keys.length === 1 ? "Organisationseinheit" : "Organisationseinheiten"} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary><div style="overflow-x:auto"><table>${headO}${keys.map((k) => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join("")}</table></div></details>`;
+      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${clusterLink(c, D)}</b><span class="ksum">${keys.length} ${keys.length === 1 ? "Organisationseinheit" : "Organisationseinheiten"} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary><div style="overflow-x:auto"><table>${headO}${keys.map((k) => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join("")}</table></div></details>`;
     }).join("");
     $$("#capOeTable details[data-cluster]").forEach((d) => d.addEventListener("toggle", () => CAP_OPEN.set(d.dataset.cluster, d.open)));
     $$("#capOeTable [data-capoe]").forEach((el) => {
@@ -7503,6 +7505,16 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       if (e.target.id === "oeOverlay") closeOE();
     };
     $("#oeClose").onclick = closeOE;
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.("a[data-clfenster]");
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      showCluster(decodeURIComponent(a.dataset.clfenster), +a.dataset.clstag);
+    }, true);
+    document.addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest?.("a[data-clfenster]")) e.stopPropagation();
+    }, true);
     $("#oeToList").onclick = () => {
       closeOE();
       showUnitInDetail({ type: OEF.type, name: OEF.oe, cluster: OEF.c });

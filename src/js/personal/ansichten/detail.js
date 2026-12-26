@@ -6,7 +6,7 @@ import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
 import {showPerson} from './person.js';
-import {showLab, showOE, showProf} from './oe-fenster.js';
+import {clusterLink, showLab, showOE, showProf} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
@@ -232,7 +232,7 @@ export function renderDetailList() {
       case 'rest': { const j = restJahre(r); return j == null ? '–' : nf1.format(j); }
       case 'kw': return r.kw ? '<span class="pill" style="border-color:var(--s2)">kw</span>' : '';
       case 'status': return contractStatus(r).t;
-      case 'cluster': return esc(clusterOf(r));
+      case 'cluster': return clusterLink(clusterOf(r), PS.today);
       case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : '';
       case 'prof': return r.prof ? `<a href="#" data-dtprof="${encodeURIComponent(clusterOf(r) + '\u0000' + r.prof)}" title="Personen der Professur anzeigen">${esc(r.prof)}</a>` : '';
       case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || '')}</a>`;
