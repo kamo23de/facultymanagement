@@ -7,7 +7,7 @@ import {clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {clusterList, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
 import {showPerson} from '../ansichten/person.js';
 import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labOf, oeOf, profOf} from '../ansichten/detail.js';
-import {showLab, showOE, showProf} from '../ansichten/oe-fenster.js';
+import {kreisLink, showLab, showOE, showProf} from '../ansichten/oe-fenster.js';
 import {axis, legendHtml, mkChart} from '../charts.js';
 import {deletePlanItem, editPlanItem, openPlanForm} from './form.js';
 import {modFor, nachFor, planDesc, planFind, SPLAN} from './scenario.js';
@@ -85,7 +85,8 @@ export function renderTimeline() {
     const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"`
       : grp === 'prof' ? ` class="tl-lbl click" data-tlprof="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + profOf(list[0]))}" tabindex="0" title="Personen der Professur anzeigen"`
       : grp === 'labor' ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
-    return `<div class="tl-grp"><div${oeAttr}>${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map(r => rowHtml(r, false) + kids(r).map(k => rowHtml(k, true)).join('')).join('');
+    const gText = grp === 'kreis' ? (cf ? '' : esc(clusterOf(list[0])) + ' › ') + kreisLink(clusterOf(list[0]), kreisOf(list[0]), PS.today) : esc(g);   // Mitarbeiterkreis: Link im Cluster
+    return `<div class="tl-grp"><div${oeAttr}>${gText} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map(r => rowHtml(r, false) + kids(r).map(k => rowHtml(k, true)).join('')).join('');
   }).join('') : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + '</div>';
   $('#tlLegend').innerHTML = legendHtml(PS.kreisOrder.filter(k => rows.some(r => kreisOf(r) === k)).map(k => [kreisColor(k), k])) +
     '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';

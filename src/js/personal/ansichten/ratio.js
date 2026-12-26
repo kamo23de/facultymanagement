@@ -7,7 +7,7 @@ import {catColor, clusterOf, kreisColor, kreisOf, orderKreise} from '../parse.js
 import {clusterList, fmtV, used, valAt} from '../model.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 import {renderAll} from '../../render.js';
-import {clusterLink, showOE} from './oe-fenster.js';
+import {clusterLink, kreisLink, showOE} from './oe-fenster.js';
 
 export function renderRatio() {
   const cur = semIdx(PS.today), sel = $('#raWhen'), prev = sel.value;
@@ -98,7 +98,7 @@ export function renderRatio() {
   });
   // Zuordnung
   $('#catMapBox').innerHTML = `<table><tr><th>Mitarbeiterkreis (aus Daten)</th><th class="n">Datensätze</th><th>Zählt als</th></tr>` +
-    PS.kreisOrder.map(k => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map(c => `<option${PS.catMap[k] === c ? ' selected' : ''}>${c}</option>`).join('')}</select></td></tr>`).join('') + '</table>';
+    PS.kreisOrder.map(k => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${kreisLink(null, k, D)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map(c => `<option${PS.catMap[k] === c ? ' selected' : ''}>${c}</option>`).join('')}</select></td></tr>`).join('') + '</table>';
   $$('#catMapBox select').forEach(s => s.onchange = () => { PS.catMap[s.dataset.k] = s.value; orderKreise(); renderAll(); });
   // Studiengänge
   const maxN = Math.max(1, ...PS.students.map(s => s.n || 0));

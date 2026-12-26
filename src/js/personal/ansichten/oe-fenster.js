@@ -8,18 +8,18 @@ import {fmtV, unit, used, valAt} from '../model.js';
 import {labOf, oeOf, profOf} from './detail.js';
 import {showPerson} from './person.js';
 
-/** Zuletzt gezeigte Einheit (für „In Detailliste zeigen“): type 'oe', 'labor', 'prof' oder 'cluster', Cluster c, Name */
+/** Zuletzt gezeigte Einheit (für „In Detailliste zeigen“): type 'oe', 'labor', 'prof', 'cluster' oder 'kreis', Cluster c (null = ganze Fakultät), Name */
 export const OEF = {type: 'oe', c: null, oe: null};
-const fensterSchluessel = type => ({labor: labOf, prof: profOf, cluster: clusterOf})[type] || oeOf;   // erst beim Aufruf: detail.js importiert dieses Modul
+const fensterSchluessel = type => ({labor: labOf, prof: profOf, cluster: clusterOf, kreis: kreisOf})[type] || oeOf;   // erst beim Aufruf: detail.js importiert dieses Modul
 /** Spalten des Fensters: die jeweils anderen Einheiten, soweit eine Person sie hat */
 const FENSTER_SPALTEN = [['labor', 'Laborbereich', r => r.labor], ['oe', 'Organisationseinheit', r => r.oe], ['prof', 'Professur', r => r.prof]];
 const FENSTER_ART = {oe: '', labor: 'Laborbereich · ', prof: 'Professur · '};
 const oeName = r => [r.name, r.vorname].filter(Boolean).join(', ');
-/** Personen mit aktivem Vertrag am Stichtag D in der Einheit name (Organisationseinheit, Laborbereich oder Professur) des Clusters c.
+/** Personen mit aktivem Vertrag am Stichtag D in der Einheit name (Organisationseinheit, Laborbereich oder Professur) des Clusters c (c null: ganze Fakultät).
  *  Sortiert nach Gruppe (Professor/in, LfbA, WiMi, Sonstige), dann Name. */
 export function einheitPersonen(type, c, name, D) {
   const rang = r => { const i = CATS.indexOf(PS.catMap[kreisOf(r)]); return i < 0 ? CATS.length : i; }, von = fensterSchluessel(type);
-  return used().filter(r => isActive(r, D) && clusterOf(r) === c && von(r) === name)
+  return used().filter(r => isActive(r, D) && (c == null || clusterOf(r) === c) && von(r) === name)
     .sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), 'de'));
 }
 export const oePersonen = (c, oe, D) => einheitPersonen('oe', c, oe, D);
@@ -32,7 +32,8 @@ function showEinheit(type, c, name, D) {
   const rs = einheitPersonen(type, c, name, D), vz = PS.measure === 'vzae';
   const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
   const je = {}; rs.forEach(r => { const g = PS.catMap[kreisOf(r)] || 'Sonstige'; je[g] = (je[g] || 0) + valAt(r, D); });
-  $('#oeTitle').innerHTML = type === 'cluster' ? `${esc(name)} <span class="note">· Cluster</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
+  $('#oeTitle').innerHTML = type === 'cluster' ? `${esc(name)} <span class="note">· Cluster</span>`
+    : type === 'kreis' ? `<span class="sw" style="background:${kreisColor(name)}"></span>${esc(name)} <span class="note">· Mitarbeiterkreis · ${c == null ? 'ganze Fakultät' : esc(c)}</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
   $('#oeSub').textContent = `${rs.length} ${rs.length === 1 ? 'Person' : 'Personen'} mit aktivem Vertrag am ${fmtD(D)}` +
     (rs.length ? ' · ' + CATS.filter(g => je[g]).map(g => `${g}: ${fmtV(je[g])}`).join(' · ') + (vz ? ' ' + unit() : '') : '');
   $('#oeBody').innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join('')}<th class="n">${vz ? 'VZÄ' : 'Kopf'}</th><th>bis</th></tr>` +
@@ -52,8 +53,18 @@ export const showOE = (c, oe, D) => showEinheit('oe', c, oe, D);
 export const showLab = (c, lab, D) => showEinheit('labor', c, lab, D);
 export const showProf = (c, prof, D) => showEinheit('prof', c, prof, D);
 export const showCluster = (c, D) => showEinheit('cluster', c, c, D);
-/** Clustername als Link auf das Fenster mit allen Personen des Clusters am Stichtag D (Klick: bedienung.js, auch in Zeilen und Überschriften, die selbst klickbar sind) */
-export const clusterLink = (c, D) => `<a href="#" data-clfenster="${encodeURIComponent(c)}" data-clstag="${D}" title="Personen des Clusters anzeigen">${esc(c)}</a>`;
+export const showKreis = (c, kreis, D) => showEinheit('kreis', c, kreis, D);
+/** Link auf das Fenster einer Einheit am Stichtag D (Klick: bedienung.js, in der Einfangphase, damit Zeilen und Überschriften darum nicht zusätzlich reagieren).
+ *  c null: ganze Fakultät (nur Mitarbeiterkreis). */
+const fensterLink = (type, c, name, D, html, title) => `<a href="#" data-fenster="${type}" data-fcl="${c == null ? '' : encodeURIComponent(c)}" data-fname="${encodeURIComponent(name)}" data-fstag="${D}" title="${title}">${html}</a>`;
+export const clusterLink = (c, D) => fensterLink('cluster', c, c, D, esc(c), 'Personen des Clusters anzeigen');
+/** Mitarbeiterkreis im Cluster c (null: ganze Fakultät); html: Linktext, sonst der Name */
+export const kreisLink = (c, kreis, D, html = esc(kreis)) => fensterLink('kreis', c, kreis, D, html, `Personen des Mitarbeiterkreises${c == null ? '' : ' im Cluster'} anzeigen`);
+/** Klick auf einen solchen Link */
+export function fensterKlick(a) {
+  const c = a.dataset.fcl ? decodeURIComponent(a.dataset.fcl) : null;
+  showEinheit(a.dataset.fenster, c, decodeURIComponent(a.dataset.fname), +a.dataset.fstag);
+}
 export function closeOE() {
   $('#oeOverlay').classList.add('hidden'); document.body.style.overflow = ''; $('#oeBody').innerHTML = '';
 }

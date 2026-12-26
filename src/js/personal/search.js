@@ -135,7 +135,8 @@ export function showInDetail(rowNo) {
 */
 export function showUnitInDetail(u) {
   closePerson(); showTab('detail');
-  fillClusterSelect($('#dtCluster')); $('#dtCluster').value = u.cluster === '(ohne Cluster)' ? '' : u.cluster;
+  fillClusterSelect($('#dtCluster')); $('#dtCluster').value = u.cluster == null || u.cluster === '(ohne Cluster)' ? '' : u.cluster;
+  if (u.type === 'kreis') $('#dtGroup button[data-v="kreis"]')?.click();   // Gliederung nach Mitarbeiterkreis, dann zur Gruppe
   $('#dtLab').value = ''; $('#dtOE').value = ''; $('#dtProf').value = '';
   fillLabSelect();
   if (u.type === 'labor') $('#dtLab').value = encodeURIComponent(u.cluster + '\u0000' + u.name);
@@ -145,5 +146,7 @@ export function showUnitInDetail(u) {
   if (u.type === 'prof') $('#dtProf').value = encodeURIComponent(u.name);
   $('#dtSoon').checked = false; $('#dtSearch').value = '';
   renderDetail();
+  const g = u.type === 'kreis' && $$('#dtLists details[data-gruppe]').find(d => d.dataset.gruppe === u.name);
+  if (g) { g.open = true; g.scrollIntoView({block: 'start'}); return; }
   window.scrollTo(0, 0);   // Filter oben sichtbar; die Diagramme darunter ändern nach dem Zeichnen noch ihre Höhe
 }
