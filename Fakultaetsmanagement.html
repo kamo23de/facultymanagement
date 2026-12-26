@@ -6627,6 +6627,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
           return contractStatus(r).t;
         case "cluster":
           return esc(clusterOf(r));
+        case "oe":
+          return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + "\0" + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || "")}</a>`;
         case "name":
           return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : "") + esc(r.name) + (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + " " + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : "") + (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : "") + (r.plan ? ' <span class="pill plan-pill" title="Planmaßnahme – Klick öffnet das Formular">PLAN</span>' : r.planMod ? ' <span class="pill plan-pill" title="Vertragsende durch die Planung geändert">Ende geplant</span>' : "");
         case "kreis":
@@ -6662,6 +6664,12 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       renderDetailList();
     });
     $$("#dtLists tr.prow").forEach((tr) => tr.onclick = () => showPerson(+tr.dataset.row));
+    $$("#dtLists a[data-dtoe]").forEach((a) => a.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const [c, oe] = decodeURIComponent(a.dataset.dtoe).split("\0");
+      showOE(c, oe, PS.today);
+    });
     $("#dtExpand").textContent = DT.expanded ? "◂ Reduzieren" : "Erweitern ▸";
     const extNames = (isNarrow() ? "Organisationseinheit, Laborbereich, " : "") + (rows.some((r) => r.prof) ? "Professur, " : "") + "TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“";
     $("#dtExpand").title = (DT.expanded ? "Ausblenden: " : "Einblenden: ") + extNames;
