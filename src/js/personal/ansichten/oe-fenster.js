@@ -56,7 +56,7 @@ export const showCluster = (c, D) => showEinheit('cluster', c, c, D);
 export const showKreis = (c, kreis, D) => showEinheit('kreis', c, kreis, D);
 /** Link auf das Fenster einer Einheit am Stichtag D (Klick: bedienung.js, in der Einfangphase, damit Zeilen und Überschriften darum nicht zusätzlich reagieren).
  *  c null: ganze Fakultät (nur Mitarbeiterkreis). */
-const fensterLink = (type, c, name, D, html, title) => `<a href="#" data-fenster="${type}" data-fcl="${c == null ? '' : encodeURIComponent(c)}" data-fname="${encodeURIComponent(name)}" data-fstag="${D}" title="${title}">${html}</a>`;
+export const fensterLink = (type, c, name, D, html, title) => `<a href="#" data-fenster="${type}" data-fcl="${c == null ? '' : encodeURIComponent(c)}" data-fname="${encodeURIComponent(name)}" data-fstag="${D}" title="${title}">${html}</a>`;
 export const clusterLink = (c, D) => fensterLink('cluster', c, c, D, esc(c), 'Personen des Clusters anzeigen');
 /** Mitarbeiterkreis im Cluster c (null: ganze Fakultät); html: Linktext, sonst der Name */
 export const kreisLink = (c, kreis, D, html = esc(kreis)) => fensterLink('kreis', c, kreis, D, html, `Personen des Mitarbeiterkreises${c == null ? '' : ' im Cluster'} anzeigen`);

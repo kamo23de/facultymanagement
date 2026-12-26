@@ -3710,7 +3710,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   // src/js/raeume/ansichten/nutzung.js
   var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
   var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
-  var nuLabLink = (name2, html = esc(name2)) => `<a href="#" data-nulab="${esc(name2)}" title="Personen des Laborbereichs anzeigen">${html}</a>`;
+  var nuLink = (ebene, name2, html = esc(name2)) => ebene === "cluster" ? fensterLink("cluster", name2, name2, S.heute, html, "Personen des Clusters anzeigen") : `<a href="#" data-nulab="${esc(name2)}" title="Personen des Laborbereichs anzeigen">${html}</a>`;
+  var NU_LINK = { laborbereich: "Personen des Laborbereichs", cluster: "Personen des Clusters" };
   var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
   function renderNutzung() {
     const N = S.nutz, ebenen = pebenen(S.personal);
@@ -3742,12 +3743,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
       ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
-    const mitLink = (name2) => N.ebene === "laborbereich" && name2 !== "ohne Angabe";
+    const mitLink = (name2) => N.ebene in NU_LINK && name2 !== "ohne Angabe";
     const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
     $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
 ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
     $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
-      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : mitLink(g.name) ? nuLabLink(g.name) : esc(g.name) },
+      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : mitLink(g.name) ? nuLink(N.ebene, g.name) : esc(g.name) },
       { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
       { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
       { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
@@ -3756,7 +3757,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
     $("#nuListeCard").classList.toggle("hidden", !N.wahl);
     if (!N.wahl) return;
-    $("#nuTitel").innerHTML = esc(N.wahl) + (mitLink(N.wahl) ? ` <span class="note">${nuLabLink(N.wahl, "Personen des Laborbereichs")}</span>` : "");
+    $("#nuTitel").innerHTML = esc(N.wahl) + (mitLink(N.wahl) ? ` <span class="note">${nuLink(N.ebene, N.wahl, NU_LINK[N.ebene])}</span>` : "");
     $("#nuListe").innerHTML = tabelleHtml(
       "nutzungListe",
       [
