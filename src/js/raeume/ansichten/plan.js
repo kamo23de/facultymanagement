@@ -5,7 +5,7 @@ import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {einheitenText} from '../../kern/personal.js';
 import {nutzungById} from '../raum.js';
 import {raumRang} from '../model.js';
-import {OHNE_PROF, passtProf} from './forecast.js';
+import {OHNE_PROF, oeLink, passtProf} from './forecast.js';
 import {aenderungen, betroffen, istWeg, planBelegung, planStellen, zuordnungen} from '../plan.js';
 import {renderPlanBadge} from '../../personal/plan/scenario.js';
 
@@ -91,12 +91,12 @@ export function renderPlan() {
     betroffen().map(b => `<tr><td class="nw">${esc(b.raum.label)}</td><td class="n">${b.raum.soll}</td><td class="n">${b.raum.belegt}</td><td class="n">${b.belegt}${b.ueber ? ` (${b.ueber} über Soll)` : ''}</td><td class="n">${b.frei}</td><td>${esc(b.personen.map(name).join('; '))}</td></tr>`).join('') + '</tbody></table>';
 }
 const tabelle = (ch, mitKnopf) => tabelleHtml('aenderungen', [
-  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe},
+  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})},
   {id: 'von', t: 'von', nw: true, w: z => rangVon(z.von), z: z => z.von == null ? '–' : esc(label(z.von))}, {id: 'nach', t: 'nach', nw: true, w: z => rangVon(z.nach), z: z => esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>`}] : [])
 ], ch);
 const stellenTabelle = (st, mitKnopf) => tabelleHtml('planstellen', [
-  {id: 'name', t: 'Stelle', w: name}, {id: 'kreis', t: 'Mitarbeiterkreis', w: z => z.pl.kreis}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe},
+  {id: 'name', t: 'Stelle', w: name}, {id: 'kreis', t: 'Mitarbeiterkreis', w: z => z.pl.kreis}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})},
   {id: 'ab', t: 'Beginn', nw: true, w: z => z.ab, z: z => datumText(z.ab)}, {id: 'bis', t: 'Ende', nw: true, w: z => z.pl.bis ?? Infinity, z: z => z.pl.bis == null ? 'unbefristet' : datumText(z.pl.bis)},
   {id: 'raum', t: 'Raum', nw: true, w: z => rangVon(z.nach), z: z => z.nach == null ? '<span class="sev-W">ohne Raum</span>' : esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plp="${esc(z.id)}">Raum wählen</button>${z.stelle.raum !== undefined ? ` <button data-plundo="${esc(z.id)}">Zurücksetzen</button>` : ''}`}] : [])

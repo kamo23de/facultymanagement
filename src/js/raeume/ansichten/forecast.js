@@ -11,7 +11,9 @@ import {planAktiv, SPLAN} from '../../personal/plan/scenario.js';
 const SEMESTER = 20;
 const raumZelle = r => `<b>${esc(r.label)}</b>`;
 /** Organisationseinheit als Link: ein Klick zeigt alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi) */
-const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
+export const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
+/** Zuordnung (Person oder Stelle): Link nur, wenn sie in der Personalliste steht; neue Personen der Raumplanung bleiben Text */
+export const oeLink = z => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
 const STELLE = {true: 'entfällt', false: 'voraussichtlich nachbesetzt'};
 const stelleText = e => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
 const FC_SPALTEN = [
@@ -99,7 +101,7 @@ export function renderForecast() {
 
   $('#fcZugangKarte').classList.toggle('hidden', !zugaenge.length);
   $('#fcZugang').innerHTML = zugaenge.length ? tabelleHtml('fcZugang', [{id: 'ab', t: 'ab', nw: true, w: z => z.ab ?? 0, z: z => z.ab == null ? 'ohne Datum' : datumText(z.ab)}, {id: 'raum', t: 'Raum', nw: true, w: z => raumRang(raum(z.nach)), z: z => raumZelle(raum(z.nach))},
-    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, z: z => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe)},
+    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, z: oeLink},
     {id: 'bis', t: 'bis', nw: true, w: z => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: z => z.stelle && z.pl.bis == null ? 'unbefristet' : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis)}], zugaenge, {zeile: z => `class="click" data-raum="${esc(z.nach)}" tabindex="0"`}) : '';
 
   const ausgezogen = plan ? S.personal.filter(p => p.raeume.length && planRaeume(p) === 0) : [];
