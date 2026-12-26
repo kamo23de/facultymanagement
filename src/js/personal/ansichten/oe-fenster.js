@@ -33,7 +33,7 @@ function showEinheit(type, c, name, D) {
   const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
   const je = {}; rs.forEach(r => { const g = PS.catMap[kreisOf(r)] || 'Sonstige'; je[g] = (je[g] || 0) + valAt(r, D); });
   $('#oeTitle').innerHTML = type === 'cluster' ? `${esc(name)} <span class="note">· Cluster</span>`
-    : type === 'kreis' ? `<span class="sw" style="background:${kreisColor(name)}"></span>${esc(name)} <span class="note">· Mitarbeiterkreis · ${c == null ? 'ganze Fakultät' : esc(c)}</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
+    : type === 'kreis' ? `<span class="sw" style="background:${kreisColor(name)}"></span>${esc(name)} <span class="note">· Mitarbeiterkreis · ${c == null ? 'ganze Fakultät' : esc(c)}</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${c == null ? 'ganze Fakultät' : esc(c)}</span>`;
   $('#oeSub').textContent = `${rs.length} ${rs.length === 1 ? 'Person' : 'Personen'} mit aktivem Vertrag am ${fmtD(D)}` +
     (rs.length ? ' · ' + CATS.filter(g => je[g]).map(g => `${g}: ${fmtV(je[g])}`).join(' · ') + (vz ? ' ' + unit() : '') : '');
   $('#oeBody').innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join('')}<th class="n">${vz ? 'VZÄ' : 'Kopf'}</th><th>bis</th></tr>` +

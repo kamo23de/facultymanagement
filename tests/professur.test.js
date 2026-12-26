@@ -394,3 +394,14 @@ test('Raumfenster: Personen der Personalliste sind Links, „Als Tabelle“ zeig
   assert.equal(elemente.get('#oeSub').textContent, '2 Personen laut Raumtabelle');
   assert.doesNotMatch(elemente.get('#oeBody').innerHTML, /<th>Raum<\/th>/);
 });
+
+test('Raumorganisation: Laborbereiche sind Links auf das Personenfenster, andere Ebenen nicht', () => {
+  const {S, html, elemente} = lade();
+  S.nutz = {ebene: 'laborbereich', wahl: 'B1'};
+  const t = html('org');
+  assert.match(t, /<a href="#" data-nulab="B1" title="Personen des Laborbereichs anzeigen">B1<\/a>/);
+  assert.match(t, /data-nulab="B1"[^>]*>Personen des Laborbereichs</);
+  assert.doesNotMatch(t, /data-nulab="ohne Angabe"/);
+  S.nutz = {ebene: 'oe', wahl: ''}; html('org');
+  assert.doesNotMatch(elemente.get('#nuTable').innerHTML, /data-nulab/);
+});
