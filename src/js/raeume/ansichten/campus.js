@@ -4,6 +4,7 @@ import {S} from '../../kern/state.js';
 import {tabelleHtml} from '../../kern/liste.js';
 import {kennzahlen, nachGebaeude} from '../model.js';
 import {GEBAEUDE, NAMEN, ORTE, STRASSEN, UMFELD} from '../campusplan.js';
+import {gebPersLink} from './gebaeude.js';
 
 const KARTE = {
   frei: {name: 'Freie Arbeitsplätze', f: g => g.frei, fmt: x => nf0.format(x)},
@@ -32,7 +33,7 @@ export function renderCampus() {
   $('#cpLegend').innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
   const k = kennzahlen(S.raeume), ap = x => k.apRaeume ? nf0.format(x) : '–';
   $('#cpTable').innerHTML = tabelleHtml('campus', [
-    {id: 'geb', t: 'Gebäude', w: g => g.geb, z: g => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? '' : ' <span class="note">nicht auf dem Plan</span>'}`},
+    {id: 'geb', t: 'Gebäude', w: g => g.geb, z: g => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? '' : ' <span class="note">nicht auf dem Plan</span>'}${gebPersLink(g.geb)}`},
     {id: 'raeume', t: 'Räume', n: true, w: g => g.raeume, z: g => nf0.format(g.raeume)},
     {id: 'flaeche', t: 'Fläche', n: true, w: g => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: g => g.ohneFlaeche === g.raeume ? '–' : qm(g.flaeche)},
     {id: 'soll', t: 'Arbeitsplätze', n: true, w: g => g.apRaeume ? g.soll : null, z: g => g.apRaeume ? nf0.format(g.soll) : '–'},

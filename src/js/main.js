@@ -16,7 +16,7 @@ import {bilanzCsv, zeigeDin} from './raeume/ansichten/bilanz.js';
 import {checkCsv} from './raeume/ansichten/check.js';
 import {forecastCsv} from './raeume/ansichten/forecast.js';
 import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
-import {zeigeRaum} from './raeume/ansichten/gebaeude.js';
+import {zeigeGebPersonen, zeigeRaum} from './raeume/ansichten/gebaeude.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
 import {PS} from './personal/state.js';
 import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
@@ -107,7 +107,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -121,6 +121,7 @@ function klick(e) {
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
   else if (d.plundo) { zuruecknehmen(d.plundo); renderPlan(); }
+  else if ('gebpers' in d) { e.preventDefault(); zeigeGebPersonen(d.gebpers); }
   else if (d.fcprof) { e.preventDefault(); const [c, p] = decodeURIComponent(d.fcprof).split('\u0000'); showProf(c, p, S.heute); }
   else if (d.fclab) { e.preventDefault(); const [c, l] = decodeURIComponent(d.fclab).split('\u0000'); showLab(c, l, S.heute); }
   else if (d.fcoe) { e.preventDefault(); const [c, oe] = decodeURIComponent(d.fcoe).split('\u0000'); showOE(c, oe, S.heute); }
