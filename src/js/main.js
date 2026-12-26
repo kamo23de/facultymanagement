@@ -23,7 +23,7 @@ import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from
 import {loadPlan, savePlan} from './personal/plan/file.js';
 import {planDirty} from './personal/plan/scenario.js';
 import {renderAll} from './render.js';
-import {showLab, showOE} from './personal/ansichten/oe-fenster.js';
+import {showLab, showOE, showProf} from './personal/ansichten/oe-fenster.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
 const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
@@ -107,7 +107,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -121,6 +121,7 @@ function klick(e) {
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
   else if (d.plundo) { zuruecknehmen(d.plundo); renderPlan(); }
+  else if (d.fcprof) { e.preventDefault(); const [c, p] = decodeURIComponent(d.fcprof).split('\u0000'); showProf(c, p, S.heute); }
   else if (d.fclab) { e.preventDefault(); const [c, l] = decodeURIComponent(d.fclab).split('\u0000'); showLab(c, l, S.heute); }
   else if (d.fcoe) { e.preventDefault(); const [c, oe] = decodeURIComponent(d.fcoe).split('\u0000'); showOE(c, oe, S.heute); }
   else if (d.raum) zeigeRaum(d.raum);

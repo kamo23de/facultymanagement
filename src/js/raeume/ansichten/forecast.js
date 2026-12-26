@@ -14,6 +14,8 @@ const raumZelle = r => `<b>${esc(r.label)}</b>`;
 export const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
 /** Laborbereich als Link: ein Klick zeigt alle Personen des Laborbereichs im Fenster */
 const labZelle = pl => pl?.laborbereich ? `<a href="#" data-fclab="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.laborbereich)}" title="Personen des Laborbereichs anzeigen">${esc(pl.laborbereich)}</a>` : esc(pl?.laborbereich || '');
+/** Professur als Link: ein Klick zeigt alle Personen der Professur im Fenster */
+const profZelle = pl => pl?.professur ? `<a href="#" data-fcprof="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.professur)}" title="Personen der Professur anzeigen">${esc(pl.professur)}</a>` : esc(pl?.professur || '');
 /** Zuordnung (Person oder Stelle): Link nur, wenn sie in der Personalliste steht; neue Personen der Raumplanung bleiben Text */
 export const oeLink = z => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
 const STELLE = {true: 'entfällt', false: 'voraussichtlich nachbesetzt'};
@@ -21,7 +23,7 @@ const stelleText = e => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumT
 const FC_SPALTEN = [
   {id: 'ab', t: 'frei ab', nw: true, w: e => e.ab, z: e => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : '')},
   {id: 'raum', t: 'Raum', nw: true, w: e => raumRang(e.r), z: e => raumZelle(e.r)}, {id: 'person', t: 'Person', w: e => vollName(e.p)}, {id: 'kreis', t: 'Mitarbeiterkreis', w: e => e.pl.kreis},
-  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich, z: e => labZelle(e.pl)}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe, z: e => oeZelle(e.pl)}, {id: 'prof', t: 'Professur', w: e => e.pl.professur}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
+  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich, z: e => labZelle(e.pl)}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe, z: e => oeZelle(e.pl)}, {id: 'prof', t: 'Professur', w: e => e.pl.professur, z: e => profZelle(e.pl)}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
   {id: 'danach', t: 'dann frei im Raum', n: true, w: e => e.danach, z: e => e.danach == null ? '–' : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ''}`}
 ];
 /** Professur nur, wenn die Personalliste sie ausdrücklich nennt */
@@ -109,7 +111,7 @@ export function renderForecast() {
   const ausgezogen = plan ? S.personal.filter(p => p.raeume.length && planRaeume(p) === 0) : [];
   const bedarf = [...planStellen().filter(z => z.nach == null).map(z => ({...z.pl, nachname: z.nachname, vorname: ''})), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter(p => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
   $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich, z: labZelle}, {id: 'oe', t: 'Organisationseinheit', w: p => p.oe, z: oeZelle},
-    ...(mitProf() ? [{id: 'prof', t: 'Professur', w: p => p.professur}] : []),
+    ...(mitProf() ? [{id: 'prof', t: 'Professur', w: p => p.professur, z: profZelle}] : []),
     {id: 'beginn', t: 'beschäftigt ab', nw: true, w: p => p.beginn > S.heute ? p.beginn : 0, z: p => p.beginn > S.heute ? datumText(p.beginn) : 'bereits beschäftigt'}, {id: 'bis', t: 'bis', nw: true, w: p => p.bis, z: p => datumText(p.bis)}], bedarf)
     : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
 }

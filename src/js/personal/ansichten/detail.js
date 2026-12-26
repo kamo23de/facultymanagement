@@ -6,7 +6,7 @@ import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
 import {showPerson} from './person.js';
-import {showLab, showOE} from './oe-fenster.js';
+import {showLab, showOE, showProf} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
@@ -234,6 +234,7 @@ export function renderDetailList() {
       case 'status': return contractStatus(r).t;
       case 'cluster': return esc(clusterOf(r));
       case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : '';
+      case 'prof': return r.prof ? `<a href="#" data-dtprof="${encodeURIComponent(clusterOf(r) + '\u0000' + r.prof)}" title="Personen der Professur anzeigen">${esc(r.prof)}</a>` : '';
       case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || '')}</a>`;
       case 'name': return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : '') + esc(r.name) +
         (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + ' ' + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : '') +
@@ -265,6 +266,7 @@ export function renderDetailList() {
   $$('#dtLists a[data-dtoe]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, oe] = decodeURIComponent(a.dataset.dtoe).split('\u0000'); showOE(c, oe, PS.today); });
   // ebenso der Laborbereich (Spalte und Überschrift bei Gliederung nach Laborbereich)
   $$('#dtLists a[data-dtlab]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, l] = decodeURIComponent(a.dataset.dtlab).split('\u0000'); showLab(c, l, PS.today); });
+  $$('#dtLists a[data-dtprof]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, p] = decodeURIComponent(a.dataset.dtprof).split('\u0000'); showProf(c, p, PS.today); });
   $('#dtExpand').textContent = DT.expanded ? '◂ Reduzieren' : 'Erweitern ▸';
   const extNames = (isNarrow() ? 'Organisationseinheit, Laborbereich, ' : '') + (rows.some(r => r.prof) ? 'Professur, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
   $('#dtExpand').title = (DT.expanded ? 'Ausblenden: ' : 'Einblenden: ') + extNames;

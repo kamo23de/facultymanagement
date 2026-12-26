@@ -6,7 +6,7 @@ import {clusterOf, kreisOf} from './parse.js';
 import {used} from './model.js';
 import {contractStatus, fillLabSelect, fillOESelect, fillProfSelect, renderDetail} from './ansichten/detail.js';
 import {closePerson, showPerson} from './ansichten/person.js';
-import {showLab, showOE} from './ansichten/oe-fenster.js';
+import {showLab, showOE, showProf} from './ansichten/oe-fenster.js';
 import {fillClusterSelect} from './ansichten/semester.js';
 import {showTab} from '../main.js';
 
@@ -89,7 +89,7 @@ export function gsRender() {
     const u = x.u;
     return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
-      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · ${x.type === 'prof' ? 'öffnet die Detailansicht' : 'zeigt die Personen'}</span></div>`; };
+      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · zeigt die Personen</span></div>`; };
   const shownGroups = groups.filter(g => g.all.length);
   list.innerHTML = (shownGroups.length ? shownGroups.map(g => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ''}</div>` + g.shown.map(item).join('')).join('')
     : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some(r => r.prof) ? ', keine Organisationseinheit und keine Professur' : ' und keine Organisationseinheit'} gefunden.</div>`) +
@@ -97,14 +97,13 @@ export function gsRender() {
   list.classList.remove('hidden'); $('#gsInput').setAttribute('aria-expanded', 'true');
   $$('#gsList .gs-item').forEach(el => el.onmousedown = e => { e.preventDefault(); gsOpen(GS.items[+el.dataset.i]); });
 }
-/** Treffer öffnen: Person im Personenfenster, Organisationseinheit oder Laborbereich im Fenster ihrer Personen, Professur in der Detailansicht. */
+/** Treffer öffnen: Person im Personenfenster, Laborbereich, Organisationseinheit oder Professur im Fenster ihrer Personen (von dort „In Detailliste zeigen“). */
 export function gsOpen(it) {
   if (!it) return;
   gsClose(); $('#gsInput').blur();
   if (it.type === 'person') { showPerson(it.r.row); GS.fromSearch = true; return; }
   gsClear();
-  if (it.type === 'oe' || it.type === 'labor') { (it.type === 'oe' ? showOE : showLab)(it.u.cluster, it.u.name, PS.today); return; }   // Personenfenster, von dort „In Detailliste zeigen“
-  showUnitInDetail(it.u);
+  ({oe: showOE, labor: showLab, prof: showProf})[it.type](it.u.cluster, it.u.name, PS.today);   // Personenfenster, von dort „In Detailliste zeigen“
 }
 export function gsClear() { $('#gsInput').value = ''; $('.gs-t').textContent = ''; $('.gs-c').textContent = ''; GS.items = []; GS.completion = ''; gsClose(); }
 export function gsClose() { $('#gsList').classList.add('hidden'); $('#gsInput').setAttribute('aria-expanded', 'false'); GS.sel = -1; $('.gs-c').textContent = ''; }
