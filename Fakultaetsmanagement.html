@@ -1036,7 +1036,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 </div>
 <div id="oeOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="oeTitle">
   <div class="pd-box oe-box">
-    <div class="pd-head"><div><h2 id="oeTitle" data-inhalt></h2><div class="note" id="oeSub" data-inhalt></div></div><button id="oeClose" aria-label="Schließen">✕ Schließen</button></div>
+    <div class="pd-head"><div><h2 id="oeTitle" data-inhalt></h2><div class="note" id="oeSub" data-inhalt></div></div><span style="display:flex;gap:8px"><button id="oeToList" title="Organisationseinheit in der Detailansicht zeigen">In Detailliste zeigen</button><button id="oeClose" aria-label="Schließen">✕ Schließen</button></span></div>
     <div id="oeBody" class="scroll" data-inhalt></div>
   </div>
 </div>
@@ -3973,6 +3973,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   }
 
   // src/js/personal/ansichten/oe-fenster.js
+  var OEF = { c: null, oe: null };
   var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
   function oePersonen(c, oe, D) {
     const rang = (r) => {
@@ -3982,6 +3983,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     return used().filter((r) => isActive(r, D) && clusterOf(r) === c && oeOf(r) === oe).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
   }
   function showOE(c, oe, D) {
+    OEF.c = c;
+    OEF.oe = oe;
     const rs = oePersonen(c, oe, D), mitProf2 = rs.some((r) => r.prof), mitLab = rs.some((r) => r.labor), vz = PS.measure === "vzae";
     const je = {};
     rs.forEach((r) => {
@@ -6146,7 +6149,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const u = x.u;
       return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
-      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · öffnet die Detailansicht</span></div>`;
+      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · ${x.type === "oe" ? "zeigt die Personen" : "öffnet die Detailansicht"}</span></div>`;
     };
     const shownGroups = groups.filter((g) => g.all.length);
     list.innerHTML = (shownGroups.length ? shownGroups.map((g) => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ""}</div>` + g.shown.map(item).join("")).join("") : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some((r) => r.prof) ? ", keine Organisationseinheit und keine Professur" : " und keine Organisationseinheit"} gefunden.</div>`) + (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? " – weiter tippen oder Tab drücken" : ""} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : "");
@@ -6167,6 +6170,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       return;
     }
     gsClear();
+    if (it.type === "oe") {
+      showOE(it.u.cluster, it.u.name, PS.today);
+      return;
+    }
     showUnitInDetail(it.u);
   }
   function gsClear() {
@@ -7475,6 +7482,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       if (e.target.id === "oeOverlay") closeOE();
     };
     $("#oeClose").onclick = closeOE;
+    $("#oeToList").onclick = () => {
+      closeOE();
+      showUnitInDetail({ type: "oe", name: OEF.oe, cluster: OEF.c });
+    };
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !$("#pdOverlay").classList.contains("hidden")) closePerson();
       else if (e.key === "Escape" && !$("#oeOverlay").classList.contains("hidden")) closeOE();

@@ -8,6 +8,8 @@ import {fmtV, unit, used, valAt} from '../model.js';
 import {oeOf} from './detail.js';
 import {showPerson} from './person.js';
 
+/** Zuletzt gezeigte Organisationseinheit (für „In Detailliste zeigen“) */
+export const OEF = {c: null, oe: null};
 const oeName = r => [r.name, r.vorname].filter(Boolean).join(', ');
 /** Personen mit aktivem Vertrag am Stichtag D in Organisationseinheit oe des Clusters c – wie in der Tabelle gezählt.
  *  Sortiert nach Gruppe (Professor/in, LfbA, WiMi, Sonstige), dann Name. */
@@ -18,6 +20,7 @@ export function oePersonen(c, oe, D) {
 }
 /** Kompakte Personenliste als Overlay; ein Klick auf eine Zeile öffnet das Personenfenster. */
 export function showOE(c, oe, D) {
+  OEF.c = c; OEF.oe = oe;
   const rs = oePersonen(c, oe, D), mitProf = rs.some(r => r.prof), mitLab = rs.some(r => r.labor), vz = PS.measure === 'vzae';
   const je = {}; rs.forEach(r => { const g = PS.catMap[kreisOf(r)] || 'Sonstige'; je[g] = (je[g] || 0) + valAt(r, D); });
   $('#oeTitle').innerHTML = `${esc(oe)} <span class="note">· ${esc(c)}</span>`;
