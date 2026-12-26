@@ -104,7 +104,7 @@ export function initPersonal() {
   $('#dtExpand').onclick = () => { DT.expanded = !DT.expanded; renderDetailList(); };
   $('#pdClose').onclick = closePerson;
   $$('#plSub button').forEach(b => b.onclick = () => { setPlSub(b.dataset.v); renderStellen(); });
-  ['#tlCluster', '#tlLab', '#tlProf', '#tlGroup', '#tlKreis', '#tlRange', '#tlNeed'].forEach(x => $(x).onchange = renderTimeline);
+  ['#tlCluster', '#tlLab', '#tlOE', '#tlProf', '#tlGroup', '#tlKreis', '#tlRange', '#tlNeed'].forEach(x => $(x).onchange = renderTimeline);
   ['#gStud', '#gWimi', '#gTol', '#gKpi', '#gWithPlan'].forEach(x => $(x).onchange = renderGoals);
   $('#plName').onchange = () => { SPLAN.name = $('#plName').value.trim() || 'Planung'; renderPlanBadge(); };
   $('#plNew').onclick = () => openPlanForm('neu', {});
