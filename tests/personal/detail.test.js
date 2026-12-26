@@ -72,3 +72,17 @@ test('Auswahl „Organisationseinheit“ (Kapazität, Lehrverpflichtung): Namen 
   assert.equal(fill('lvOE', r => r.cluster === 'Informatik'), null, 'OE aus einem anderen Cluster entfällt');
   assert.doesNotMatch(html(), /OE C/);
 });
+
+test('Betreuung & WiMi: Personen einer Organisationseinheit für das Fenster, nach Gruppe und Name', () => {
+  const {get, S} = setup([
+    {oe: 'OE A', name: 'Zeder', kreis: 'Wiss. Mitarbeiter/in'},
+    {oe: 'OE A', name: 'Ahorn', kreis: 'Wiss. Mitarbeiter/in'},
+    {oe: 'OE A', name: 'Birke', kreis: 'Professor/in'},
+    {oe: 'OE A', name: 'Esche', beginn: '01.01.2020', ende: '31.12.2023'},
+    {oe: 'OE A', name: 'Fichte', cluster: 'Technik'},
+    {oe: 'OE B', name: 'Linde'},
+  ]);
+  S.catMap['Professor/in'] = 'Professor/in';
+  const namen = [...get('oePersonen')('Informatik', 'OE A', S.today).map(r => r.name)];
+  assert.deepEqual(namen, ['Birke', 'Ahorn', 'Zeder'], 'nur aktive Verträge der OE im Cluster, Professuren zuerst');
+});

@@ -7,6 +7,7 @@ import {catColor, clusterOf, kreisColor, kreisOf, orderKreise} from '../parse.js
 import {clusterList, fmtV, used, valAt} from '../model.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 import {renderAll} from '../../render.js';
+import {showOE} from './oe-fenster.js';
 
 export function renderRatio() {
   const cur = semIdx(PS.today), sel = $('#raWhen'), prev = sel.value;
@@ -88,8 +89,13 @@ export function renderRatio() {
     wcl.map((c, i) => { const o = staff[c], v = ratio(o.W, o.P);
       return `<tr class="tot"><td>${esc(c)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` +
         (hasOe ? oes.filter(q => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, 'de')).map(q => { const qv = ratio(q.W, q.P);
-          return `<tr><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`; }).join('') : ''); }).join('') +
+          return `<tr class="click" data-wmoe="${encodeURIComponent(c + '\u0000' + q.oe)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`; }).join('') : ''); }).join('') +
     `<tr class="tot"><td>${FAK}</td><td class="n">${fmtV(WG.P)}</td><td class="n">${fmtV(WG.W)}</td><td class="n">${rc(avg)}</td><td></td><td class="n">100,00 %</td><td class="n">100,00 %</td></tr></table>`;
+  // Klick auf eine Organisationseinheit: Personen als Overlay
+  $$('#wmTable [data-wmoe]').forEach(el => {
+    const [c, oe] = decodeURIComponent(el.dataset.wmoe).split('\u0000'), auf = () => showOE(c, oe, D);
+    el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
+  });
   // Zuordnung
   $('#catMapBox').innerHTML = `<table><tr><th>Mitarbeiterkreis (aus Daten)</th><th class="n">Datensätze</th><th>Zählt als</th></tr>` +
     PS.kreisOrder.map(k => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map(c => `<option${PS.catMap[k] === c ? ' selected' : ''}>${c}</option>`).join('')}</select></td></tr>`).join('') + '</table>';

@@ -9,6 +9,7 @@ import {renderPCheck} from './ansichten/check.js';
 import {detailCsv, DT, isNarrow, renderDetail, renderDetailList} from './ansichten/detail.js';
 import {fcMode, renderPrognose, setFcMode} from './ansichten/forecast.js';
 import {closeDoku, printDoku, renderLvvo, saveDoku, showDoku, zeitkontoCsv} from './ansichten/lvvo.js';
+import {closeOE} from './ansichten/oe-fenster.js';
 import {closePerson} from './ansichten/person.js';
 import {renderRatio} from './ansichten/ratio.js';
 import {renderSemDetail, renderSemester} from './ansichten/semester.js';
@@ -40,7 +41,7 @@ export function setWip(on, persist = true) {
 const GELESEN = ['raw', 'recs', 'students', 'reductions', 'teaching', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
 function leere() {
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
-  closePerson(); closePlanForm(); gsClear();
+  closePerson(); closeOE(); closePlanForm(); gsClear();
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
   Object.assign(PS, {raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
@@ -127,12 +128,14 @@ export function initPersonal() {
   // Tastenkürzel: „/“ oder Strg/⌘+K setzt den Cursor in die Suche
   // Tastenkürzel: „/“ oder Strg/⌘+K setzt den Cursor in die Suche, solange ein Reiter des Bereichs offen ist
   document.addEventListener('keydown', e => {
-    if (!PS.raw || !PERSONAL_REITER.includes(S.tab) || !$('#pdOverlay').classList.contains('hidden') || document.querySelector('dialog[open]')) return;
+    if (!PS.raw || !PERSONAL_REITER.includes(S.tab) || !$('#pdOverlay').classList.contains('hidden') || !$('#oeOverlay').classList.contains('hidden') || document.querySelector('dialog[open]')) return;
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
     if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); $('#gsInput').focus(); $('#gsInput').select(); }
   });
   $('#pdOverlay').onclick = e => { if (e.target.id === 'pdOverlay') closePerson(); };
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pdOverlay').classList.contains('hidden')) closePerson(); else if (e.key === 'Escape' && !$('#dkOverlay').classList.contains('hidden')) closeDoku(); });
+  $('#oeOverlay').onclick = e => { if (e.target.id === 'oeOverlay') closeOE(); };
+  $('#oeClose').onclick = closeOE;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pdOverlay').classList.contains('hidden')) closePerson(); else if (e.key === 'Escape' && !$('#oeOverlay').classList.contains('hidden')) closeOE(); else if (e.key === 'Escape' && !$('#dkOverlay').classList.contains('hidden')) closeDoku(); });
   $('#dtOpen').onclick = () => { const d = $$('#dtLists details'); const open = !d.every(x => x.open); d.forEach(x => x.open = open); };
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { chartDefaults(); if (PS.raw) renderAll(); });
   let rsT;
