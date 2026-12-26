@@ -2,6 +2,7 @@
 import {$, esc, nf0} from '../../kern/util.js';
 import {inRestPeriod, isActive} from '../../kern/vertrag.js';
 import {css, fmtD, nf1, pctR, sumR} from '../util.js';
+import {clusterLink} from './oe-fenster.js';
 import {PS} from '../state.js';
 import {kreisColor} from '../parse.js';
 import {clusterList, effVz, fmtV, isPartlyResting, restVz, snapshot, tot, unit, used} from '../model.js';
@@ -39,7 +40,7 @@ export function renderOverview() {
       plugins: {tooltip: {mode: 'index', filter: x => x.raw > 0, callbacks: {label: c => ` ${c.dataset.label}: ${fmtV(c.raw)}`, footer: it => 'Summe: ' + fmtV(sumR(it, x => x.raw))}}}}});
   // Small multiples
   const maxV = Math.max(1, ...Object.values(snap.cell).map(tot));
-  $('#multiples').innerHTML = cl.map((c, i) => `<div class="m"><h3>${esc(c)}</h3><div class="t">${fmtV(tot(snap.byCluster[c]))} ${unit()}</div><div class="chartbox" style="height:${ks.length * 24 + 30}px"><canvas id="cm${i}"></canvas></div></div>`).join('');
+  $('#multiples').innerHTML = cl.map((c, i) => `<div class="m"><h3>${clusterLink(c, T)}</h3><div class="t">${fmtV(tot(snap.byCluster[c]))} ${unit()}</div><div class="chartbox" style="height:${ks.length * 24 + 30}px"><canvas id="cm${i}"></canvas></div></div>`).join('');
   cl.forEach((c, i) => {
     const data = ks.map(k => tot(snap.cell[c + '\u0000' + k]));
     mkChart('cm' + i, {type: 'bar', plugins: [endLabels], data: {labels: ks, datasets: [barDs(unit(), data, ks.map(kreisColor), {maxBarThickness: 16})]},
@@ -48,6 +49,6 @@ export function renderOverview() {
   });
   // Tabelle
   $('#ovTable').innerHTML = `<table><tr><th>Cluster</th>${ks.map(k => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join('')}<th class="n">Summe</th></tr>` +
-    cl.map(c => `<tr><td>${esc(c)}</td>${ks.map(k => `<td class="n">${fmtV(tot(snap.cell[c + '\u0000' + k]))}</td>`).join('')}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join('') +
+    cl.map(c => `<tr><td>${clusterLink(c, T)}</td>${ks.map(k => `<td class="n">${fmtV(tot(snap.cell[c + '\u0000' + k]))}</td>`).join('')}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join('') +
     `<tr class="tot"><td>Fakultät</td>${ks.map(k => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join('')}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
 }

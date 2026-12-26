@@ -9,7 +9,7 @@ import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labSor
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, charts, endLabels, legendHtml, mkChart} from '../charts.js';
 import {capBeitrag, capStats} from '../teaching.js';
-import {showOE} from './oe-fenster.js';
+import {clusterLink, showOE} from './oe-fenster.js';
 
 /* Lehrangebot: Summe LVS je Semester der Personen mit aktivem Vertrag (Quelle: LVVO-Soll oder Deputat, siehe capBeitrag);
    Jahreslehrangebot = 2 × LVS je Semester
@@ -103,7 +103,7 @@ export function renderCapacity() {
     return `<tr class="${cls2 || ''}"><td>${lbl}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${req == null ? '<span class="note">–</span>' : fmtS(req)}</td><td class="n">${b == null ? '<span class="note">–</span>' : balTxt(b)}</td><td class="n">${req == null ? '<span class="note">–</span>' : utilPill(u)}</td></tr>`; };
   const head = (first) => `<tr><th>${first}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Erforderlich je Jahr</th><th class="n">Bilanz</th><th class="n">Auslastung</th></tr>`;
   const fehlend = ohneAngebot.filter(c => reqBy[c]);
-  $('#capClTable').innerHTML = `<table>${head('Cluster')}${cls.map(c => row(esc(c), cs[c], reqBy[c] ?? null)).join('')}${row('Fakultät gesamt', T, reqTot, 'tot')}</table>` +
+  $('#capClTable').innerHTML = `<table>${head('Cluster')}${cls.map(c => row(clusterLink(c, D), cs[c], reqBy[c] ?? null)).join('')}${row('Fakultät gesamt', T, reqTot, 'tot')}</table>` +
     (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map(c => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(', ')} – in „Fakultät gesamt“ enthalten.</p>` : '');
 
   // ---- je Organisationseinheit ----
@@ -127,7 +127,7 @@ export function renderCapacity() {
     `<span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${oef ? ` · nur ${esc(oef)}` : ''}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
     oeCl.map(c => {
       const cst = capStats(oeAct.filter(r => clusterOf(r) === c), D, Q), keys = oeShown.filter(k => k.startsWith(c + '\u0000'));
-      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${esc(c)}</b>` +
+      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${clusterLink(c, D)}</b>` +
         `<span class="ksum">${keys.length} ${keys.length === 1 ? 'Organisationseinheit' : 'Organisationseinheiten'} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary>` +
         `<div style="overflow-x:auto"><table>${headO}${keys.map(k => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join('')}</table></div></details>`;
     }).join('');

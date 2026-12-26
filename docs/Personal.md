@@ -31,6 +31,8 @@ Blätter und Spalten werden an den Überschriften erkannt. Reihenfolge und Blatt
 
 Alle Tabellen lassen sich per Klick auf eine Spaltenüberschrift sortieren; ein erneuter Klick kehrt die Richtung um (▲/▼). Zahlen in deutscher Schreibweise, Datumsangaben und Semester werden erkannt, leere Werte („–“) stehen immer am Ende. Summenzeilen am Tabellenende bleiben unten; in gegliederten Tabellen (z. B. Cluster mit Organisationseinheiten darunter) werden die Gruppen und die Zeilen innerhalb jeder Gruppe sortiert. Die Sortierung bleibt erhalten, wenn eine Tabelle neu gezeichnet wird (z. B. nach einem Stichtagswechsel). Ausgenommen sind die Rechenaufstellung „Verhältnis“ in der Detailansicht, die Ampel-Matrix der Planung, das Regelwerk und der Bericht nach § 18.
 
+**Personenfenster für Cluster:** In Mitarbeiterkreise (Tabelle und Kacheln), Betreuung & WiMi (beide Tabellen), Kapazität, Lehrverpflichtung (Tabelle je Cluster und Gruppen der Liste je Person) und der Detailansicht (Spalte „Cluster“) ist der Clustername ein Link. Er öffnet das Fenster mit allen Personen des Clusters mit aktivem Vertrag am Stichtag der Ansicht; ein Klick auf den Namen klappt eine Gruppe dabei nicht auf oder zu. „In Detailliste zeigen“ öffnet die Detailansicht des Clusters.
+
 ### Diagramme exportieren
 
 Jedes Diagramm hat oben rechts den Button **⤓ PNG**. Er speichert das Diagramm als Bild in hoher Auflösung, mit Titel, Legende und einer Quellenzeile (Stichtag, Maßeinheit, gewählte Filter, ggf. DEMO/PLAN, Erstellungsdatum). Ganze Seiten lassen sich über den Druckdialog des Browsers als PDF speichern.

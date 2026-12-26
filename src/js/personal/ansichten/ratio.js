@@ -7,7 +7,7 @@ import {catColor, clusterOf, kreisColor, kreisOf, orderKreise} from '../parse.js
 import {clusterList, fmtV, used, valAt} from '../model.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 import {renderAll} from '../../render.js';
-import {showOE} from './oe-fenster.js';
+import {clusterLink, showOE} from './oe-fenster.js';
 
 export function renderRatio() {
   const cur = semIdx(PS.today), sel = $('#raWhen'), prev = sel.value;
@@ -54,7 +54,7 @@ export function renderRatio() {
     `<td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.L)}</td><td class="n">${fmtV(o.PL)}</td><td class="n"><b>${rc(ratio(n, o.PL))}</b></td>` +
     `<td class="n">${fmtV(o.W)}</td><td class="n"><b>${rc(ratio(n, o.W))}</b></td><td class="n">${rc(ratio(n, r2(o.PL + o.W)))}</td>`;
   $('#raTable').innerHTML = `<table><tr><th>Cluster</th><th class="n">Studierende</th><th class="n">Professor/innen (${unitLbl})</th><th class="n">+ LfbA (${unitLbl})</th><th class="n"><span class="sw" style="background:${catColor('Professor/in')}"></span>Prof. inkl. LfbA</th><th class="n">Stud. je Prof. inkl. LfbA</th><th class="n"><span class="sw" style="background:${catColor('WiMi')}"></span>WiMi (${unitLbl})</th><th class="n">Stud. je WiMi</th><th class="n">Stud. je (Prof. inkl. LfbA + WiMi)</th></tr>` +
-    cls.map(c => `<tr><td>${esc(c)}${!stud[c] ? ' <span class="pill sev-W">keine Studierenden</span>' : !staff[c] ? ' <span class="pill sev-W">kein Personal</span>' : ''}</td>${row(stud[c], staff[c] || {P: 0, L: 0, PL: 0, W: 0})}</tr>`).join('') +
+    cls.map(c => `<tr><td>${clusterLink(c, D)}${!stud[c] ? ' <span class="pill sev-W">keine Studierenden</span>' : !staff[c] ? ' <span class="pill sev-W">kein Personal</span>' : ''}</td>${row(stud[c], staff[c] || {P: 0, L: 0, PL: 0, W: 0})}</tr>`).join('') +
     `<tr class="tot"><td>${FAK}*</td>${row(Gs, G)}</tr></table><p class="note">* Summe nur über Cluster, für die sowohl Studierende als auch Personal vorliegen. Alle Werte auf zwei Nachkommastellen gerundet.</p>`;
 
   // ---------- WiMi je Professur (ohne LfbA) ----------
@@ -87,7 +87,7 @@ export function renderRatio() {
     return `<td class="n"><span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${nf1.format(Math.abs(d))}</span></td>`; };
   $('#wmTable').innerHTML = `<table><tr><th>Cluster${hasOe ? ' / Organisationseinheit' : ''}</th><th class="n">Professuren (${unitLbl})</th><th class="n">WiMi (${unitLbl})</th><th class="n">WiMi je Professur</th><th class="n">Abweichung vom Fakultätsschnitt</th><th class="n">Anteil Professuren</th><th class="n">Anteil WiMi</th></tr>` +
     wcl.map((c, i) => { const o = staff[c], v = ratio(o.W, o.P);
-      return `<tr class="tot"><td>${esc(c)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` +
+      return `<tr class="tot"><td>${clusterLink(c, D)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` +
         (hasOe ? oes.filter(q => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, 'de')).map(q => { const qv = ratio(q.W, q.P);
           return `<tr class="click" data-wmoe="${encodeURIComponent(c + '\u0000' + q.oe)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`; }).join('') : ''); }).join('') +
     `<tr class="tot"><td>${FAK}</td><td class="n">${fmtV(WG.P)}</td><td class="n">${fmtV(WG.W)}</td><td class="n">${rc(avg)}</td><td></td><td class="n">100,00 %</td><td class="n">100,00 %</td></tr></table>`;
