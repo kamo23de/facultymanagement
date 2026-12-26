@@ -3578,15 +3578,21 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
     return n ? ` <a href="#" class="note" data-gebpers="${esc(geb2)}" title="Personen im Gebäude anzeigen">Personen (${nf0.format(n)})</a>` : "";
   };
   var gebVertrag = (pl) => pl?.vertraege?.length ? pl.vertraege.find((v) => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1] : null;
-  function zeigeGebPersonen(geb2) {
-    const ps = gebPersonen(geb2), raeume = new Set(ps.map((x) => x.r.key)).size, ohne = ps.filter((x) => !x.p.pl).length;
+  var zeigeGebPersonen = (geb2) => ortFenster(`${esc(geb2)} <span class="note">· Gebäude</span>`, gebPersonen(geb2), true);
+  function zeigeRaumPersonen(key) {
+    const r = S.raeume.find((x) => x.key === key);
+    if (!r) return;
+    ortFenster(`Raum ${esc(r.label)} <span class="note">· ${esc(r.name || nutzungById(r.nutzung).name)}</span>`, gebPersonen(r.geb).filter((x) => x.r === r), false);
+  }
+  function ortFenster(titel, ps, mitRaum) {
+    const raeume = new Set(ps.map((x) => x.r.key)).size, ohne = ps.filter((x) => !x.p.pl).length;
     const mitLab = ps.some((x) => x.p.pl?.laborbereich);
-    $("#oeTitle").innerHTML = `${esc(geb2)} <span class="note">· Gebäude</span>`;
-    $("#oeSub").textContent = `${ps.length} ${ps.length === 1 ? "Person" : "Personen"} laut Raumtabelle in ${raeume} ${raeume === 1 ? "Raum" : "Räumen"}` + (ohne ? ` · ${ohne} nicht in der Personalliste` : "");
-    $("#oeBody").innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th><th>Raum</th><th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? "<th>Laborbereich</th>" : ""}<th>bis</th></tr>` + ps.map(({ p, r }) => {
+    $("#oeTitle").innerHTML = titel;
+    $("#oeSub").textContent = `${ps.length} ${ps.length === 1 ? "Person" : "Personen"} laut Raumtabelle${mitRaum ? ` in ${raeume} ${raeume === 1 ? "Raum" : "Räumen"}` : ""}` + (ohne ? ` · ${ohne} nicht in der Personalliste` : "");
+    $("#oeBody").innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? "<th>Raum</th>" : ""}<th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? "<th>Laborbereich</th>" : ""}<th>bis</th></tr>` + ps.map(({ p, r }) => {
       const pl = p.pl, v = gebVertrag(pl);
-      return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ""}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${pl ? "" : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td><td class="nw">${esc(r.label)}</td><td>${esc(pl?.kreis || "")}</td><td>${esc(pl?.oe || p.oe || "")}</td>${mitLab ? `<td>${esc(pl?.laborbereich || "")}</td>` : ""}<td>${!pl ? "" : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`;
-    }).join("") + "</table>" : '<p class="note">Die Raumtabelle nennt für dieses Gebäude keine Personen.</p>';
+      return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ""}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${pl ? "" : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td>${mitRaum ? `<td class="nw">${esc(r.label)}</td>` : ""}<td>${esc(pl?.kreis || "")}</td><td>${esc(pl?.oe || p.oe || "")}</td>${mitLab ? `<td>${esc(pl?.laborbereich || "")}</td>` : ""}<td>${!pl ? "" : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`;
+    }).join("") + "</table>" : '<p class="note">Die Raumtabelle nennt hier keine Personen.</p>';
     $$("#oeBody [data-gebrow]").forEach((el) => {
       const auf = () => {
         closeOE();
@@ -3622,7 +3628,10 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
     }
     if (r.professurFl) z.push(["Professur laut Flächenliste", r.professurFl.join(", ")]);
     $("#rdTitle").textContent = "Raum " + r.label;
-    $("#rdBody").innerHTML = "<dl>" + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") + "</dl>" + (r.din ? "<p><button data-din>DIN 277 erläutert</button></p>" : "") + "<h3>Zugeordnete Personen</h3>" + (r.personen.length ? "<ul>" + r.personen.map((p) => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(", "))}<br>Nutzung bis: ${p.pl.bis == null ? "kein Ende bekannt" : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ""}</li>`).join("") + "</ul>" : '<p class="note">Keine Personen eingetragen.</p>');
+    $("#rdBody").innerHTML = "<dl>" + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") + "</dl>" + (r.din ? "<p><button data-din>DIN 277 erläutert</button></p>" : "") + "<h3>Zugeordnete Personen</h3>" + (r.personen.length ? "<ul>" + r.personen.map((p) => {
+      const v = gebVertrag(p.pl), n = esc([p.nachname, p.vorname].filter(Boolean).join(", "));
+      return `<li>${v ? `<a href="#" data-raumpers="${v.row}" title="Personenfenster öffnen">${n}</a>` : n}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(", "))}<br>Nutzung bis: ${p.pl.bis == null ? "kein Ende bekannt" : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ""}</li>`;
+    }).join("") + `</ul><p><button data-raumtab="${esc(r.key)}" title="Dieselben Personen als kompakte Tabelle">Als Tabelle</button></p>` : '<p class="note">Keine Personen eingetragen.</p>');
     $("#raumDlg").showModal();
   }
 
@@ -7694,7 +7703,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     renderPlan();
   }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7724,6 +7733,13 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     else if (d.plundo) {
       zuruecknehmen(d.plundo);
       renderPlan();
+    } else if (d.raumpers) {
+      e.preventDefault();
+      $("#raumDlg").close();
+      showPerson(+d.raumpers);
+    } else if (d.raumtab) {
+      $("#raumDlg").close();
+      zeigeRaumPersonen(d.raumtab);
     } else if ("gebpers" in d) {
       e.preventDefault();
       zeigeGebPersonen(d.gebpers);
