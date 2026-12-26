@@ -3575,7 +3575,7 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
   var gebPersonen = (geb2) => S.raeume.filter((r) => r.geb === geb2).flatMap((r) => r.personen.map((p) => ({ p, r }))).sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || (a.p.vorname || "").localeCompare(b.p.vorname || "", "de") || raumRang(a.r) - raumRang(b.r));
   var gebPersLink = (geb2) => {
     const n = gebPersonen(geb2).length;
-    return n ? ` <a href="#" class="note" data-gebpers="${esc(geb2)}" title="Personen im Gebäude anzeigen">Personen (${nf0.format(n)})</a>` : "";
+    return n ? ` <a href="#" class="note" data-gebpers="${esc(geb2)}" title="${nf0.format(n)} ${n === 1 ? "Person" : "Personen"} im Gebäude anzeigen">${nf0.format(n)}</a>` : "";
   };
   var gebVertrag = (pl) => pl?.vertraege?.length ? pl.vertraege.find((v) => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1] : null;
   var zeigeGebPersonen = (geb2) => ortFenster(`${esc(geb2)} <span class="note">· Gebäude</span>`, gebPersonen(geb2), true);
