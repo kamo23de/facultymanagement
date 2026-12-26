@@ -135,7 +135,7 @@ export function initPersonal() {
   $('#pdOverlay').onclick = e => { if (e.target.id === 'pdOverlay') closePerson(); };
   $('#oeOverlay').onclick = e => { if (e.target.id === 'oeOverlay') closeOE(); };
   $('#oeClose').onclick = closeOE;
-  $('#oeToList').onclick = () => { closeOE(); showUnitInDetail({type: 'oe', name: OEF.oe, cluster: OEF.c}); };
+  $('#oeToList').onclick = () => { closeOE(); showUnitInDetail({type: OEF.type, name: OEF.oe, cluster: OEF.c}); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pdOverlay').classList.contains('hidden')) closePerson(); else if (e.key === 'Escape' && !$('#oeOverlay').classList.contains('hidden')) closeOE(); else if (e.key === 'Escape' && !$('#dkOverlay').classList.contains('hidden')) closeDoku(); });
   $('#dtOpen').onclick = () => { const d = $$('#dtLists details'); const open = !d.every(x => x.open); d.forEach(x => x.open = open); };
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { chartDefaults(); if (PS.raw) renderAll(); });
