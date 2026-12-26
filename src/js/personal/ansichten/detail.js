@@ -71,12 +71,16 @@ export const inOE = r => { const o = selOE(); return !o || oeOf(r) === o; };
 /* Nur Einträge mit einem Vertrag am Stichtag, sonst wäre die Auswahl leer; mit „auch ausgelaufene und künftige Verträge“ alle */
 export const amStichtag = r => $('#dtAll').checked || inContract(r, PS.today);
 /* Organisationseinheiten: nur der Name, eingeschränkt auf gewählten Cluster und Laborbereich */
-export function fillOESelect() {
-  const sel = $('#dtOE'), cur = selOE();
-  const names = [...new Set(used().filter(r => inCluster(r) && inLab(r) && amStichtag(r)).map(oeOf))]
+export const fillOESelect = () => fillOEAuswahl('dtOE', r => inCluster(r) && inLab(r) && amStichtag(r));
+/* Auswahlliste „Organisationseinheit“ (Detailansicht, Kapazität, Lehrverpflichtung): Namen der Datensätze in scope.
+   Rückgabe: gewählte Organisationseinheit oder null. */
+export function fillOEAuswahl(selId, scope) {
+  const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null;
+  const names = [...new Set(used().filter(scope).map(oeOf))]
     .sort((a, b) => ((a === NOOE) - (b === NOOE)) || a.localeCompare(b, 'de'));
   sel.innerHTML = '<option value="">Alle Organisationseinheiten</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
+  return sel.value ? decodeURIComponent(sel.value) : null;
 }
 export const NOPROF = '(ohne Professur)';
 export const profOf = r => r.prof || NOPROF;
