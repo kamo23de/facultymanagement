@@ -3504,6 +3504,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
   var SEMESTER = 20;
   var raumZelle = (r) => `<b>${esc(r.label)}</b>`;
   var oeZelle = (pl) => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || "");
+  var oeLink = (z) => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
   var STELLE = { true: "entfällt", false: "voraussichtlich nachbesetzt" };
   var stelleText = (e) => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
   var FC_SPALTEN = [
@@ -3597,7 +3598,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       { id: "raum", t: "Raum", nw: true, w: (z) => raumRang(raum(z.nach)), z: (z) => raumZelle(raum(z.nach)) },
       { id: "person", t: "Person oder Stelle", w: vollName },
       { id: "art", t: "Art", w: (z) => z.stelle ? z.stelle.type === "nach" ? "Nachbesetzung" : "Neue Stelle" : z.neu ? "Neue Person" : `Umzug aus ${raum(z.von)?.label}` },
-      { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, z: (z) => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe) },
+      { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, z: oeLink },
       { id: "bis", t: "bis", nw: true, w: (z) => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: (z) => z.stelle && z.pl.bis == null ? "unbefristet" : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis) }
     ], zugaenge, { zeile: (z) => `class="click" data-raum="${esc(z.nach)}" tabindex="0"` }) : "";
     const ausgezogen = plan ? S.personal.filter((p) => p.raeume.length && planRaeume(p) === 0) : [];
@@ -3813,7 +3814,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   var tabelle = (ch, mitKnopf) => tabelleHtml("aenderungen", [
     { id: "art", t: "Art", w: (z) => z.art },
     { id: "name", t: "Person", w: name },
-    { id: "oe", t: "Organisationseinheit", w: (z) => z.oe },
+    { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, ...mitKnopf ? { z: oeLink } : {} },
     { id: "von", t: "von", nw: true, w: (z) => rangVon(z.von), z: (z) => z.von == null ? "–" : esc(label(z.von)) },
     { id: "nach", t: "nach", nw: true, w: (z) => rangVon(z.nach), z: (z) => esc(label(z.nach)) },
     ...mitKnopf ? [{ id: "weg", t: "", n: true, z: (z) => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>` }] : []
@@ -3821,7 +3822,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   var stellenTabelle = (st, mitKnopf) => tabelleHtml("planstellen", [
     { id: "name", t: "Stelle", w: name },
     { id: "kreis", t: "Mitarbeiterkreis", w: (z) => z.pl.kreis },
-    { id: "oe", t: "Organisationseinheit", w: (z) => z.oe },
+    { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, ...mitKnopf ? { z: oeLink } : {} },
     { id: "ab", t: "Beginn", nw: true, w: (z) => z.ab, z: (z) => datumText(z.ab) },
     { id: "bis", t: "Ende", nw: true, w: (z) => z.pl.bis ?? Infinity, z: (z) => z.pl.bis == null ? "unbefristet" : datumText(z.pl.bis) },
     { id: "raum", t: "Raum", nw: true, w: (z) => rangVon(z.nach), z: (z) => z.nach == null ? '<span class="sev-W">ohne Raum</span>' : esc(label(z.nach)) },
