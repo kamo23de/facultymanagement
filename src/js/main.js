@@ -108,7 +108,7 @@ function ordneZu(id, key) {
   renderPlan();
 }
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nulab],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -117,6 +117,7 @@ function klick(e) {
   else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
   else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
   else if (d.nuebene) { S.nutz = {ebene: d.nuebene, wahl: ''}; renderAll(); }
+  else if (d.nulab) { e.preventDefault(); showLab(null, d.nulab, S.heute); }   // Raumorganisation: Laborbereich, alle Cluster
   else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
   else if ('plp' in d) waehlePerson(d.plp);
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);

@@ -3710,6 +3710,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   // src/js/raeume/ansichten/nutzung.js
   var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
   var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
+  var nuLabLink = (name2, html = esc(name2)) => `<a href="#" data-nulab="${esc(name2)}" title="Personen des Laborbereichs anzeigen">${html}</a>`;
   var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
   function renderNutzung() {
     const N = S.nutz, ebenen = pebenen(S.personal);
@@ -3741,11 +3742,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
       ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
+    const mitLink = (name2) => N.ebene === "laborbereich" && name2 !== "ohne Angabe";
     const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
     $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
 ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
     $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
-      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name) },
+      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : mitLink(g.name) ? nuLabLink(g.name) : esc(g.name) },
       { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
       { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
       { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
@@ -3754,7 +3756,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
     $("#nuListeCard").classList.toggle("hidden", !N.wahl);
     if (!N.wahl) return;
-    $("#nuTitel").textContent = N.wahl;
+    $("#nuTitel").innerHTML = esc(N.wahl) + (mitLink(N.wahl) ? ` <span class="note">${nuLabLink(N.wahl, "Personen des Laborbereichs")}</span>` : "");
     $("#nuListe").innerHTML = tabelleHtml(
       "nutzungListe",
       [
@@ -6897,7 +6899,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const g = PS.catMap[kreisOf(r)] || "Sonstige";
       je[g] = (je[g] || 0) + valAt(r, D);
     });
-    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : type === "kreis" ? `<span class="sw" style="background:${kreisColor(name2)}"></span>${esc(name2)} <span class="note">· Mitarbeiterkreis · ${c == null ? "ganze Fakultät" : esc(c)}</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
+    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : type === "kreis" ? `<span class="sw" style="background:${kreisColor(name2)}"></span>${esc(name2)} <span class="note">· Mitarbeiterkreis · ${c == null ? "ganze Fakultät" : esc(c)}</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${c == null ? "ganze Fakultät" : esc(c)}</span>`;
     $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
     $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
     $$("#oeBody [data-oerow]").forEach((el) => {
@@ -7703,7 +7705,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     renderPlan();
   }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nulab],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7724,6 +7726,9 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     } else if (d.nuebene) {
       S.nutz = { ebene: d.nuebene, wahl: "" };
       renderAll();
+    } else if (d.nulab) {
+      e.preventDefault();
+      showLab(null, d.nulab, S.heute);
     } else if (d.nuwahl) {
       S.nutz.wahl = S.nutz.wahl === d.nuwahl ? "" : d.nuwahl;
       renderAll();
