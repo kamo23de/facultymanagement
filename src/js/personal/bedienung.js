@@ -9,7 +9,7 @@ import {renderPCheck} from './ansichten/check.js';
 import {detailCsv, DT, isNarrow, renderDetail, renderDetailList} from './ansichten/detail.js';
 import {fcMode, renderPrognose, setFcMode} from './ansichten/forecast.js';
 import {closeDoku, printDoku, renderLvvo, saveDoku, showDoku, zeitkontoCsv} from './ansichten/lvvo.js';
-import {closeOE, OEF, showCluster} from './ansichten/oe-fenster.js';
+import {closeOE, fensterKlick, OEF} from './ansichten/oe-fenster.js';
 import {closePerson} from './ansichten/person.js';
 import {renderRatio} from './ansichten/ratio.js';
 import {renderSemDetail, renderSemester} from './ansichten/semester.js';
@@ -135,9 +135,9 @@ export function initPersonal() {
   $('#pdOverlay').onclick = e => { if (e.target.id === 'pdOverlay') closePerson(); };
   $('#oeOverlay').onclick = e => { if (e.target.id === 'oeOverlay') closeOE(); };
   $('#oeClose').onclick = closeOE;
-  // Clusternamen (clusterLink): in der Einfangphase, damit Zeile oder Überschrift darum nicht zusätzlich reagiert
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[data-clfenster]'); if (!a) return; e.preventDefault(); e.stopPropagation(); showCluster(decodeURIComponent(a.dataset.clfenster), +a.dataset.clstag); }, true);
-  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('a[data-clfenster]')) e.stopPropagation(); }, true);
+  // Links auf das Fenster (Cluster, Mitarbeiterkreis): in der Einfangphase, damit Zeile oder Überschrift darum nicht zusätzlich reagiert
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[data-fenster]'); if (!a) return; e.preventDefault(); e.stopPropagation(); fensterKlick(a); }, true);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('a[data-fenster]')) e.stopPropagation(); }, true);
   $('#oeToList').onclick = () => { closeOE(); showUnitInDetail({type: OEF.type, name: OEF.oe, cluster: OEF.c}); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#pdOverlay').classList.contains('hidden')) closePerson(); else if (e.key === 'Escape' && !$('#oeOverlay').classList.contains('hidden')) closeOE(); else if (e.key === 'Escape' && !$('#dkOverlay').classList.contains('hidden')) closeDoku(); });
   $('#dtOpen').onclick = () => { const d = $$('#dtLists details'); const open = !d.every(x => x.open); d.forEach(x => x.open = open); };

@@ -6,7 +6,7 @@ import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
 import {showPerson} from './person.js';
-import {clusterLink, showLab, showOE, showProf} from './oe-fenster.js';
+import {clusterLink, kreisLink, showLab, showOE, showProf} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
@@ -240,21 +240,21 @@ export function renderDetailList() {
         (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + ' ' + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : '') +
         (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : '') +
         (r.plan ? ' <span class="pill plan-pill" title="Planmaßnahme – Klick öffnet das Formular">PLAN</span>' : r.planMod ? ' <span class="pill plan-pill" title="Vertragsende durch die Planung geändert">Ende geplant</span>' : '');
-      case 'kreis': return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`;
+      case 'kreis': return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${kreisLink(cf, kreisOf(r), PS.today)}`;
       default: return esc(r[k]);
     }
   };
   const T = PS.today;
   const groups = byLab
     ? [...new Set(top.map(labKey))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-dtlab="${encodeURIComponent(k)}" title="Personen des Laborbereichs anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter(r => labKey(r) === k)}))
-    : PS.kreisOrder.filter(k => top.some(r => kreisOf(r) === k)).map(k => ({key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${esc(k)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter(r => kreisOf(r) === k)}));
+    : PS.kreisOrder.filter(k => top.some(r => kreisOf(r) === k)).map(k => ({key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter(r => kreisOf(r) === k)}));
   $('#dtCount').textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, r => effVz(r, T)))} wirksame VZÄ`;
-  $('#dtLists').innerHTML = groups.length ? groups.map(({head, list}) => {
+  $('#dtLists').innerHTML = groups.length ? groups.map(({key, head, list}) => {
     const l = list.sort(cmp).flatMap(r => [r, ...kids(r)]), a = l.filter(r => isActive(r, T));
     const befr = a.filter(r => r.fixedTerm).length, kw = a.filter(r => r.kw).length, soon = a.filter(r => r.ende != null && r.ende <= T + 365).length, rest = l.filter(r => inRestPeriod(r, T)).length;
     let extra = '';
     if (byLab) { const s = staffStats(a); extra = ` · Prof. ${s.K(s.PL)} : MA ${s.K(s.MA)} (Köpfe) = 1 : ${f2(q2(s.K(s.MA), s.K(s.PL)))}`; }
-    return `<details open class="kreis"><summary>${head}
+    return `<details open class="kreis" data-gruppe="${esc(key)}"><summary>${head}
       <span class="ksum">${l.length} Verträge · ${nf1.format(sumR(l, r => effVz(r, T)))} wirksame VZÄ · befristet ${befr} · kw ${kw} · Ausscheiden ≤ 12 Mon. ${soon}${rest ? ` · ruhend ${rest}` : ''}${extra}</span></summary>
       <div style="overflow-x:auto"><table class="dt"><tr><th></th>${cols.map(c => `<th class="${c[3] || ''} sortable" data-k="${c[0]}">${c[1]}${DT.sort === c[0] ? (DT.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>` +
       l.map(r => { const is = issuesByRow[r.row]; return `<tr class="prow${isChild(r) ? ' vt-child' : ''}" data-row="${r.row}" title="Klicken für alle Daten zur Person"><td>${is ? `<span title="${esc(is.map(i => i.msg).join('\n'))}" class="${is.some(i => i.sev === 'E') ? 'sev-E' : 'sev-W'}">${is.some(i => i.sev === 'E') ? '⛔' : '⚠'}</span>` : ''}</td>${cols.map(c => `<td class="${c[3] || ''}">${cell(c[0], r)}</td>`).join('')}</tr>`; }).join('') +

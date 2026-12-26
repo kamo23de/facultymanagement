@@ -3500,128 +3500,40 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
   }
   var checkCsv = () => toCsv([["Art", "Thema", "Blatt", "Zeile", "Raum", "Befund"], ...sortiere("befunde", SPALTEN, S.issues).map((i) => [SEV[i.sev], i.thema, i.blatt, i.zeile, i.raum, i.msg])]);
 
-  // src/js/raeume/ansichten/forecast.js
-  var SEMESTER = 20;
-  var raumZelle = (r) => `<b>${esc(r.label)}</b>`;
-  var oeZelle = (pl) => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || "");
-  var labZelle = (pl) => pl?.laborbereich ? `<a href="#" data-fclab="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.laborbereich)}" title="Personen des Laborbereichs anzeigen">${esc(pl.laborbereich)}</a>` : esc(pl?.laborbereich || "");
-  var profZelle = (pl) => pl?.professur ? `<a href="#" data-fcprof="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.professur)}" title="Personen der Professur anzeigen">${esc(pl.professur)}</a>` : esc(pl?.professur || "");
-  var oeLink = (z) => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
-  var STELLE = { true: "entfällt", false: "voraussichtlich nachbesetzt" };
-  var stelleText = (e) => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
-  var FC_SPALTEN = [
-    { id: "ab", t: "frei ab", nw: true, w: (e) => e.ab, z: (e) => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : "") },
-    { id: "raum", t: "Raum", nw: true, w: (e) => raumRang(e.r), z: (e) => raumZelle(e.r) },
-    { id: "person", t: "Person", w: (e) => vollName(e.p) },
-    { id: "kreis", t: "Mitarbeiterkreis", w: (e) => e.pl.kreis },
-    { id: "lab", t: "Laborbereich", w: (e) => e.pl.laborbereich, z: (e) => labZelle(e.pl) },
-    { id: "oe", t: "Organisationseinheit", w: (e) => e.pl.oe, z: (e) => oeZelle(e.pl) },
-    { id: "prof", t: "Professur", w: (e) => e.pl.professur, z: (e) => profZelle(e.pl) },
-    { id: "grund", t: "Grund", w: (e) => e.pl.grund },
-    { id: "stelle", t: "Stelle", w: stelleText },
-    { id: "danach", t: "dann frei im Raum", n: true, w: (e) => e.danach, z: (e) => e.danach == null ? "–" : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ""}` }
-  ];
-  var mitProf = () => pebenen(S.personal).some((e) => e.id === "professur");
-  var OHNE_PROF = "(ohne Professur)";
-  var passtProf = (wahl, v) => !wahl || (wahl === OHNE_PROF ? !v : v === wahl);
-  var fcSpalten = () => FC_SPALTEN.filter((c) => c.id !== "prof" || mitProf());
-  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.cl || e.pl.cluster === f.cl) && (!f.lab || e.pl.laborbereich === f.lab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
-  var forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter((e) => passtFc(e, S.fc));
-  var raum = (key) => S.raeume.find((r) => r.key === key);
-  var geb = (key) => raum(key)?.geb;
-  var planRaeume = (pl) => zuordnungen().filter((z) => z.pl === pl && z.nach != null).length;
-  function renderForecast() {
-    const da = !!S.personal;
-    $("#fcInhalt").classList.toggle("hidden", !da);
-    $("#fcLeer").classList.toggle("hidden", da);
-    if (!da) return;
-    if (!mitProf()) S.fc.prof = "";
-    const imGeb = raeumeMitPlan().filter((r) => !S.fc.geb || r.geb === S.fc.geb);
-    const nutzt = (r, f) => [...r.personen, ...r.ist?.personen || [], ...r.zugang || []].some((p) => p.pl && f(p.pl));
-    const clusterMitRaum = [...new Set(S.personal.map((p) => p.cluster))].filter((c) => c && imGeb.some((r) => r.soll != null && nutzt(r, (pl) => pl.cluster === c)));
-    if (S.fc.cl && !clusterMitRaum.includes(S.fc.cl)) S.fc.cl = "";
-    const hatRaum = (f) => imGeb.some((r) => r.soll != null && nutzt(r, (pl) => (!S.fc.cl || pl.cluster === S.fc.cl) && f(pl)));
-    const imCluster = S.personal.filter((p) => !S.fc.cl || p.cluster === S.fc.cl);
-    const labMitRaum = [...new Set(imCluster.map((p) => p.laborbereich))].filter((l) => l && hatRaum((pl) => pl.laborbereich === l));
-    if (S.fc.lab && !labMitRaum.includes(S.fc.lab)) S.fc.lab = "";
-    const imLab = (pl) => !S.fc.lab || pl.laborbereich === S.fc.lab;
-    const profMitRaum = [...new Set(imCluster.filter(imLab).map((p) => p.professur))].filter((v) => v && hatRaum((pl) => imLab(pl) && pl.professur === v));
-    if (hatRaum((pl) => imLab(pl) && !pl.professur)) profMitRaum.push(OHNE_PROF);
-    if (S.fc.prof && !profMitRaum.includes(S.fc.prof)) S.fc.prof = "";
-    const F = S.fc, alle = forecastListe(), bis = alle.filter((e) => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
-    const plan = planAktiv(), raeume = imGeb, bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen2 = new Set(bis.map((e) => e.r.key));
-    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
-    zugaenge.forEach((z) => {
-      betroffen2.add(z.nach);
-      if (z.von != null) betroffen2.add(z.von);
-    });
-    const anzahl2 = plan ? SPLAN.items.length + aenderungen().length : 0;
-    $("#fcPlan").classList.toggle("hidden", !plan);
-    $("#fcPlan").innerHTML = plan ? `<b>Planung „${esc(SPLAN.name)}“ eingerechnet</b> (${nf0.format(anzahl2)} ${anzahl2 === 1 ? "Maßnahme" : "Maßnahmen"}). Umzüge haben kein Datum und gelten hier als vollzogen. Der Schalter PLAN oben zeigt wieder nur die eingelesenen Daten.` : "";
-    const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
-    const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
-    const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
-    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("cl", "Cluster", "Alle", eindeutig(clusterMitRaum)) + wahl("lab", "Laborbereich", "Alle", eindeutig(labMitRaum)) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(profMitRaum.filter((v) => v !== OHNE_PROF)), ...profMitRaum.includes(OHNE_PROF) ? [[OHNE_PROF, OHNE_PROF]] : []]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
-    const eng = F.cl || F.lab || F.prof, auswahl2 = F.prof ? "der Professur" : F.lab ? "des Laborbereichs" : "des Clusters";
-    const passtK = (pl) => (!F.cl || pl.cluster === F.cl) && (!F.lab || pl.laborbereich === F.lab) && passtProf(F.prof, pl.professur);
-    const auswahlRaum = (r) => nutzt(r, passtK);
-    const belK = eng ? bel.filter((b) => auswahlRaum(b.r)) : bel, raeumeK = eng ? raeume.filter(auswahlRaum) : raeume;
-    const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
-    const unbekannt = raeumeK.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
-    $("#fcKpis").innerHTML = [
-      ["Arbeitsplätze frei heute", sumBy(belK, (b) => b.freiHeute), eng ? `in den ${nf0.format(belK.length)} Räumen ${auswahl2}` : ""],
-      ["werden bis dahin verlassen", mitPlatz.length, `davon ${nf0.format(mitPlatz.filter((e) => e.pl.entfaellt).length)} ohne Nachbesetzung`],
-      [`frei am ${datumText(F.ziel)}`, sumBy(belK, (b) => b.freiDann), (eng ? `Räume ${auswahl2}, ` : F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
-      ["Räume werden ganz leer", leerNeu.length, leerNeu.slice(0, 6).map((b) => esc(b.r.label)).join(", ") + (leerNeu.length > 6 ? " …" : "")],
-      ["Raumnutzungen ohne bekanntes Ende", unbekannt, "nicht im Forecast enthalten"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
-    const jeSem = sem.map((i) => {
-      const l = alle.filter((e) => Math.max(semesterNr(e.ab), jetzt) === i);
-      return { i, l, weg: l.filter((e) => e.pl.entfaellt).length };
-    }), max = Math.max(1, ...jeSem.map((x) => x.l.length));
-    $("#fcVerlauf").innerHTML = jeSem.map(({ i, l, weg }) => `<div class="bz sem${semesterBeginn(i) > F.ziel ? " spaeter" : ""}"><b>${semesterName(i)}</b><div class="bahn"><div class="stapel" style="width:${l.length / max * 100}%" data-tip="${esc(`${semesterName(i)}
-${weg} ohne Nachbesetzung
-${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg} 1 0;background:var(--s1)"></i>` : ""}${l.length - weg ? `<i style="flex:${l.length - weg} 1 0;background:var(--s0)"></i>` : ""}</div></div><span>${l.length || "–"}</span></div>`).join("");
-    $("#fcCount").textContent = `${nf0.format(bis.length)} Einträge bis ${datumText(F.ziel)}`;
-    $("#fcListe").innerHTML = bis.length ? tabelleHtml("fcListe", fcSpalten(), bis, { zeile: (e) => `class="click" data-raum="${esc(e.r.key)}" tabindex="0"` }) : '<p class="note">Bis zu diesem Datum wird nach den vorliegenden Daten nichts frei.</p>';
-    const rl = bel.filter((b) => betroffen2.has(b.r.key));
-    $("#fcRaeume").innerHTML = rl.length ? tabelleHtml("fcRaeume", [
-      { id: "raum", t: "Raum", nw: true, w: (b) => raumRang(b.r), z: (b) => raumZelle(b.r) },
-      { id: "bez", t: "Bezeichnung", w: (b) => b.r.name },
-      { id: "flaeche", t: "Fläche", n: true, w: (b) => b.r.flaeche, z: (b) => qm(b.r.flaeche) },
-      { id: "soll", t: "Arbeitsplätze", n: true, w: (b) => b.r.soll },
-      { id: "heute", t: "belegt heute", n: true, w: (b) => b.heute },
-      { id: "dann", t: "belegt dann", n: true, w: (b) => b.dann },
-      { id: "frei", t: "frei dann", n: true, w: (b) => b.freiDann, z: (b) => `${b.freiDann}${b.leerDann ? ' <span class="pill">Raum leer</span>' : ""}` }
-    ], rl, { zeile: (b) => `class="click" data-raum="${esc(b.r.key)}" tabindex="0"` }) : '<p class="note">Keine Räume mit Arbeitsplatzangabe betroffen.</p>';
-    $("#fcZugangKarte").classList.toggle("hidden", !zugaenge.length);
-    $("#fcZugang").innerHTML = zugaenge.length ? tabelleHtml("fcZugang", [
-      { id: "ab", t: "ab", nw: true, w: (z) => z.ab ?? 0, z: (z) => z.ab == null ? "ohne Datum" : datumText(z.ab) },
-      { id: "raum", t: "Raum", nw: true, w: (z) => raumRang(raum(z.nach)), z: (z) => raumZelle(raum(z.nach)) },
-      { id: "person", t: "Person oder Stelle", w: vollName },
-      { id: "art", t: "Art", w: (z) => z.stelle ? z.stelle.type === "nach" ? "Nachbesetzung" : "Neue Stelle" : z.neu ? "Neue Person" : `Umzug aus ${raum(z.von)?.label}` },
-      { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, z: oeLink },
-      { id: "bis", t: "bis", nw: true, w: (z) => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: (z) => z.stelle && z.pl.bis == null ? "unbefristet" : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis) }
-    ], zugaenge, { zeile: (z) => `class="click" data-raum="${esc(z.nach)}" tabindex="0"` }) : "";
-    const ausgezogen = plan ? S.personal.filter((p) => p.raeume.length && planRaeume(p) === 0) : [];
-    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
-    $("#fcBedarf").innerHTML = bedarf.length ? tabelleHtml("fcBedarf", [
-      { id: "person", t: "Person", w: vollName },
-      { id: "kreis", t: "Mitarbeiterkreis", w: (p) => p.kreis },
-      { id: "lab", t: "Laborbereich", w: (p) => p.laborbereich, z: labZelle },
-      { id: "oe", t: "Organisationseinheit", w: (p) => p.oe, z: oeZelle },
-      ...mitProf() ? [{ id: "prof", t: "Professur", w: (p) => p.professur, z: profZelle }] : [],
-      { id: "beginn", t: "beschäftigt ab", nw: true, w: (p) => p.beginn > S.heute ? p.beginn : 0, z: (p) => p.beginn > S.heute ? datumText(p.beginn) : "bereits beschäftigt" },
-      { id: "bis", t: "bis", nw: true, w: (p) => p.bis, z: (p) => datumText(p.bis) }
-    ], bedarf) : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
-  }
-  var forecastCsv = () => {
-    const p = mitProf() ? (e) => [e.pl.professur] : () => [];
-    return toCsv([
-      ["Frei ab", "Raum", "Gebäude", "Nachname", "Vorname", "Mitarbeiterkreis", "Laborbereich", "Organisationseinheit", ...mitProf() ? ["Professur"] : [], "Grund", "Stelle", "Arbeitsplätze im Raum", "Dann frei", "Raum leer"],
-      ...sortiere("fcListe", FC_SPALTEN, forecastListe().filter((e) => e.ab <= S.fc.ziel)).map((e) => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, e.pl.oe, ...p(e), e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? "ja" : "nein"])
-    ]);
+  // src/js/raeume/ansichten/campus.js
+  var KARTE = {
+    frei: { name: "Freie Arbeitsplätze", f: (g) => g.frei, fmt: (x) => nf0.format(x) },
+    flaeche: { name: "Fläche", f: (g) => g.flaeche, fmt: (x) => qm(x) },
+    raeume: { name: "Räume", f: (g) => g.raeume, fmt: (x) => nf0.format(x) }
   };
+  var pfad = (p) => "M" + p.trim().split(" ").join("L") + "Z";
+  function renderCampus() {
+    const m = KARTE[S.karte], gs = nachGebaeude(S.raeume), by = new Map(gs.map((g) => [g.geb, g]));
+    const max = Math.max(1, ...gs.map(m.f));
+    const stufe = (v) => v <= 0 ? 12 : Math.round(25 + 75 * v / max);
+    const geb2 = Object.entries(GEBAEUDE).map(([id, g]) => {
+      const d = by.get(id);
+      const tip = d ? `Gebäude ${id}
+Freie Arbeitsplätze: ${nf0.format(d.frei)} von ${nf0.format(d.soll)}
+Fläche: ${qm(d.flaeche)}
+Räume: ${nf0.format(d.raeume)}` : `Gebäude ${id}
+Keine Räume in den Daten`;
+      return `<g class="geb${d ? " hat" : ""}" ${d ? `data-geb="${id}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ", "))}"` : ""} data-tip="${esc(tip)}"><path fill-rule="evenodd" d="${g.p.map(pfad).join("")}"${d ? ` style="fill:color-mix(in srgb,var(--s1) ${stufe(m.f(d))}%,var(--card))"` : ""}/><circle cx="${g.l[0]}" cy="${g.l[1]}" r="19"/><text x="${g.l[0]}" y="${g.l[1] + 7}">${id}</text></g>`;
+    }).join("");
+    $("#cpMap").innerHTML = `<svg viewBox="0 0 1848 1724" role="group" aria-label="Campusplan Westerberg">` + UMFELD.map((p) => `<path class="umfeld" d="${pfad(p)}"/>`).join("") + STRASSEN.map(([w, p]) => `<polyline class="str" stroke-width="${w}" points="${p}"/>`).join("") + NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join("") + ORTE.map((o) => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join("") + geb2 + "</svg>";
+    $("#cpLegend").innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
+    const k = kennzahlen(S.raeume), ap = (x) => k.apRaeume ? nf0.format(x) : "–";
+    $("#cpTable").innerHTML = tabelleHtml("campus", [
+      { id: "geb", t: "Gebäude", w: (g) => g.geb, z: (g) => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? "" : ' <span class="note">nicht auf dem Plan</span>'}` },
+      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
+      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
+      { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
+      { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
+    ], gs, {
+      zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
+      fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`
+    });
+  }
 
   // src/js/raeume/ansichten/gebaeude.js
   var farbe = (id) => `var(${nutzungById(id).color})`;
@@ -3749,6 +3661,79 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     return toCsv([["Raum", "Gebäude", "Bezeichnung", "Fläche m²", "Soll", "Belegt", "Frei", ...E.map((e) => e.name)], ...sortiereRaeume("freiRaeume", freieRaeume()).map((r) => [r.label, r.geb, r.name, r.flaeche, r.soll, r.belegt, r.frei, ...E.map((e) => raumEinheiten(r, e.id).join(", "))])]);
   };
 
+  // src/js/raeume/ansichten/nutzung.js
+  var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
+  var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
+  var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
+  function renderNutzung() {
+    const N = S.nutz, ebenen = pebenen(S.personal);
+    if (!ebenen.some((e) => e.id === N.ebene)) Object.assign(N, { ebene: "laborbereich", wahl: "" });
+    const ebene = ebenen.find((e) => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter((e) => e.ab <= S.fc.ziel);
+    $("#nuSeg").innerHTML = ebenen.map((e) => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
+    const belegt = new Set(plaetze.map((x) => x.r)), rest = S.raeume.filter((r) => !belegt.has(r)).map((r) => ({ r, p: null, pl: null, art: "leer", flaeche: r.flaeche || 0 }));
+    const m = /* @__PURE__ */ new Map();
+    for (const x of [...plaetze, ...rest]) {
+      const k = einheitVon(x, N.ebene);
+      (m.get(k) || m.set(k, []).get(k)).push(x);
+    }
+    const istRest = (k) => Object.values(REST).includes(k);
+    const gs = [...m].map(([name2, l]) => ({
+      name: name2,
+      l,
+      rest: istRest(name2),
+      personen: new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size,
+      raeume: new Set(l.map((x) => x.r.key)).size,
+      plaetze: l.filter((x) => x.art !== "leer").length,
+      flaeche: sumBy(l, (x) => x.flaeche),
+      frei: istRest(name2) ? null : ereignis.filter((e) => (e.pl[N.ebene] || "ohne Angabe") === name2).length
+    })).sort((a, b) => a.rest - b.rest || a.name.localeCompare(b.name, "de"));
+    if (N.wahl && !m.has(N.wahl)) N.wahl = "";
+    const mit = plaetze.filter((x) => x.art === "person"), gesamt = sumBy(plaetze, (x) => x.flaeche);
+    $("#nuKpis").innerHTML = [
+      [ebene.mehrzahl, gs.filter((g) => !g.rest).length, ""],
+      ["Räume mit Einheit", new Set(mit.map((x) => x.r.key)).size, `von ${nf0.format(S.raeume.length)} Räumen`],
+      ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
+      ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
+    const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
+    $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
+${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
+    $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
+      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name) },
+      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
+      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
+      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
+      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.flaeche, z: (g) => qm(g.flaeche) },
+      { id: "frei", t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: (g) => g.frei, z: (g) => g.frei ?? "–" }
+    ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
+    $("#nuListeCard").classList.toggle("hidden", !N.wahl);
+    if (!N.wahl) return;
+    $("#nuTitel").textContent = N.wahl;
+    $("#nuListe").innerHTML = tabelleHtml(
+      "nutzungListe",
+      [
+        { id: "raum", t: "Raum", nw: true, w: (x) => raumRang(x.r), z: (x) => `<b>${esc(x.r.label)}</b>` },
+        { id: "bez", t: "Bezeichnung", w: (x) => x.r.name },
+        { id: "person", t: "Person", w: (x) => x.p ? vollName(x.p) : null },
+        { id: "kreis", t: "Mitarbeiterkreis", w: (x) => x.pl?.kreis },
+        { id: "bis", t: "Nutzung bis", nw: true, w: (x) => x.pl?.bis, z: (x) => x.pl ? datumText(x.pl.bis) : "–" },
+        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" },
+        { id: "gesamt", t: "Gesamtfläche Raum", n: true, w: (x) => x.r.flaeche, z: (x) => x.r.flaeche == null ? "–" : qm(x.r.flaeche) + (istGeteilt(x.r) ? `<br><span class="note">Anteil an ${qm(x.r.flaecheGanz)}</span>` : "") },
+        { id: "soll", t: "Arbeitsplätze vorhanden", n: true, w: (x) => x.r.soll, z: (x) => x.r.soll ?? "–" },
+        { id: "genutzt", t: "Arbeitsplätze genutzt", n: true, w: (x) => x.genutzt, z: (x) => x.genutzt ?? "–" }
+      ],
+      m.get(N.wahl),
+      { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }
+    );
+  }
+
+  // src/js/raeume/ansichten/organisation.js
+  function renderOrg() {
+    $("#nuInhalt").classList.toggle("hidden", !S.personal);
+    $("#nuLeer").classList.toggle("hidden", !!S.personal);
+    if (S.personal) renderNutzung();
+  }
+
   // src/js/raeume/ansichten/plan.js
   var name = (p) => [p.nachname, p.vorname].filter(Boolean).join(", ");
   var label = (key) => key == null ? "ohne Raum" : S.raeume.find((r) => r.key === key)?.label || key;
@@ -3823,209 +3808,13 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   ], ch);
   var stellenTabelle = (st, mitKnopf) => tabelleHtml("planstellen", [
     { id: "name", t: "Stelle", w: name },
-    { id: "kreis", t: "Mitarbeiterkreis", w: (z) => z.pl.kreis },
+    { id: "kreis", t: "Mitarbeiterkreis", w: (z) => z.pl.kreis, ...mitKnopf ? { z: (z) => kreisZelle(z.pl) } : {} },
     { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, ...mitKnopf ? { z: oeLink } : {} },
     { id: "ab", t: "Beginn", nw: true, w: (z) => z.ab, z: (z) => datumText(z.ab) },
     { id: "bis", t: "Ende", nw: true, w: (z) => z.pl.bis ?? Infinity, z: (z) => z.pl.bis == null ? "unbefristet" : datumText(z.pl.bis) },
     { id: "raum", t: "Raum", nw: true, w: (z) => rangVon(z.nach), z: (z) => z.nach == null ? '<span class="sev-W">ohne Raum</span>' : esc(label(z.nach)) },
     ...mitKnopf ? [{ id: "weg", t: "", n: true, z: (z) => `<button data-plp="${esc(z.id)}">Raum wählen</button>${z.stelle.raum !== void 0 ? ` <button data-plundo="${esc(z.id)}">Zurücksetzen</button>` : ""}` }] : []
   ], st);
-
-  // src/js/raeume/ansichten/campus.js
-  var KARTE = {
-    frei: { name: "Freie Arbeitsplätze", f: (g) => g.frei, fmt: (x) => nf0.format(x) },
-    flaeche: { name: "Fläche", f: (g) => g.flaeche, fmt: (x) => qm(x) },
-    raeume: { name: "Räume", f: (g) => g.raeume, fmt: (x) => nf0.format(x) }
-  };
-  var pfad = (p) => "M" + p.trim().split(" ").join("L") + "Z";
-  function renderCampus() {
-    const m = KARTE[S.karte], gs = nachGebaeude(S.raeume), by = new Map(gs.map((g) => [g.geb, g]));
-    const max = Math.max(1, ...gs.map(m.f));
-    const stufe = (v) => v <= 0 ? 12 : Math.round(25 + 75 * v / max);
-    const geb2 = Object.entries(GEBAEUDE).map(([id, g]) => {
-      const d = by.get(id);
-      const tip = d ? `Gebäude ${id}
-Freie Arbeitsplätze: ${nf0.format(d.frei)} von ${nf0.format(d.soll)}
-Fläche: ${qm(d.flaeche)}
-Räume: ${nf0.format(d.raeume)}` : `Gebäude ${id}
-Keine Räume in den Daten`;
-      return `<g class="geb${d ? " hat" : ""}" ${d ? `data-geb="${id}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ", "))}"` : ""} data-tip="${esc(tip)}"><path fill-rule="evenodd" d="${g.p.map(pfad).join("")}"${d ? ` style="fill:color-mix(in srgb,var(--s1) ${stufe(m.f(d))}%,var(--card))"` : ""}/><circle cx="${g.l[0]}" cy="${g.l[1]}" r="19"/><text x="${g.l[0]}" y="${g.l[1] + 7}">${id}</text></g>`;
-    }).join("");
-    $("#cpMap").innerHTML = `<svg viewBox="0 0 1848 1724" role="group" aria-label="Campusplan Westerberg">` + UMFELD.map((p) => `<path class="umfeld" d="${pfad(p)}"/>`).join("") + STRASSEN.map(([w, p]) => `<polyline class="str" stroke-width="${w}" points="${p}"/>`).join("") + NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join("") + ORTE.map((o) => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join("") + geb2 + "</svg>";
-    $("#cpLegend").innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
-    const k = kennzahlen(S.raeume), ap = (x) => k.apRaeume ? nf0.format(x) : "–";
-    $("#cpTable").innerHTML = tabelleHtml("campus", [
-      { id: "geb", t: "Gebäude", w: (g) => g.geb, z: (g) => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? "" : ' <span class="note">nicht auf dem Plan</span>'}` },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
-      { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
-      { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
-    ], gs, {
-      zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
-      fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`
-    });
-  }
-
-  // src/js/raeume/ansichten/nutzung.js
-  var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
-  var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
-  var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
-  function renderNutzung() {
-    const N = S.nutz, ebenen = pebenen(S.personal);
-    if (!ebenen.some((e) => e.id === N.ebene)) Object.assign(N, { ebene: "laborbereich", wahl: "" });
-    const ebene = ebenen.find((e) => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter((e) => e.ab <= S.fc.ziel);
-    $("#nuSeg").innerHTML = ebenen.map((e) => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? "on" : ""}">${e.mehrzahl}</button>`).join("");
-    const belegt = new Set(plaetze.map((x) => x.r)), rest = S.raeume.filter((r) => !belegt.has(r)).map((r) => ({ r, p: null, pl: null, art: "leer", flaeche: r.flaeche || 0 }));
-    const m = /* @__PURE__ */ new Map();
-    for (const x of [...plaetze, ...rest]) {
-      const k = einheitVon(x, N.ebene);
-      (m.get(k) || m.set(k, []).get(k)).push(x);
-    }
-    const istRest = (k) => Object.values(REST).includes(k);
-    const gs = [...m].map(([name2, l]) => ({
-      name: name2,
-      l,
-      rest: istRest(name2),
-      personen: new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size,
-      raeume: new Set(l.map((x) => x.r.key)).size,
-      plaetze: l.filter((x) => x.art !== "leer").length,
-      flaeche: sumBy(l, (x) => x.flaeche),
-      frei: istRest(name2) ? null : ereignis.filter((e) => (e.pl[N.ebene] || "ohne Angabe") === name2).length
-    })).sort((a, b) => a.rest - b.rest || a.name.localeCompare(b.name, "de"));
-    if (N.wahl && !m.has(N.wahl)) N.wahl = "";
-    const mit = plaetze.filter((x) => x.art === "person"), gesamt = sumBy(plaetze, (x) => x.flaeche);
-    $("#nuKpis").innerHTML = [
-      [ebene.mehrzahl, gs.filter((g) => !g.rest).length, ""],
-      ["Räume mit Einheit", new Set(mit.map((x) => x.r.key)).size, `von ${nf0.format(S.raeume.length)} Räumen`],
-      ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
-      ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
-    const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
-    $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
-${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
-    $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
-      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : esc(g.name) },
-      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
-      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.flaeche, z: (g) => qm(g.flaeche) },
-      { id: "frei", t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: (g) => g.frei, z: (g) => g.frei ?? "–" }
-    ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
-    $("#nuListeCard").classList.toggle("hidden", !N.wahl);
-    if (!N.wahl) return;
-    $("#nuTitel").textContent = N.wahl;
-    $("#nuListe").innerHTML = tabelleHtml(
-      "nutzungListe",
-      [
-        { id: "raum", t: "Raum", nw: true, w: (x) => raumRang(x.r), z: (x) => `<b>${esc(x.r.label)}</b>` },
-        { id: "bez", t: "Bezeichnung", w: (x) => x.r.name },
-        { id: "person", t: "Person", w: (x) => x.p ? vollName(x.p) : null },
-        { id: "kreis", t: "Mitarbeiterkreis", w: (x) => x.pl?.kreis },
-        { id: "bis", t: "Nutzung bis", nw: true, w: (x) => x.pl?.bis, z: (x) => x.pl ? datumText(x.pl.bis) : "–" },
-        { id: "flaeche", t: "Fläche (Anteil)", n: true, w: (x) => x.flaeche || null, z: (x) => x.flaeche ? qm(x.flaeche) : "–" },
-        { id: "gesamt", t: "Gesamtfläche Raum", n: true, w: (x) => x.r.flaeche, z: (x) => x.r.flaeche == null ? "–" : qm(x.r.flaeche) + (istGeteilt(x.r) ? `<br><span class="note">Anteil an ${qm(x.r.flaecheGanz)}</span>` : "") },
-        { id: "soll", t: "Arbeitsplätze vorhanden", n: true, w: (x) => x.r.soll, z: (x) => x.r.soll ?? "–" },
-        { id: "genutzt", t: "Arbeitsplätze genutzt", n: true, w: (x) => x.genutzt, z: (x) => x.genutzt ?? "–" }
-      ],
-      m.get(N.wahl),
-      { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }
-    );
-  }
-
-  // src/js/raeume/ansichten/organisation.js
-  function renderOrg() {
-    $("#nuInhalt").classList.toggle("hidden", !S.personal);
-    $("#nuLeer").classList.toggle("hidden", !!S.personal);
-    if (S.personal) renderNutzung();
-  }
-
-  // src/js/personal/ansichten/check.js
-  function renderPCheck() {
-    const I = PS.issues, n = (s) => I.filter((i) => i.sev === s).length;
-    const rowsWithErr = new Set(I.filter((i) => i.sev === "E" && i.row && i.sheet === "Personal").map((i) => i.row)).size;
-    $("#checkKpis").innerHTML = [
-      ["Datensätze Personal", nf0.format(PS.recs.length), `${nf0.format(usedBase().length)} ausgewertet`],
-      ["Studiengänge", nf0.format(PS.students.length), `${nf0.format(PS.students.reduce((a, s) => a + (s.n || 0), 0))} Studierende`],
-      ["⛔ Fehler", nf0.format(n("E")), `in ${rowsWithErr} Personalzeilen`],
-      ["⚠ Warnungen", nf0.format(n("W")), "bitte prüfen"],
-      ["ℹ Hinweise", nf0.format(n("I")), "informativ"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    const P = PS.raw.pers;
-    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + [["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS]].map(([k, lbl, fields]) => {
-      const t = PS.raw[k];
-      return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})` : "";
-    }).join("");
-    const groups = {};
-    I.forEach((i) => {
-      const k = i.sev + "\0" + i.check;
-      groups[k] = groups[k] || { sev: i.sev, check: i.check, n: 0 };
-      groups[k].n++;
-    });
-    const sevLbl = { E: "⛔ Fehler", W: "⚠ Warnung", I: "ℹ Hinweis" };
-    const gs = Object.values(groups);
-    $("#issueSummary").innerHTML = gs.length ? '<tr><th>Schwere</th><th>Prüfung</th><th class="n">Befunde</th></tr>' + gs.map((g) => `<tr class="click sumrow ${PS.checkFilter === g.check ? "sel" : ""}" data-check="${esc(g.check)}"><td><span class="pill sev-${g.sev}">${sevLbl[g.sev]}</span></td><td>${esc(g.check)}</td><td class="n">${g.n}</td></tr>`).join("") : "<tr><td>✅ Keine Auffälligkeiten gefunden.</td></tr>";
-    $$("#issueSummary tr[data-check]").forEach((tr) => tr.onclick = () => {
-      PS.checkFilter = PS.checkFilter === tr.dataset.check ? null : tr.dataset.check;
-      renderPCheck();
-    });
-    const F = I.filter((i) => (PS.sevFilter === "all" || i.sev === PS.sevFilter) && (!PS.checkFilter || i.check === PS.checkFilter));
-    $("#issueFilterLbl").textContent = `(${F.length}${PS.checkFilter ? " · " + PS.checkFilter : ""})`;
-    $("#clearIssueFilter").classList.toggle("hidden", !PS.checkFilter);
-    $("#issueTable").innerHTML = '<tr><th>Schwere</th><th>Blatt</th><th class="n">Zeile</th><th>Pers.-Nr.</th><th>Person / Studiengang</th><th>Feld</th><th>Befund</th></tr>' + F.slice(0, 2e3).map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${i.row ? esc(i.sheet) : ""}</td><td class="n">${i.row ?? ""}</td><td>${esc(i.pnr)}</td><td>${esc(i.person)}</td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("");
-  }
-
-  // src/js/personal/ansichten/oe-fenster.js
-  var OEF = { type: "oe", c: null, oe: null };
-  var fensterSchluessel = (type) => ({ labor: labOf, prof: profOf, cluster: clusterOf })[type] || oeOf;
-  var FENSTER_SPALTEN = [["labor", "Laborbereich", (r) => r.labor], ["oe", "Organisationseinheit", (r) => r.oe], ["prof", "Professur", (r) => r.prof]];
-  var FENSTER_ART = { oe: "", labor: "Laborbereich · ", prof: "Professur · " };
-  var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
-  function einheitPersonen(type, c, name2, D) {
-    const rang = (r) => {
-      const i = CATS.indexOf(PS.catMap[kreisOf(r)]);
-      return i < 0 ? CATS.length : i;
-    }, von = fensterSchluessel(type);
-    return used().filter((r) => isActive(r, D) && clusterOf(r) === c && von(r) === name2).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
-  }
-  function showEinheit(type, c, name2, D) {
-    Object.assign(OEF, { type, c, oe: name2 });
-    const rs = einheitPersonen(type, c, name2, D), vz = PS.measure === "vzae";
-    const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
-    const je = {};
-    rs.forEach((r) => {
-      const g = PS.catMap[kreisOf(r)] || "Sonstige";
-      je[g] = (je[g] || 0) + valAt(r, D);
-    });
-    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
-    $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
-    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
-    $$("#oeBody [data-oerow]").forEach((el) => {
-      const auf = () => {
-        closeOE();
-        showPerson(+el.dataset.oerow);
-      };
-      el.onclick = auf;
-      el.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          auf();
-        }
-      };
-    });
-    $("#oeOverlay").classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-    $("#oeClose").focus();
-  }
-  var showOE = (c, oe, D) => showEinheit("oe", c, oe, D);
-  var showLab = (c, lab, D) => showEinheit("labor", c, lab, D);
-  var showProf = (c, prof, D) => showEinheit("prof", c, prof, D);
-  var showCluster = (c, D) => showEinheit("cluster", c, c, D);
-  var clusterLink = (c, D) => `<a href="#" data-clfenster="${encodeURIComponent(c)}" data-clstag="${D}" title="Personen des Clusters anzeigen">${esc(c)}</a>`;
-  function closeOE() {
-    $("#oeOverlay").classList.add("hidden");
-    document.body.style.overflow = "";
-    $("#oeBody").innerHTML = "";
-  }
 
   // src/js/personal/charts.js
   var charts = {};
@@ -4439,6 +4228,272 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       o.personen.push({ r, e, k });
     }
     return o;
+  }
+
+  // src/js/personal/ansichten/capacity.js
+  var CAP_GROUPS = [["P", "Professor/innen", "Professor/in"], ["L", "LfbA", "LfbA"], ["W", "WiMi", "WiMi"], ["O", "Sonstige", "Sonstige"]];
+  var ART_COL = { Bachelor: "--s7", Master: "--s5", Sonstige: "--muted", "": "--muted" };
+  function alignCharts(a, b) {
+    for (let pass = 0; pass < 2; pass++) {
+      const A = a.chartArea, B = b.chartArea;
+      const dt = Math.round(A.top - B.top), db = Math.round(A.bottom - B.bottom);
+      if (!dt && !db) return;
+      const pad2 = (c, top, bottom) => {
+        const p = c.options.layout.padding = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, c.options.layout.padding || {});
+        p.top += top;
+        p.bottom += bottom;
+        c.update("none");
+      };
+      if (dt > 0) pad2(b, dt, 0);
+      else if (dt < 0) pad2(a, -dt, 0);
+      if (db < 0) pad2(b, 0, -db);
+      else if (db > 0) pad2(a, 0, db);
+    }
+  }
+  var CAP_OPEN = /* @__PURE__ */ new Map();
+  function renderCapacity() {
+    const cur = semIdx(PS.today), sel = $("#capWhen"), prev = sel.value;
+    sel.innerHTML = `<option value="today">heute (${fmtD(PS.today)})</option>` + Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
+    sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "today";
+    const D = sel.value === "today" ? PS.today : semStart(+sel.value);
+    fillClusterSelect($("#capCluster"));
+    const cf = $("#capCluster").value || null, intakes = +$("#capIntakes").value;
+    const lf = fillLabAuswahl("capLab", cf, (r) => (!cf || clusterOf(r) === cf) && isActive(r, D));
+    const oef = fillOEAuswahl("capOE", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && isActive(r, D));
+    const pf = fillProfAuswahl("capProf", "capProfCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef));
+    const Q = $("#capSource").value || "lvvo", LV = Q === "lvvo";
+    const hasDep = "deputat" in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = "cnw" in sm && "pl" in sm;
+    $("#capMissing").innerHTML = [
+      !hasDep ? LV ? "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO." : "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden." : "",
+      !hasReq ? "⚠ Im Studierendenblatt fehlen die Spalten <b>CNW</b> und/oder <b>Studienplätze</b> – die erforderliche Kapazität kann nicht berechnet werden." : ""
+    ].filter(Boolean).join("<br>");
+    $("#capMissing").classList.toggle("hidden", hasDep && hasReq);
+    const act = used().filter((r) => isActive(r, D));
+    const T = capStats(act, D, Q);
+    const sg = PS.students.map((s) => ({ ...s, req: s.cnw > 0 && s.pl >= 0 && !s.cnwErr && !s.plErr ? r2(s.cnw * s.pl * intakes) : null }));
+    const reqTot = sumR(sg, (s) => s.req);
+    const reqBy = {};
+    sg.forEach((s) => {
+      if (s.req != null) reqBy[s.cluster || "(ohne Cluster)"] = r2((reqBy[s.cluster || "(ohne Cluster)"] || 0) + s.req);
+    });
+    const fmtS = (v) => nf1.format(v);
+    const bal = r2(T.year - reqTot), util = T.year ? r2(reqTot / T.year * 100) : null;
+    const utilPill = (u) => u == null ? '<span class="note">–</span>' : `<span class="pill ${u > 100 ? "sev-E" : u >= 90 ? "sev-W" : ""}" ${u < 90 ? 'style="border-color:var(--good)"' : ""}>${nf1.format(u)} %${u > 100 ? " · Überlast" : u >= 90 ? " · knapp" : ""}</span>`;
+    const balTxt = (b) => `<span class="${b < 0 ? "down" : "up"}">${b < 0 ? "−" : "+"}${fmtS(Math.abs(b))}</span>`;
+    $("#capKpis").innerHTML = [
+      ["Lehrangebot je Semester", fmtS(T.sws) + " LVS", LV ? `${T.teach} Lehrende · Soll nach LVVO, Ermäßigungen ${fmtS(T.erm)} LVS abgezogen` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
+      ["Lehrangebot je Jahr", fmtS(T.year), "Deputatstunden (2 × LVS je Semester)"],
+      ["Erforderliche Kapazität je Jahr", fmtS(reqTot), `CNW × Studienplätze${intakes === 2 ? " × 2 Aufnahmen" : ""}, ${sg.filter((s) => s.req != null).length} Studiengänge`],
+      ["Bilanz", balTxt(bal), bal < 0 ? "Deputatstunden fehlen" : "Deputatstunden Reserve"],
+      ["Auslastung", util == null ? "–" : nf1.format(util) + " %", util == null ? "" : util > 100 ? "⛔ Lehrangebot reicht nicht aus" : util >= 90 ? "⚠ knapp" : "✓ ausreichend"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    const restDep = used().filter((r) => inRestPeriod(r, D) && capBeitrag(r, D, Q, true) > 0);
+    const vtAct = used().filter((r) => r.vertretene && isActive(r, D));
+    const vtDouble = vtAct.filter((r) => !inRestPeriod(r.vertretene, D));
+    $("#capSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"} · nur Personen mit aktivem Vertrag · ${LV ? "Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen), WiMi und sonstiges Personal mit dem Deputat" : "Deputat aus der Tabelle (ohne LVVO)"} · Studierenden- und Studiengangsdaten unverändert.` + (restDep.length ? ` · Nicht gezählt, da ruhend: ${nf1.format(sumR(restDep, (r) => r2(capBeitrag(r, D, Q, true) - (capBeitrag(r, D, Q) || 0))))} LVS aus ${restDep.length} ${restDep.length === 1 ? "Vertrag" : "Verträgen"}${restDep.some((r) => isPartlyResting(r, D)) ? ` (davon ${restDep.filter((r) => isPartlyResting(r, D)).length} teilweise ruhend)` : ""}.` : "") + (vtAct.length ? ` · Gezählt als aktive Vertretung: ${vtAct.length} ${vtAct.length === 1 ? "Vertrag" : "Verträge"} mit ${nf1.format(sumR(vtAct, (r) => capBeitrag(r, D, Q) || 0))} LVS.` : "");
+    $("#capDouble").innerHTML = vtDouble.length ? `⚠ ${vtDouble.length} ${vtDouble.length === 1 ? "Vertretung bezieht" : "Vertretungen beziehen"} sich auf ${vtDouble.length === 1 ? "einen Vertrag, der" : "Verträge, die"} am Stichtag nicht ruh${vtDouble.length === 1 ? "t" : "en"} – beide Verträge sind aktiv und werden gezählt (${vtDouble.map((r) => esc(r.name) + " → " + esc(r.vertretene.name)).join(", ")}). Bitte in der Datenprüfung klären.` : "";
+    $("#capDouble").classList.toggle("hidden", !vtDouble.length);
+    const cls = clusterList().filter((c) => act.some((r) => clusterOf(r) === c));
+    Object.keys(reqBy).forEach((c) => {
+      if (!cls.includes(c)) cls.push(c);
+    });
+    cls.sort((a, b) => a.localeCompare(b, "de"));
+    const cs = Object.fromEntries(cls.map((c) => [c, capStats(act.filter((r) => clusterOf(r) === c), D, Q)]));
+    const ohneAngebot = cls.filter((c) => !(cs[c].sws > 0));
+    cls.splice(0, cls.length, ...cls.filter((c) => cs[c].sws > 0));
+    const grpDs = (labels, stats) => CAP_GROUPS.map(([k, l, cat]) => barDs(l, labels.map((_, i) => stats[i][k]), catColor(cat), { stack: "s", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card"), maxBarThickness: 22 }));
+    $("#lgCapCl").innerHTML = legendHtml(CAP_GROUPS.map(([, l, cat]) => [catColor(cat), l]));
+    $("#capClBox").style.height = Math.max(200, cls.length * 44 + 60) + "px";
+    const totLbl = (vals) => ({ id: "totLbl", afterDatasetsDraw(c) {
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.fillStyle = css("--text-secondary");
+      ctx.textBaseline = "middle";
+      vals.forEach((v, j) => {
+        let x = c.scales.x.left;
+        c.data.datasets.forEach((_, i) => {
+          const el = c.getDatasetMeta(i).data[j];
+          if (el && el.x > x) x = el.x;
+        });
+        if (v) ctx.fillText(fmtS(v), x + 5, c.scales.y.getPixelForValue(j));
+      });
+      ctx.restore();
+    } });
+    mkChart("cCapCl", {
+      type: "bar",
+      plugins: [totLbl(cls.map((c) => cs[c].sws))],
+      data: { labels: cls, datasets: grpDs(cls, cls.map((c) => cs[c])) },
+      options: {
+        indexAxis: "y",
+        layout: { padding: { right: 50 } },
+        scales: { x: axis({ stacked: true, beginAtZero: true, title: { display: true, text: "LVS je Semester" } }), y: axis({ stacked: true, grid: { display: false } }) },
+        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: (it) => "Summe: " + fmtS(cs[cls[it[0].dataIndex]].sws) + " LVS" } } }
+      }
+    });
+    const balCls = cls;
+    $("#lgCapBal").innerHTML = legendHtml([[css("--s1"), "Lehrangebot je Jahr (verfügbar)"], [css("--s2"), "Erforderliche Kapazität je Jahr"]]);
+    $("#capBalBox").style.height = Math.max(200, balCls.length * 52 + 60) + "px";
+    mkChart("cCapBal", {
+      type: "bar",
+      plugins: [endLabels],
+      data: { labels: balCls, datasets: [
+        barDs("Lehrangebot je Jahr", balCls.map((c) => cs[c].year), css("--s1"), { maxBarThickness: 14 }),
+        barDs("Erforderliche Kapazität je Jahr", balCls.map((c) => reqBy[c] || 0), css("--s2"), { maxBarThickness: 14 })
+      ] },
+      options: {
+        indexAxis: "y",
+        layout: { padding: { right: 60 } },
+        scales: { x: axis({ beginAtZero: true, title: { display: true, text: "Deputatstunden je Jahr" } }), y: axis({ grid: { display: false } }) },
+        plugins: { endLabels: { enabled: true, fmt: fmtS }, tooltip: { callbacks: {
+          label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)}`,
+          footer: (it) => {
+            const c = balCls[it[0].dataIndex], y = cs[c].year, q = reqBy[c] || 0;
+            return [`Bilanz: ${y - q < 0 ? "−" : "+"}${fmtS(Math.abs(r2(y - q)))}`, `Auslastung: ${y ? nf1.format(r2(q / y * 100)) + " %" : "–"}`];
+          }
+        } } }
+      }
+    });
+    const row = (lbl, st, req, cls2) => {
+      const b = req == null ? null : r2(st.year - req), u = req != null && st.year ? r2(req / st.year * 100) : null;
+      return `<tr class="${cls2 || ""}"><td>${lbl}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join("")}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${req == null ? '<span class="note">–</span>' : fmtS(req)}</td><td class="n">${b == null ? '<span class="note">–</span>' : balTxt(b)}</td><td class="n">${req == null ? '<span class="note">–</span>' : utilPill(u)}</td></tr>`;
+    };
+    const head = (first) => `<tr><th>${first}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Erforderlich je Jahr</th><th class="n">Bilanz</th><th class="n">Auslastung</th></tr>`;
+    const fehlend = ohneAngebot.filter((c) => reqBy[c]);
+    $("#capClTable").innerHTML = `<table>${head("Cluster")}${cls.map((c) => row(clusterLink(c, D), cs[c], reqBy[c] ?? null)).join("")}${row("Fakultät gesamt", T, reqTot, "tot")}</table>` + (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map((c) => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(", ")} – in „Fakultät gesamt“ enthalten.</p>` : "");
+    const oeAct = act.filter((r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf));
+    const oeKeys = [...new Set(oeAct.map((r) => clusterOf(r) + "\0" + oeOf(r)))].sort(labSort);
+    const os = Object.fromEntries(oeKeys.map((k) => [k, capStats(oeAct.filter((r) => clusterOf(r) + "\0" + oeOf(r) === k), D, Q)]));
+    const oeLabels = oeKeys.map((k) => {
+      const [c, o] = k.split("\0");
+      return cf ? o : `${o} (${c})`;
+    });
+    const oeShown = oeKeys.filter((k) => os[k].sws > 0);
+    $("#lgCapOe").innerHTML = legendHtml(CAP_GROUPS.map(([, l, cat]) => [catColor(cat), l]));
+    $("#capOeBox").style.height = Math.max(200, oeShown.length * 30 + 60) + "px";
+    const oeL = oeShown.map((k) => oeLabels[oeKeys.indexOf(k)]);
+    mkChart("cCapOe", {
+      type: "bar",
+      plugins: [totLbl(oeShown.map((k) => os[k].sws))],
+      data: { labels: oeL, datasets: grpDs(oeL, oeShown.map((k) => os[k])) },
+      options: {
+        indexAxis: "y",
+        layout: { padding: { right: 50 } },
+        scales: { x: axis({ stacked: true, beginAtZero: true, title: { display: true, text: "LVS je Semester" } }), y: axis({ stacked: true, grid: { display: false } }) },
+        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: (it) => "Summe: " + fmtS(os[oeShown[it[0].dataIndex]].sws) + " LVS" } } }
+      }
+    });
+    const oeCl = [...new Set(oeShown.map((k) => k.split("\0")[0]))];
+    const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td>${esc(k.split("\0")[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k2]) => `<td class="n">${fmtS(st[k2])}</td>`).join("")}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? "" : nf1.format(share) + " %"}</td></tr>`;
+    const headO = `<tr><th>Organisationseinheit</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
+    const offen = (c) => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
+    $("#capOeTable").innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` in ${esc(oef)}` : ""}${pf ? ` für die Professur ${esc(pf)}` : ""}.</p>` : `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button><span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? "Cluster" : "Clustern"}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` · nur ${esc(oef)}` : ""}${pf ? ` · nur Professur ${esc(pf)}` : ""}</span></div>` + oeCl.map((c) => {
+      const cst = capStats(oeAct.filter((r) => clusterOf(r) === c), D, Q), keys = oeShown.filter((k) => k.startsWith(c + "\0"));
+      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${clusterLink(c, D)}</b><span class="ksum">${keys.length} ${keys.length === 1 ? "Organisationseinheit" : "Organisationseinheiten"} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary><div style="overflow-x:auto"><table>${headO}${keys.map((k) => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join("")}</table></div></details>`;
+    }).join("");
+    $$("#capOeTable details[data-cluster]").forEach((d) => d.addEventListener("toggle", () => CAP_OPEN.set(d.dataset.cluster, d.open)));
+    $$("#capOeTable [data-capoe]").forEach((el) => {
+      const [c, oe] = decodeURIComponent(el.dataset.capoe).split("\0"), auf = () => showOE(c, oe, D);
+      el.onclick = auf;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          auf();
+        }
+      };
+    });
+    $$("#capOeTable button[data-cap-all]").forEach((btn) => btn.onclick = () => {
+      const on = btn.dataset.capAll === "1";
+      oeCl.forEach((c) => CAP_OPEN.set(c, on));
+      $$("#capOeTable details[data-cluster]").forEach((d) => {
+        d.open = on;
+      });
+    });
+    const sgs = [...sg].sort((a, b) => (b.req ?? -1) - (a.req ?? -1) || a.sg.localeCompare(b.sg, "de"));
+    const sgL = sgs.map((s) => s.sg || "(ohne Namen)");
+    const arts = [...new Set(sgs.map((s) => s.art || ""))];
+    $("#lgCapSg").innerHTML = legendHtml(arts.map((a) => [css(ART_COL[a]), a || "Art unbekannt"]));
+    const h = Math.max(220, sgs.length * 30 + 60) + "px";
+    $("#capSgBox").style.height = h;
+    $("#capStBox").style.height = h;
+    const colors = sgs.map((s) => css(ART_COL[s.art || ""]));
+    mkChart("cCapSg", {
+      type: "bar",
+      plugins: [endLabels],
+      data: { labels: sgL, datasets: [barDs("Erforderliche Kapazität je Jahr", sgs.map((s) => s.req), colors, { maxBarThickness: 18 })] },
+      options: {
+        indexAxis: "y",
+        layout: { padding: { right: 60 } },
+        scales: { x: axis({ beginAtZero: true, afterFit: (sc) => {
+          sc.height = 48;
+        }, title: { display: true, text: "Deputatstunden je Jahr (CNW × Studienplätze)" } }), y: axis({ grid: { display: false } }) },
+        plugins: { endLabels: { enabled: true, fmt: fmtS }, tooltip: { callbacks: { label: (c) => {
+          const s = sgs[c.dataIndex];
+          return s.req == null ? " nicht berechenbar (CNW/Studienplätze fehlen)" : [` ${fmtS(s.req)} = CNW ${fmtS(s.cnw)} × ${s.pl} Plätze${intakes === 2 ? " × 2" : ""}`, ` ${s.art || "Art unbekannt"} · ${s.cluster || "ohne Cluster"}`];
+        } } } }
+      }
+    });
+    mkChart("cCapSt", {
+      type: "bar",
+      plugins: [endLabels],
+      data: { labels: sgL, datasets: [barDs("Eingeschriebene Studierende", sgs.map((s) => s.n), colors, { maxBarThickness: 18 })] },
+      options: {
+        indexAxis: "y",
+        layout: { padding: { right: 50 } },
+        scales: { x: axis({ beginAtZero: true, afterFit: (sc) => {
+          sc.height = 48;
+        }, title: { display: true, text: "Eingeschriebene Studierende" } }), y: axis({ grid: { display: false }, ticks: { display: false } }) },
+        plugins: { endLabels: { enabled: true, fmt: (v) => nf0.format(v) }, tooltip: { callbacks: { title: (it) => sgL[it[0].dataIndex], label: (c) => {
+          const s = sgs[c.dataIndex];
+          return [` ${nf0.format(s.n ?? 0)} Studierende`, ` ${s.pl ? nf1.format(r2((s.n ?? 0) / s.pl)) + " je Studienplatz einer Kohorte" : ""}`];
+        } } } }
+      }
+    });
+    alignCharts(charts.cCapSg, charts.cCapSt);
+    const artSum = (a) => {
+      const l = sg.filter((s) => (s.art || "") === a);
+      return { req: sumR(l, (s) => s.req), pl: l.reduce((t, s) => t + (s.pl || 0), 0), n: l.reduce((t, s) => t + (s.n || 0), 0) };
+    };
+    const sgRow = (s) => `<tr><td><span class="sw" style="background:${css(ART_COL[s.art || ""])}"></span>${esc(s.sg)}</td><td>${esc(s.art || s.artRaw || "–")}</td><td>${esc(s.cluster || "–")}</td><td class="n">${s.cnw == null ? '<span class="note">–</span>' : fmtS(s.cnw)}</td><td class="n">${s.pl == null ? '<span class="note">–</span>' : nf0.format(s.pl)}</td><td class="n"><b>${s.req == null ? '<span class="sev-E">nicht berechenbar</span>' : fmtS(s.req)}</b></td><td class="n">${s.req == null || !reqTot ? "" : nf1.format(pctR(s.req, reqTot)) + " %"}</td><td class="n">${s.n == null ? "–" : nf0.format(s.n)}</td><td class="n">${s.pl ? nf1.format(r2((s.n || 0) / s.pl)) : "–"}</td></tr>`;
+    $("#capSgTable").innerHTML = `<table><tr><th>Studiengang</th><th>Art</th><th>Cluster</th><th class="n">CNW</th><th class="n">Studienplätze</th><th class="n">Erforderliche Kapazität je Jahr</th><th class="n">Anteil</th><th class="n">Eingeschriebene Studierende</th><th class="n">Studierende je Studienplatz</th></tr>` + sgs.map(sgRow).join("") + arts.map((a) => {
+      const x = artSum(a);
+      return `<tr class="tot"><td>Summe ${esc(a || "Art unbekannt")}</td><td></td><td></td><td></td><td class="n">${nf0.format(x.pl)}</td><td class="n">${fmtS(x.req)}</td><td class="n">${reqTot ? nf1.format(pctR(x.req, reqTot)) + " %" : ""}</td><td class="n">${nf0.format(x.n)}</td><td></td></tr>`;
+    }).join("") + `<tr class="tot"><td>Gesamt</td><td></td><td></td><td></td><td class="n">${nf0.format(sg.reduce((t, s) => t + (s.pl || 0), 0))}</td><td class="n">${fmtS(reqTot)}</td><td class="n">100,00 %</td><td class="n">${nf0.format(sg.reduce((t, s) => t + (s.n || 0), 0))}</td><td></td></tr></table>`;
+  }
+
+  // src/js/personal/ansichten/check.js
+  function renderPCheck() {
+    const I = PS.issues, n = (s) => I.filter((i) => i.sev === s).length;
+    const rowsWithErr = new Set(I.filter((i) => i.sev === "E" && i.row && i.sheet === "Personal").map((i) => i.row)).size;
+    $("#checkKpis").innerHTML = [
+      ["Datensätze Personal", nf0.format(PS.recs.length), `${nf0.format(usedBase().length)} ausgewertet`],
+      ["Studiengänge", nf0.format(PS.students.length), `${nf0.format(PS.students.reduce((a, s) => a + (s.n || 0), 0))} Studierende`],
+      ["⛔ Fehler", nf0.format(n("E")), `in ${rowsWithErr} Personalzeilen`],
+      ["⚠ Warnungen", nf0.format(n("W")), "bitte prüfen"],
+      ["ℹ Hinweise", nf0.format(n("I")), "informativ"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    const P = PS.raw.pers;
+    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + [["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS]].map(([k, lbl, fields]) => {
+      const t = PS.raw[k];
+      return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})` : "";
+    }).join("");
+    const groups = {};
+    I.forEach((i) => {
+      const k = i.sev + "\0" + i.check;
+      groups[k] = groups[k] || { sev: i.sev, check: i.check, n: 0 };
+      groups[k].n++;
+    });
+    const sevLbl = { E: "⛔ Fehler", W: "⚠ Warnung", I: "ℹ Hinweis" };
+    const gs = Object.values(groups);
+    $("#issueSummary").innerHTML = gs.length ? '<tr><th>Schwere</th><th>Prüfung</th><th class="n">Befunde</th></tr>' + gs.map((g) => `<tr class="click sumrow ${PS.checkFilter === g.check ? "sel" : ""}" data-check="${esc(g.check)}"><td><span class="pill sev-${g.sev}">${sevLbl[g.sev]}</span></td><td>${esc(g.check)}</td><td class="n">${g.n}</td></tr>`).join("") : "<tr><td>✅ Keine Auffälligkeiten gefunden.</td></tr>";
+    $$("#issueSummary tr[data-check]").forEach((tr) => tr.onclick = () => {
+      PS.checkFilter = PS.checkFilter === tr.dataset.check ? null : tr.dataset.check;
+      renderPCheck();
+    });
+    const F = I.filter((i) => (PS.sevFilter === "all" || i.sev === PS.sevFilter) && (!PS.checkFilter || i.check === PS.checkFilter));
+    $("#issueFilterLbl").textContent = `(${F.length}${PS.checkFilter ? " · " + PS.checkFilter : ""})`;
+    $("#clearIssueFilter").classList.toggle("hidden", !PS.checkFilter);
+    $("#issueTable").innerHTML = '<tr><th>Schwere</th><th>Blatt</th><th class="n">Zeile</th><th>Pers.-Nr.</th><th>Person / Studiengang</th><th>Feld</th><th>Befund</th></tr>' + F.slice(0, 2e3).map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${i.row ? esc(i.sheet) : ""}</td><td class="n">${i.row ?? ""}</td><td>${esc(i.pnr)}</td><td>${esc(i.person)}</td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("");
   }
 
   // src/js/personal/doku.js
@@ -5004,7 +5059,13 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         }
       });
     });
-    $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${clusterLink(c, T)}</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.cell[c + "\0" + k]))}</td>`).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
+    $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${kreisLink(null, k, T)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${clusterLink(c, T)}</td>${ks.map((k) => {
+      const v = tot(snap.cell[c + "\0" + k]);
+      return `<td class="n">${v ? kreisLink(c, k, T, fmtV(v)) : fmtV(v)}</td>`;
+    }).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => {
+      const v = tot(snap.byKreis[k]);
+      return `<td class="n">${v ? kreisLink(null, k, T, fmtV(v)) : fmtV(v)}</td>`;
+    }).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
   }
 
   // src/js/personal/ansichten/ratio.js
@@ -5147,7 +5208,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         }
       };
     });
-    $("#catMapBox").innerHTML = `<table><tr><th>Mitarbeiterkreis (aus Daten)</th><th class="n">Datensätze</th><th>Zählt als</th></tr>` + PS.kreisOrder.map((k) => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map((c) => `<option${PS.catMap[k] === c ? " selected" : ""}>${c}</option>`).join("")}</select></td></tr>`).join("") + "</table>";
+    $("#catMapBox").innerHTML = `<table><tr><th>Mitarbeiterkreis (aus Daten)</th><th class="n">Datensätze</th><th>Zählt als</th></tr>` + PS.kreisOrder.map((k) => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${kreisLink(null, k, D)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map((c) => `<option${PS.catMap[k] === c ? " selected" : ""}>${c}</option>`).join("")}</select></td></tr>`).join("") + "</table>";
     $$("#catMapBox select").forEach((s) => s.onchange = () => {
       PS.catMap[s.dataset.k] = s.value;
       orderKreise();
@@ -5785,7 +5846,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#tlBox").innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map((g) => {
       const list = top.filter((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, "de"));
       const oeAttr = grp === "oe" ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + "\0" + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"` : grp === "prof" ? ` class="tl-lbl click" data-tlprof="${encodeURIComponent(clusterOf(list[0]) + "\0" + profOf(list[0]))}" tabindex="0" title="Personen der Professur anzeigen"` : grp === "labor" ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + "\0" + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
-      return `<div class="tl-grp"><div${oeAttr}>${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map((r) => rowHtml(r, false) + kids(r).map((k) => rowHtml(k, true)).join("")).join("");
+      const gText = grp === "kreis" ? (cf ? "" : esc(clusterOf(list[0])) + " › ") + kreisLink(clusterOf(list[0]), kreisOf(list[0]), PS.today) : esc(g);
+      return `<div class="tl-grp"><div${oeAttr}>${gText} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map((r) => rowHtml(r, false) + kids(r).map((k) => rowHtml(k, true)).join("")).join("");
     }).join("") : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + "</div>";
     $("#tlLegend").innerHTML = legendHtml(PS.kreisOrder.filter((k) => rows.some((r) => kreisOf(r) === k)).map((k) => [kreisColor(k), k])) + '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
     $$("#tlBox .tl-lbl[data-person]").forEach((el) => {
@@ -6267,7 +6329,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     closePerson();
     showTab("detail");
     fillClusterSelect($("#dtCluster"));
-    $("#dtCluster").value = u.cluster === "(ohne Cluster)" ? "" : u.cluster;
+    $("#dtCluster").value = u.cluster == null || u.cluster === "(ohne Cluster)" ? "" : u.cluster;
+    if (u.type === "kreis") $('#dtGroup button[data-v="kreis"]')?.click();
     $("#dtLab").value = "";
     $("#dtOE").value = "";
     $("#dtProf").value = "";
@@ -6280,6 +6343,12 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#dtSoon").checked = false;
     $("#dtSearch").value = "";
     renderDetail();
+    const g = u.type === "kreis" && $$("#dtLists details[data-gruppe]").find((d) => d.dataset.gruppe === u.name);
+    if (g) {
+      g.open = true;
+      g.scrollIntoView({ block: "start" });
+      return;
+    }
     window.scrollTo(0, 0);
   }
 
@@ -6663,15 +6732,15 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         case "name":
           return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : "") + esc(r.name) + (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + " " + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : "") + (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : "") + (r.plan ? ' <span class="pill plan-pill" title="Planmaßnahme – Klick öffnet das Formular">PLAN</span>' : r.planMod ? ' <span class="pill plan-pill" title="Vertragsende durch die Planung geändert">Ende geplant</span>' : "");
         case "kreis":
-          return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`;
+          return `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${kreisLink(cf, kreisOf(r), PS.today)}`;
         default:
           return esc(r[k]);
       }
     };
     const T = PS.today;
-    const groups = byLab ? [...new Set(top.map(labKey))].sort(labSort).map((k) => ({ key: k, head: `<b><a href="#" data-dtlab="${encodeURIComponent(k)}" title="Personen des Laborbereichs anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter((r) => labKey(r) === k) })) : PS.kreisOrder.filter((k) => top.some((r) => kreisOf(r) === k)).map((k) => ({ key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${esc(k)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter((r) => kreisOf(r) === k) }));
+    const groups = byLab ? [...new Set(top.map(labKey))].sort(labSort).map((k) => ({ key: k, head: `<b><a href="#" data-dtlab="${encodeURIComponent(k)}" title="Personen des Laborbereichs anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter((r) => labKey(r) === k) })) : PS.kreisOrder.filter((k) => top.some((r) => kreisOf(r) === k)).map((k) => ({ key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter((r) => kreisOf(r) === k) }));
     $("#dtCount").textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, (r) => effVz(r, T)))} wirksame VZÄ`;
-    $("#dtLists").innerHTML = groups.length ? groups.map(({ head, list }) => {
+    $("#dtLists").innerHTML = groups.length ? groups.map(({ key, head, list }) => {
       const l = list.sort(cmp).flatMap((r) => [r, ...kids(r)]), a = l.filter((r) => isActive(r, T));
       const befr = a.filter((r) => r.fixedTerm).length, kw = a.filter((r) => r.kw).length, soon = a.filter((r) => r.ende != null && r.ende <= T + 365).length, rest = l.filter((r) => inRestPeriod(r, T)).length;
       let extra = "";
@@ -6679,7 +6748,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         const s = staffStats(a);
         extra = ` · Prof. ${s.K(s.PL)} : MA ${s.K(s.MA)} (Köpfe) = 1 : ${f2(q2(s.K(s.MA), s.K(s.PL)))}`;
       }
-      return `<details open class="kreis"><summary>${head}
+      return `<details open class="kreis" data-gruppe="${esc(key)}"><summary>${head}
       <span class="ksum">${l.length} Verträge · ${nf1.format(sumR(l, (r) => effVz(r, T)))} wirksame VZÄ · befristet ${befr} · kw ${kw} · Ausscheiden ≤ 12 Mon. ${soon}${rest ? ` · ruhend ${rest}` : ""}${extra}</span></summary>
       <div style="overflow-x:auto"><table class="dt"><tr><th></th>${cols.map((c) => `<th class="${c[3] || ""} sortable" data-k="${c[0]}">${c[1]}${DT.sort === c[0] ? DT.dir > 0 ? " ▲" : " ▼" : ""}</th>`).join("")}</tr>` + l.map((r) => {
         const is = issuesByRow[r.row];
@@ -6759,170 +6828,36 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
   }
 
-  // src/js/personal/ansichten/capacity.js
-  var CAP_GROUPS = [["P", "Professor/innen", "Professor/in"], ["L", "LfbA", "LfbA"], ["W", "WiMi", "WiMi"], ["O", "Sonstige", "Sonstige"]];
-  var ART_COL = { Bachelor: "--s7", Master: "--s5", Sonstige: "--muted", "": "--muted" };
-  function alignCharts(a, b) {
-    for (let pass = 0; pass < 2; pass++) {
-      const A = a.chartArea, B = b.chartArea;
-      const dt = Math.round(A.top - B.top), db = Math.round(A.bottom - B.bottom);
-      if (!dt && !db) return;
-      const pad2 = (c, top, bottom) => {
-        const p = c.options.layout.padding = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, c.options.layout.padding || {});
-        p.top += top;
-        p.bottom += bottom;
-        c.update("none");
-      };
-      if (dt > 0) pad2(b, dt, 0);
-      else if (dt < 0) pad2(a, -dt, 0);
-      if (db < 0) pad2(b, 0, -db);
-      else if (db > 0) pad2(a, 0, db);
-    }
+  // src/js/personal/ansichten/oe-fenster.js
+  var OEF = { type: "oe", c: null, oe: null };
+  var fensterSchluessel = (type) => ({ labor: labOf, prof: profOf, cluster: clusterOf, kreis: kreisOf })[type] || oeOf;
+  var FENSTER_SPALTEN = [["labor", "Laborbereich", (r) => r.labor], ["oe", "Organisationseinheit", (r) => r.oe], ["prof", "Professur", (r) => r.prof]];
+  var FENSTER_ART = { oe: "", labor: "Laborbereich · ", prof: "Professur · " };
+  var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
+  function einheitPersonen(type, c, name2, D) {
+    const rang = (r) => {
+      const i = CATS.indexOf(PS.catMap[kreisOf(r)]);
+      return i < 0 ? CATS.length : i;
+    }, von = fensterSchluessel(type);
+    return used().filter((r) => isActive(r, D) && (c == null || clusterOf(r) === c) && von(r) === name2).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
   }
-  var CAP_OPEN = /* @__PURE__ */ new Map();
-  function renderCapacity() {
-    const cur = semIdx(PS.today), sel = $("#capWhen"), prev = sel.value;
-    sel.innerHTML = `<option value="today">heute (${fmtD(PS.today)})</option>` + Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
-    sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "today";
-    const D = sel.value === "today" ? PS.today : semStart(+sel.value);
-    fillClusterSelect($("#capCluster"));
-    const cf = $("#capCluster").value || null, intakes = +$("#capIntakes").value;
-    const lf = fillLabAuswahl("capLab", cf, (r) => (!cf || clusterOf(r) === cf) && isActive(r, D));
-    const oef = fillOEAuswahl("capOE", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && isActive(r, D));
-    const pf = fillProfAuswahl("capProf", "capProfCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef));
-    const Q = $("#capSource").value || "lvvo", LV = Q === "lvvo";
-    const hasDep = "deputat" in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = "cnw" in sm && "pl" in sm;
-    $("#capMissing").innerHTML = [
-      !hasDep ? LV ? "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO." : "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden." : "",
-      !hasReq ? "⚠ Im Studierendenblatt fehlen die Spalten <b>CNW</b> und/oder <b>Studienplätze</b> – die erforderliche Kapazität kann nicht berechnet werden." : ""
-    ].filter(Boolean).join("<br>");
-    $("#capMissing").classList.toggle("hidden", hasDep && hasReq);
-    const act = used().filter((r) => isActive(r, D));
-    const T = capStats(act, D, Q);
-    const sg = PS.students.map((s) => ({ ...s, req: s.cnw > 0 && s.pl >= 0 && !s.cnwErr && !s.plErr ? r2(s.cnw * s.pl * intakes) : null }));
-    const reqTot = sumR(sg, (s) => s.req);
-    const reqBy = {};
-    sg.forEach((s) => {
-      if (s.req != null) reqBy[s.cluster || "(ohne Cluster)"] = r2((reqBy[s.cluster || "(ohne Cluster)"] || 0) + s.req);
+  function showEinheit(type, c, name2, D) {
+    Object.assign(OEF, { type, c, oe: name2 });
+    const rs = einheitPersonen(type, c, name2, D), vz = PS.measure === "vzae";
+    const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
+    const je = {};
+    rs.forEach((r) => {
+      const g = PS.catMap[kreisOf(r)] || "Sonstige";
+      je[g] = (je[g] || 0) + valAt(r, D);
     });
-    const fmtS = (v) => nf1.format(v);
-    const bal = r2(T.year - reqTot), util = T.year ? r2(reqTot / T.year * 100) : null;
-    const utilPill = (u) => u == null ? '<span class="note">–</span>' : `<span class="pill ${u > 100 ? "sev-E" : u >= 90 ? "sev-W" : ""}" ${u < 90 ? 'style="border-color:var(--good)"' : ""}>${nf1.format(u)} %${u > 100 ? " · Überlast" : u >= 90 ? " · knapp" : ""}</span>`;
-    const balTxt = (b) => `<span class="${b < 0 ? "down" : "up"}">${b < 0 ? "−" : "+"}${fmtS(Math.abs(b))}</span>`;
-    $("#capKpis").innerHTML = [
-      ["Lehrangebot je Semester", fmtS(T.sws) + " LVS", LV ? `${T.teach} Lehrende · Soll nach LVVO, Ermäßigungen ${fmtS(T.erm)} LVS abgezogen` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
-      ["Lehrangebot je Jahr", fmtS(T.year), "Deputatstunden (2 × LVS je Semester)"],
-      ["Erforderliche Kapazität je Jahr", fmtS(reqTot), `CNW × Studienplätze${intakes === 2 ? " × 2 Aufnahmen" : ""}, ${sg.filter((s) => s.req != null).length} Studiengänge`],
-      ["Bilanz", balTxt(bal), bal < 0 ? "Deputatstunden fehlen" : "Deputatstunden Reserve"],
-      ["Auslastung", util == null ? "–" : nf1.format(util) + " %", util == null ? "" : util > 100 ? "⛔ Lehrangebot reicht nicht aus" : util >= 90 ? "⚠ knapp" : "✓ ausreichend"]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    const restDep = used().filter((r) => inRestPeriod(r, D) && capBeitrag(r, D, Q, true) > 0);
-    const vtAct = used().filter((r) => r.vertretene && isActive(r, D));
-    const vtDouble = vtAct.filter((r) => !inRestPeriod(r.vertretene, D));
-    $("#capSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"} · nur Personen mit aktivem Vertrag · ${LV ? "Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen), WiMi und sonstiges Personal mit dem Deputat" : "Deputat aus der Tabelle (ohne LVVO)"} · Studierenden- und Studiengangsdaten unverändert.` + (restDep.length ? ` · Nicht gezählt, da ruhend: ${nf1.format(sumR(restDep, (r) => r2(capBeitrag(r, D, Q, true) - (capBeitrag(r, D, Q) || 0))))} LVS aus ${restDep.length} ${restDep.length === 1 ? "Vertrag" : "Verträgen"}${restDep.some((r) => isPartlyResting(r, D)) ? ` (davon ${restDep.filter((r) => isPartlyResting(r, D)).length} teilweise ruhend)` : ""}.` : "") + (vtAct.length ? ` · Gezählt als aktive Vertretung: ${vtAct.length} ${vtAct.length === 1 ? "Vertrag" : "Verträge"} mit ${nf1.format(sumR(vtAct, (r) => capBeitrag(r, D, Q) || 0))} LVS.` : "");
-    $("#capDouble").innerHTML = vtDouble.length ? `⚠ ${vtDouble.length} ${vtDouble.length === 1 ? "Vertretung bezieht" : "Vertretungen beziehen"} sich auf ${vtDouble.length === 1 ? "einen Vertrag, der" : "Verträge, die"} am Stichtag nicht ruh${vtDouble.length === 1 ? "t" : "en"} – beide Verträge sind aktiv und werden gezählt (${vtDouble.map((r) => esc(r.name) + " → " + esc(r.vertretene.name)).join(", ")}). Bitte in der Datenprüfung klären.` : "";
-    $("#capDouble").classList.toggle("hidden", !vtDouble.length);
-    const cls = clusterList().filter((c) => act.some((r) => clusterOf(r) === c));
-    Object.keys(reqBy).forEach((c) => {
-      if (!cls.includes(c)) cls.push(c);
-    });
-    cls.sort((a, b) => a.localeCompare(b, "de"));
-    const cs = Object.fromEntries(cls.map((c) => [c, capStats(act.filter((r) => clusterOf(r) === c), D, Q)]));
-    const ohneAngebot = cls.filter((c) => !(cs[c].sws > 0));
-    cls.splice(0, cls.length, ...cls.filter((c) => cs[c].sws > 0));
-    const grpDs = (labels, stats) => CAP_GROUPS.map(([k, l, cat]) => barDs(l, labels.map((_, i) => stats[i][k]), catColor(cat), { stack: "s", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card"), maxBarThickness: 22 }));
-    $("#lgCapCl").innerHTML = legendHtml(CAP_GROUPS.map(([, l, cat]) => [catColor(cat), l]));
-    $("#capClBox").style.height = Math.max(200, cls.length * 44 + 60) + "px";
-    const totLbl = (vals) => ({ id: "totLbl", afterDatasetsDraw(c) {
-      const ctx = c.ctx;
-      ctx.save();
-      ctx.font = "11px system-ui, sans-serif";
-      ctx.fillStyle = css("--text-secondary");
-      ctx.textBaseline = "middle";
-      vals.forEach((v, j) => {
-        let x = c.scales.x.left;
-        c.data.datasets.forEach((_, i) => {
-          const el = c.getDatasetMeta(i).data[j];
-          if (el && el.x > x) x = el.x;
-        });
-        if (v) ctx.fillText(fmtS(v), x + 5, c.scales.y.getPixelForValue(j));
-      });
-      ctx.restore();
-    } });
-    mkChart("cCapCl", {
-      type: "bar",
-      plugins: [totLbl(cls.map((c) => cs[c].sws))],
-      data: { labels: cls, datasets: grpDs(cls, cls.map((c) => cs[c])) },
-      options: {
-        indexAxis: "y",
-        layout: { padding: { right: 50 } },
-        scales: { x: axis({ stacked: true, beginAtZero: true, title: { display: true, text: "LVS je Semester" } }), y: axis({ stacked: true, grid: { display: false } }) },
-        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: (it) => "Summe: " + fmtS(cs[cls[it[0].dataIndex]].sws) + " LVS" } } }
-      }
-    });
-    const balCls = cls;
-    $("#lgCapBal").innerHTML = legendHtml([[css("--s1"), "Lehrangebot je Jahr (verfügbar)"], [css("--s2"), "Erforderliche Kapazität je Jahr"]]);
-    $("#capBalBox").style.height = Math.max(200, balCls.length * 52 + 60) + "px";
-    mkChart("cCapBal", {
-      type: "bar",
-      plugins: [endLabels],
-      data: { labels: balCls, datasets: [
-        barDs("Lehrangebot je Jahr", balCls.map((c) => cs[c].year), css("--s1"), { maxBarThickness: 14 }),
-        barDs("Erforderliche Kapazität je Jahr", balCls.map((c) => reqBy[c] || 0), css("--s2"), { maxBarThickness: 14 })
-      ] },
-      options: {
-        indexAxis: "y",
-        layout: { padding: { right: 60 } },
-        scales: { x: axis({ beginAtZero: true, title: { display: true, text: "Deputatstunden je Jahr" } }), y: axis({ grid: { display: false } }) },
-        plugins: { endLabels: { enabled: true, fmt: fmtS }, tooltip: { callbacks: {
-          label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)}`,
-          footer: (it) => {
-            const c = balCls[it[0].dataIndex], y = cs[c].year, q = reqBy[c] || 0;
-            return [`Bilanz: ${y - q < 0 ? "−" : "+"}${fmtS(Math.abs(r2(y - q)))}`, `Auslastung: ${y ? nf1.format(r2(q / y * 100)) + " %" : "–"}`];
-          }
-        } } }
-      }
-    });
-    const row = (lbl, st, req, cls2) => {
-      const b = req == null ? null : r2(st.year - req), u = req != null && st.year ? r2(req / st.year * 100) : null;
-      return `<tr class="${cls2 || ""}"><td>${lbl}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join("")}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${req == null ? '<span class="note">–</span>' : fmtS(req)}</td><td class="n">${b == null ? '<span class="note">–</span>' : balTxt(b)}</td><td class="n">${req == null ? '<span class="note">–</span>' : utilPill(u)}</td></tr>`;
-    };
-    const head = (first) => `<tr><th>${first}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Erforderlich je Jahr</th><th class="n">Bilanz</th><th class="n">Auslastung</th></tr>`;
-    const fehlend = ohneAngebot.filter((c) => reqBy[c]);
-    $("#capClTable").innerHTML = `<table>${head("Cluster")}${cls.map((c) => row(clusterLink(c, D), cs[c], reqBy[c] ?? null)).join("")}${row("Fakultät gesamt", T, reqTot, "tot")}</table>` + (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map((c) => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(", ")} – in „Fakultät gesamt“ enthalten.</p>` : "");
-    const oeAct = act.filter((r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf));
-    const oeKeys = [...new Set(oeAct.map((r) => clusterOf(r) + "\0" + oeOf(r)))].sort(labSort);
-    const os = Object.fromEntries(oeKeys.map((k) => [k, capStats(oeAct.filter((r) => clusterOf(r) + "\0" + oeOf(r) === k), D, Q)]));
-    const oeLabels = oeKeys.map((k) => {
-      const [c, o] = k.split("\0");
-      return cf ? o : `${o} (${c})`;
-    });
-    const oeShown = oeKeys.filter((k) => os[k].sws > 0);
-    $("#lgCapOe").innerHTML = legendHtml(CAP_GROUPS.map(([, l, cat]) => [catColor(cat), l]));
-    $("#capOeBox").style.height = Math.max(200, oeShown.length * 30 + 60) + "px";
-    const oeL = oeShown.map((k) => oeLabels[oeKeys.indexOf(k)]);
-    mkChart("cCapOe", {
-      type: "bar",
-      plugins: [totLbl(oeShown.map((k) => os[k].sws))],
-      data: { labels: oeL, datasets: grpDs(oeL, oeShown.map((k) => os[k])) },
-      options: {
-        indexAxis: "y",
-        layout: { padding: { right: 50 } },
-        scales: { x: axis({ stacked: true, beginAtZero: true, title: { display: true, text: "LVS je Semester" } }), y: axis({ stacked: true, grid: { display: false } }) },
-        plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: { label: (c) => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: (it) => "Summe: " + fmtS(os[oeShown[it[0].dataIndex]].sws) + " LVS" } } }
-      }
-    });
-    const oeCl = [...new Set(oeShown.map((k) => k.split("\0")[0]))];
-    const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td>${esc(k.split("\0")[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k2]) => `<td class="n">${fmtS(st[k2])}</td>`).join("")}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? "" : nf1.format(share) + " %"}</td></tr>`;
-    const headO = `<tr><th>Organisationseinheit</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join("")}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
-    const offen = (c) => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
-    $("#capOeTable").innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` in ${esc(oef)}` : ""}${pf ? ` für die Professur ${esc(pf)}` : ""}.</p>` : `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button><span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? "Cluster" : "Clustern"}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ""}${oef ? ` · nur ${esc(oef)}` : ""}${pf ? ` · nur Professur ${esc(pf)}` : ""}</span></div>` + oeCl.map((c) => {
-      const cst = capStats(oeAct.filter((r) => clusterOf(r) === c), D, Q), keys = oeShown.filter((k) => k.startsWith(c + "\0"));
-      return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? " open" : ""}><summary><b>${clusterLink(c, D)}</b><span class="ksum">${keys.length} ${keys.length === 1 ? "Organisationseinheit" : "Organisationseinheiten"} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary><div style="overflow-x:auto"><table>${headO}${keys.map((k) => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join("")}</table></div></details>`;
-    }).join("");
-    $$("#capOeTable details[data-cluster]").forEach((d) => d.addEventListener("toggle", () => CAP_OPEN.set(d.dataset.cluster, d.open)));
-    $$("#capOeTable [data-capoe]").forEach((el) => {
-      const [c, oe] = decodeURIComponent(el.dataset.capoe).split("\0"), auf = () => showOE(c, oe, D);
+    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : type === "kreis" ? `<span class="sw" style="background:${kreisColor(name2)}"></span>${esc(name2)} <span class="note">· Mitarbeiterkreis · ${c == null ? "ganze Fakultät" : esc(c)}</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
+    $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
+    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
+    $$("#oeBody [data-oerow]").forEach((el) => {
+      const auf = () => {
+        closeOE();
+        showPerson(+el.dataset.oerow);
+      };
       el.onclick = auf;
       el.onkeydown = (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -6931,64 +6866,149 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
         }
       };
     });
-    $$("#capOeTable button[data-cap-all]").forEach((btn) => btn.onclick = () => {
-      const on = btn.dataset.capAll === "1";
-      oeCl.forEach((c) => CAP_OPEN.set(c, on));
-      $$("#capOeTable details[data-cluster]").forEach((d) => {
-        d.open = on;
-      });
-    });
-    const sgs = [...sg].sort((a, b) => (b.req ?? -1) - (a.req ?? -1) || a.sg.localeCompare(b.sg, "de"));
-    const sgL = sgs.map((s) => s.sg || "(ohne Namen)");
-    const arts = [...new Set(sgs.map((s) => s.art || ""))];
-    $("#lgCapSg").innerHTML = legendHtml(arts.map((a) => [css(ART_COL[a]), a || "Art unbekannt"]));
-    const h = Math.max(220, sgs.length * 30 + 60) + "px";
-    $("#capSgBox").style.height = h;
-    $("#capStBox").style.height = h;
-    const colors = sgs.map((s) => css(ART_COL[s.art || ""]));
-    mkChart("cCapSg", {
-      type: "bar",
-      plugins: [endLabels],
-      data: { labels: sgL, datasets: [barDs("Erforderliche Kapazität je Jahr", sgs.map((s) => s.req), colors, { maxBarThickness: 18 })] },
-      options: {
-        indexAxis: "y",
-        layout: { padding: { right: 60 } },
-        scales: { x: axis({ beginAtZero: true, afterFit: (sc) => {
-          sc.height = 48;
-        }, title: { display: true, text: "Deputatstunden je Jahr (CNW × Studienplätze)" } }), y: axis({ grid: { display: false } }) },
-        plugins: { endLabels: { enabled: true, fmt: fmtS }, tooltip: { callbacks: { label: (c) => {
-          const s = sgs[c.dataIndex];
-          return s.req == null ? " nicht berechenbar (CNW/Studienplätze fehlen)" : [` ${fmtS(s.req)} = CNW ${fmtS(s.cnw)} × ${s.pl} Plätze${intakes === 2 ? " × 2" : ""}`, ` ${s.art || "Art unbekannt"} · ${s.cluster || "ohne Cluster"}`];
-        } } } }
-      }
-    });
-    mkChart("cCapSt", {
-      type: "bar",
-      plugins: [endLabels],
-      data: { labels: sgL, datasets: [barDs("Eingeschriebene Studierende", sgs.map((s) => s.n), colors, { maxBarThickness: 18 })] },
-      options: {
-        indexAxis: "y",
-        layout: { padding: { right: 50 } },
-        scales: { x: axis({ beginAtZero: true, afterFit: (sc) => {
-          sc.height = 48;
-        }, title: { display: true, text: "Eingeschriebene Studierende" } }), y: axis({ grid: { display: false }, ticks: { display: false } }) },
-        plugins: { endLabels: { enabled: true, fmt: (v) => nf0.format(v) }, tooltip: { callbacks: { title: (it) => sgL[it[0].dataIndex], label: (c) => {
-          const s = sgs[c.dataIndex];
-          return [` ${nf0.format(s.n ?? 0)} Studierende`, ` ${s.pl ? nf1.format(r2((s.n ?? 0) / s.pl)) + " je Studienplatz einer Kohorte" : ""}`];
-        } } } }
-      }
-    });
-    alignCharts(charts.cCapSg, charts.cCapSt);
-    const artSum = (a) => {
-      const l = sg.filter((s) => (s.art || "") === a);
-      return { req: sumR(l, (s) => s.req), pl: l.reduce((t, s) => t + (s.pl || 0), 0), n: l.reduce((t, s) => t + (s.n || 0), 0) };
-    };
-    const sgRow = (s) => `<tr><td><span class="sw" style="background:${css(ART_COL[s.art || ""])}"></span>${esc(s.sg)}</td><td>${esc(s.art || s.artRaw || "–")}</td><td>${esc(s.cluster || "–")}</td><td class="n">${s.cnw == null ? '<span class="note">–</span>' : fmtS(s.cnw)}</td><td class="n">${s.pl == null ? '<span class="note">–</span>' : nf0.format(s.pl)}</td><td class="n"><b>${s.req == null ? '<span class="sev-E">nicht berechenbar</span>' : fmtS(s.req)}</b></td><td class="n">${s.req == null || !reqTot ? "" : nf1.format(pctR(s.req, reqTot)) + " %"}</td><td class="n">${s.n == null ? "–" : nf0.format(s.n)}</td><td class="n">${s.pl ? nf1.format(r2((s.n || 0) / s.pl)) : "–"}</td></tr>`;
-    $("#capSgTable").innerHTML = `<table><tr><th>Studiengang</th><th>Art</th><th>Cluster</th><th class="n">CNW</th><th class="n">Studienplätze</th><th class="n">Erforderliche Kapazität je Jahr</th><th class="n">Anteil</th><th class="n">Eingeschriebene Studierende</th><th class="n">Studierende je Studienplatz</th></tr>` + sgs.map(sgRow).join("") + arts.map((a) => {
-      const x = artSum(a);
-      return `<tr class="tot"><td>Summe ${esc(a || "Art unbekannt")}</td><td></td><td></td><td></td><td class="n">${nf0.format(x.pl)}</td><td class="n">${fmtS(x.req)}</td><td class="n">${reqTot ? nf1.format(pctR(x.req, reqTot)) + " %" : ""}</td><td class="n">${nf0.format(x.n)}</td><td></td></tr>`;
-    }).join("") + `<tr class="tot"><td>Gesamt</td><td></td><td></td><td></td><td class="n">${nf0.format(sg.reduce((t, s) => t + (s.pl || 0), 0))}</td><td class="n">${fmtS(reqTot)}</td><td class="n">100,00 %</td><td class="n">${nf0.format(sg.reduce((t, s) => t + (s.n || 0), 0))}</td><td></td></tr></table>`;
+    $("#oeOverlay").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("#oeClose").focus();
   }
+  var showOE = (c, oe, D) => showEinheit("oe", c, oe, D);
+  var showLab = (c, lab, D) => showEinheit("labor", c, lab, D);
+  var showProf = (c, prof, D) => showEinheit("prof", c, prof, D);
+  var fensterLink = (type, c, name2, D, html, title) => `<a href="#" data-fenster="${type}" data-fcl="${c == null ? "" : encodeURIComponent(c)}" data-fname="${encodeURIComponent(name2)}" data-fstag="${D}" title="${title}">${html}</a>`;
+  var clusterLink = (c, D) => fensterLink("cluster", c, c, D, esc(c), "Personen des Clusters anzeigen");
+  var kreisLink = (c, kreis, D, html = esc(kreis)) => fensterLink("kreis", c, kreis, D, html, `Personen des Mitarbeiterkreises${c == null ? "" : " im Cluster"} anzeigen`);
+  function fensterKlick(a) {
+    const c = a.dataset.fcl ? decodeURIComponent(a.dataset.fcl) : null;
+    showEinheit(a.dataset.fenster, c, decodeURIComponent(a.dataset.fname), +a.dataset.fstag);
+  }
+  function closeOE() {
+    $("#oeOverlay").classList.add("hidden");
+    document.body.style.overflow = "";
+    $("#oeBody").innerHTML = "";
+  }
+
+  // src/js/raeume/ansichten/forecast.js
+  var SEMESTER = 20;
+  var raumZelle = (r) => `<b>${esc(r.label)}</b>`;
+  var oeZelle = (pl) => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || "");
+  var labZelle = (pl) => pl?.laborbereich ? `<a href="#" data-fclab="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.laborbereich)}" title="Personen des Laborbereichs anzeigen">${esc(pl.laborbereich)}</a>` : esc(pl?.laborbereich || "");
+  var profZelle = (pl) => pl?.professur ? `<a href="#" data-fcprof="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.professur)}" title="Personen der Professur anzeigen">${esc(pl.professur)}</a>` : esc(pl?.professur || "");
+  var kreisZelle = (pl) => pl?.kreis ? kreisLink(pl.cluster || "(ohne Cluster)", pl.kreis, S.heute) : esc(pl?.kreis || "");
+  var oeLink = (z) => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
+  var STELLE = { true: "entfällt", false: "voraussichtlich nachbesetzt" };
+  var stelleText = (e) => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
+  var FC_SPALTEN = [
+    { id: "ab", t: "frei ab", nw: true, w: (e) => e.ab, z: (e) => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : "") },
+    { id: "raum", t: "Raum", nw: true, w: (e) => raumRang(e.r), z: (e) => raumZelle(e.r) },
+    { id: "person", t: "Person", w: (e) => vollName(e.p) },
+    { id: "kreis", t: "Mitarbeiterkreis", w: (e) => e.pl.kreis, z: (e) => kreisZelle(e.pl) },
+    { id: "lab", t: "Laborbereich", w: (e) => e.pl.laborbereich, z: (e) => labZelle(e.pl) },
+    { id: "oe", t: "Organisationseinheit", w: (e) => e.pl.oe, z: (e) => oeZelle(e.pl) },
+    { id: "prof", t: "Professur", w: (e) => e.pl.professur, z: (e) => profZelle(e.pl) },
+    { id: "grund", t: "Grund", w: (e) => e.pl.grund },
+    { id: "stelle", t: "Stelle", w: stelleText },
+    { id: "danach", t: "dann frei im Raum", n: true, w: (e) => e.danach, z: (e) => e.danach == null ? "–" : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ""}` }
+  ];
+  var mitProf = () => pebenen(S.personal).some((e) => e.id === "professur");
+  var OHNE_PROF = "(ohne Professur)";
+  var passtProf = (wahl, v) => !wahl || (wahl === OHNE_PROF ? !v : v === wahl);
+  var fcSpalten = () => FC_SPALTEN.filter((c) => c.id !== "prof" || mitProf());
+  var passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.cl || e.pl.cluster === f.cl) && (!f.lab || e.pl.laborbereich === f.lab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
+  var forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter((e) => passtFc(e, S.fc));
+  var raum = (key) => S.raeume.find((r) => r.key === key);
+  var geb = (key) => raum(key)?.geb;
+  var planRaeume = (pl) => zuordnungen().filter((z) => z.pl === pl && z.nach != null).length;
+  function renderForecast() {
+    const da = !!S.personal;
+    $("#fcInhalt").classList.toggle("hidden", !da);
+    $("#fcLeer").classList.toggle("hidden", da);
+    if (!da) return;
+    if (!mitProf()) S.fc.prof = "";
+    const imGeb = raeumeMitPlan().filter((r) => !S.fc.geb || r.geb === S.fc.geb);
+    const nutzt = (r, f) => [...r.personen, ...r.ist?.personen || [], ...r.zugang || []].some((p) => p.pl && f(p.pl));
+    const clusterMitRaum = [...new Set(S.personal.map((p) => p.cluster))].filter((c) => c && imGeb.some((r) => r.soll != null && nutzt(r, (pl) => pl.cluster === c)));
+    if (S.fc.cl && !clusterMitRaum.includes(S.fc.cl)) S.fc.cl = "";
+    const hatRaum = (f) => imGeb.some((r) => r.soll != null && nutzt(r, (pl) => (!S.fc.cl || pl.cluster === S.fc.cl) && f(pl)));
+    const imCluster = S.personal.filter((p) => !S.fc.cl || p.cluster === S.fc.cl);
+    const labMitRaum = [...new Set(imCluster.map((p) => p.laborbereich))].filter((l) => l && hatRaum((pl) => pl.laborbereich === l));
+    if (S.fc.lab && !labMitRaum.includes(S.fc.lab)) S.fc.lab = "";
+    const imLab = (pl) => !S.fc.lab || pl.laborbereich === S.fc.lab;
+    const profMitRaum = [...new Set(imCluster.filter(imLab).map((p) => p.professur))].filter((v) => v && hatRaum((pl) => imLab(pl) && pl.professur === v));
+    if (hatRaum((pl) => imLab(pl) && !pl.professur)) profMitRaum.push(OHNE_PROF);
+    if (S.fc.prof && !profMitRaum.includes(S.fc.prof)) S.fc.prof = "";
+    const F = S.fc, alle = forecastListe(), bis = alle.filter((e) => e.ab <= F.ziel), jetzt = semesterNr(S.heute);
+    const plan = planAktiv(), raeume = imGeb, bel = belegungAm(raeume, freiwerdend(raeume, S.heute), F.ziel), betroffen2 = new Set(bis.map((e) => e.r.key));
+    const zugaenge = plan ? [...planStellen(), ...aenderungen()].filter((z) => z.nach != null && (z.ab == null || z.ab <= F.ziel) && (!F.geb || geb(z.nach) === F.geb) && (!F.cl || z.pl?.cluster === F.cl) && (!F.lab || z.pl?.laborbereich === F.lab) && passtProf(F.prof, z.pl?.professur)) : [];
+    zugaenge.forEach((z) => {
+      betroffen2.add(z.nach);
+      if (z.von != null) betroffen2.add(z.von);
+    });
+    const anzahl2 = plan ? SPLAN.items.length + aenderungen().length : 0;
+    $("#fcPlan").classList.toggle("hidden", !plan);
+    $("#fcPlan").innerHTML = plan ? `<b>Planung „${esc(SPLAN.name)}“ eingerechnet</b> (${nf0.format(anzahl2)} ${anzahl2 === 1 ? "Maßnahme" : "Maßnahmen"}). Umzüge haben kein Datum und gelten hier als vollzogen. Der Schalter PLAN oben zeigt wieder nur die eingelesenen Daten.` : "";
+    const wahl = (f, titel, leerText, werte) => `<label class="ctl">${titel} <select data-fcwahl="${f}"><option value="">${leerText}</option>${werte.map(([v, t]) => `<option value="${esc(v)}"${v === F[f] ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+    const eindeutig = (l) => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, "de")).map((v) => [v, v]);
+    const sem = Array.from({ length: SEMESTER }, (_, i) => jetzt + i);
+    $("#fcFilter").innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some((i) => semesterEnde(i) === F.ziel) ? "" : '<option value="">eigenes Datum</option>'}${sem.map((i) => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? " selected" : ""}>${semesterName(i)}</option>`).join("")}</select></label><label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` + wahl("geb", "Gebäude", "Alle", eindeutig(S.raeume.filter((r) => r.personen.length).map((r) => r.geb))) + wahl("cl", "Cluster", "Alle", eindeutig(clusterMitRaum)) + wahl("lab", "Laborbereich", "Alle", eindeutig(labMitRaum)) + (mitProf() ? wahl("prof", "Professur", "Alle", [...eindeutig(profMitRaum.filter((v) => v !== OHNE_PROF)), ...profMitRaum.includes(OHNE_PROF) ? [[OHNE_PROF, OHNE_PROF]] : []]) : "") + wahl("grund", "Grund", "Alle", [["Vertragsende", "Vertragsende"], ["Ruhestand", "Ruhestand"]]) + wahl("stelle", "Stelle", "Alle", [["true", STELLE.true], ["false", STELLE.false]]);
+    const eng = F.cl || F.lab || F.prof, auswahl2 = F.prof ? "der Professur" : F.lab ? "des Laborbereichs" : "des Clusters";
+    const passtK = (pl) => (!F.cl || pl.cluster === F.cl) && (!F.lab || pl.laborbereich === F.lab) && passtProf(F.prof, pl.professur);
+    const auswahlRaum = (r) => nutzt(r, passtK);
+    const belK = eng ? bel.filter((b) => auswahlRaum(b.r)) : bel, raeumeK = eng ? raeume.filter(auswahlRaum) : raeume;
+    const mitPlatz = bis.filter((e) => e.r.soll != null), leerNeu = bel.filter((b) => b.leerDann && !b.leerHeute && betroffen2.has(b.r.key));
+    const unbekannt = raeumeK.flatMap((r) => r.personen).filter((p) => !p.pl || p.pl.bis == null).length;
+    $("#fcKpis").innerHTML = [
+      ["Arbeitsplätze frei heute", sumBy(belK, (b) => b.freiHeute), eng ? `in den ${nf0.format(belK.length)} Räumen ${auswahl2}` : ""],
+      ["werden bis dahin verlassen", mitPlatz.length, `davon ${nf0.format(mitPlatz.filter((e) => e.pl.entfaellt).length)} ohne Nachbesetzung`],
+      [`frei am ${datumText(F.ziel)}`, sumBy(belK, (b) => b.freiDann), (eng ? `Räume ${auswahl2}, ` : F.grund || F.stelle ? "alle Einheiten, " : "") + (plan ? "mit eingerechneter Planung" : "wenn niemand nachrückt")],
+      ["Räume werden ganz leer", leerNeu.length, leerNeu.slice(0, 6).map((b) => esc(b.r.label)).join(", ") + (leerNeu.length > 6 ? " …" : "")],
+      ["Raumnutzungen ohne bekanntes Ende", unbekannt, "nicht im Forecast enthalten"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("");
+    const jeSem = sem.map((i) => {
+      const l = alle.filter((e) => Math.max(semesterNr(e.ab), jetzt) === i);
+      return { i, l, weg: l.filter((e) => e.pl.entfaellt).length };
+    }), max = Math.max(1, ...jeSem.map((x) => x.l.length));
+    $("#fcVerlauf").innerHTML = jeSem.map(({ i, l, weg }) => `<div class="bz sem${semesterBeginn(i) > F.ziel ? " spaeter" : ""}"><b>${semesterName(i)}</b><div class="bahn"><div class="stapel" style="width:${l.length / max * 100}%" data-tip="${esc(`${semesterName(i)}
+${weg} ohne Nachbesetzung
+${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg} 1 0;background:var(--s1)"></i>` : ""}${l.length - weg ? `<i style="flex:${l.length - weg} 1 0;background:var(--s0)"></i>` : ""}</div></div><span>${l.length || "–"}</span></div>`).join("");
+    $("#fcCount").textContent = `${nf0.format(bis.length)} Einträge bis ${datumText(F.ziel)}`;
+    $("#fcListe").innerHTML = bis.length ? tabelleHtml("fcListe", fcSpalten(), bis, { zeile: (e) => `class="click" data-raum="${esc(e.r.key)}" tabindex="0"` }) : '<p class="note">Bis zu diesem Datum wird nach den vorliegenden Daten nichts frei.</p>';
+    const rl = bel.filter((b) => betroffen2.has(b.r.key));
+    $("#fcRaeume").innerHTML = rl.length ? tabelleHtml("fcRaeume", [
+      { id: "raum", t: "Raum", nw: true, w: (b) => raumRang(b.r), z: (b) => raumZelle(b.r) },
+      { id: "bez", t: "Bezeichnung", w: (b) => b.r.name },
+      { id: "flaeche", t: "Fläche", n: true, w: (b) => b.r.flaeche, z: (b) => qm(b.r.flaeche) },
+      { id: "soll", t: "Arbeitsplätze", n: true, w: (b) => b.r.soll },
+      { id: "heute", t: "belegt heute", n: true, w: (b) => b.heute },
+      { id: "dann", t: "belegt dann", n: true, w: (b) => b.dann },
+      { id: "frei", t: "frei dann", n: true, w: (b) => b.freiDann, z: (b) => `${b.freiDann}${b.leerDann ? ' <span class="pill">Raum leer</span>' : ""}` }
+    ], rl, { zeile: (b) => `class="click" data-raum="${esc(b.r.key)}" tabindex="0"` }) : '<p class="note">Keine Räume mit Arbeitsplatzangabe betroffen.</p>';
+    $("#fcZugangKarte").classList.toggle("hidden", !zugaenge.length);
+    $("#fcZugang").innerHTML = zugaenge.length ? tabelleHtml("fcZugang", [
+      { id: "ab", t: "ab", nw: true, w: (z) => z.ab ?? 0, z: (z) => z.ab == null ? "ohne Datum" : datumText(z.ab) },
+      { id: "raum", t: "Raum", nw: true, w: (z) => raumRang(raum(z.nach)), z: (z) => raumZelle(raum(z.nach)) },
+      { id: "person", t: "Person oder Stelle", w: vollName },
+      { id: "art", t: "Art", w: (z) => z.stelle ? z.stelle.type === "nach" ? "Nachbesetzung" : "Neue Stelle" : z.neu ? "Neue Person" : `Umzug aus ${raum(z.von)?.label}` },
+      { id: "oe", t: "Organisationseinheit", w: (z) => z.oe, z: oeLink },
+      { id: "bis", t: "bis", nw: true, w: (z) => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: (z) => z.stelle && z.pl.bis == null ? "unbefristet" : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis) }
+    ], zugaenge, { zeile: (z) => `class="click" data-raum="${esc(z.nach)}" tabindex="0"` }) : "";
+    const ausgezogen = plan ? S.personal.filter((p) => p.raeume.length && planRaeume(p) === 0) : [];
+    const bedarf = [...planStellen().filter((z) => z.nach == null).map((z) => ({ ...z.pl, nachname: z.nachname, vorname: "" })), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter((p) => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
+    $("#fcBedarf").innerHTML = bedarf.length ? tabelleHtml("fcBedarf", [
+      { id: "person", t: "Person", w: vollName },
+      { id: "kreis", t: "Mitarbeiterkreis", w: (p) => p.kreis, z: kreisZelle },
+      { id: "lab", t: "Laborbereich", w: (p) => p.laborbereich, z: labZelle },
+      { id: "oe", t: "Organisationseinheit", w: (p) => p.oe, z: oeZelle },
+      ...mitProf() ? [{ id: "prof", t: "Professur", w: (p) => p.professur, z: profZelle }] : [],
+      { id: "beginn", t: "beschäftigt ab", nw: true, w: (p) => p.beginn > S.heute ? p.beginn : 0, z: (p) => p.beginn > S.heute ? datumText(p.beginn) : "bereits beschäftigt" },
+      { id: "bis", t: "bis", nw: true, w: (p) => p.bis, z: (p) => datumText(p.bis) }
+    ], bedarf) : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
+  }
+  var forecastCsv = () => {
+    const p = mitProf() ? (e) => [e.pl.professur] : () => [];
+    return toCsv([
+      ["Frei ab", "Raum", "Gebäude", "Nachname", "Vorname", "Mitarbeiterkreis", "Laborbereich", "Organisationseinheit", ...mitProf() ? ["Professur"] : [], "Grund", "Stelle", "Arbeitsplätze im Raum", "Dann frei", "Raum leer"],
+      ...sortiere("fcListe", FC_SPALTEN, forecastListe().filter((e) => e.ab <= S.fc.ziel)).map((e) => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, e.pl.oe, ...p(e), e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? "ja" : "nein"])
+    ]);
+  };
 
   // src/js/personal/plan/file.js
   var PLAN_FORMAT = "Fakultätsmanagement IuI – Planung";
@@ -7506,14 +7526,14 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     };
     $("#oeClose").onclick = closeOE;
     document.addEventListener("click", (e) => {
-      const a = e.target.closest?.("a[data-clfenster]");
+      const a = e.target.closest?.("a[data-fenster]");
       if (!a) return;
       e.preventDefault();
       e.stopPropagation();
-      showCluster(decodeURIComponent(a.dataset.clfenster), +a.dataset.clstag);
+      fensterKlick(a);
     }, true);
     document.addEventListener("keydown", (e) => {
-      if ((e.key === "Enter" || e.key === " ") && e.target.closest?.("a[data-clfenster]")) e.stopPropagation();
+      if ((e.key === "Enter" || e.key === " ") && e.target.closest?.("a[data-fenster]")) e.stopPropagation();
     }, true);
     $("#oeToList").onclick = () => {
       closeOE();

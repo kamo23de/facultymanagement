@@ -129,3 +129,15 @@ test('Cluster: Personen eines Clusters für das Fenster, über alle Einheiten hi
   assert.deepEqual(cl('Informatik'), ['Birke', 'Zeder'], 'nur aktive Verträge des Clusters');
   assert.deepEqual(cl('Technik'), ['Fichte']);
 });
+
+test('Mitarbeiterkreis: Personen eines Mitarbeiterkreises im Cluster oder in der ganzen Fakultät', () => {
+  const {get, S} = setup([
+    {name: 'Zeder', kreis: 'Wiss. Mitarbeiter/in'},
+    {name: 'Ahorn', kreis: 'Wiss. Mitarbeiter/in', cluster: 'Technik'},
+    {name: 'Esche', kreis: 'Wiss. Mitarbeiter/in', beginn: '01.01.2020', ende: '31.12.2023'},
+    {name: 'Birke', kreis: 'Professor/in'},
+  ]);
+  const kr = c => [...get('einheitPersonen')('kreis', c, 'Wiss. Mitarbeiter/in', S.today).map(r => r.name)];
+  assert.deepEqual(kr('Informatik'), ['Zeder']);
+  assert.deepEqual(kr(null), ['Ahorn', 'Zeder'], 'null: ganze Fakultät');
+});

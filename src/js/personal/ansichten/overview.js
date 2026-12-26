@@ -1,8 +1,8 @@
 // Ansicht Mitarbeiterkreise
-import {$, esc, nf0} from '../../kern/util.js';
+import {$, nf0} from '../../kern/util.js';
 import {inRestPeriod, isActive} from '../../kern/vertrag.js';
 import {css, fmtD, nf1, pctR, sumR} from '../util.js';
-import {clusterLink} from './oe-fenster.js';
+import {clusterLink, kreisLink} from './oe-fenster.js';
 import {PS} from '../state.js';
 import {kreisColor} from '../parse.js';
 import {clusterList, effVz, fmtV, isPartlyResting, restVz, snapshot, tot, unit, used} from '../model.js';
@@ -48,7 +48,7 @@ export function renderOverview() {
         plugins: {endLabels: {enabled: true, fmt: fmtV}, tooltip: {callbacks: {title: x => ks[x[0].dataIndex], label: x => ` ${fmtV(x.raw)} ${unit()}`}}}}});
   });
   // Tabelle
-  $('#ovTable').innerHTML = `<table><tr><th>Cluster</th>${ks.map(k => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join('')}<th class="n">Summe</th></tr>` +
-    cl.map(c => `<tr><td>${clusterLink(c, T)}</td>${ks.map(k => `<td class="n">${fmtV(tot(snap.cell[c + '\u0000' + k]))}</td>`).join('')}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join('') +
-    `<tr class="tot"><td>Fakultät</td>${ks.map(k => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join('')}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
+  $('#ovTable').innerHTML = `<table><tr><th>Cluster</th>${ks.map(k => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${kreisLink(null, k, T)}</th>`).join('')}<th class="n">Summe</th></tr>` +
+    cl.map(c => `<tr><td>${clusterLink(c, T)}</td>${ks.map(k => { const v = tot(snap.cell[c + '\u0000' + k]); return `<td class="n">${v ? kreisLink(c, k, T, fmtV(v)) : fmtV(v)}</td>`; }).join('')}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join('') +
+    `<tr class="tot"><td>Fakultät</td>${ks.map(k => { const v = tot(snap.byKreis[k]); return `<td class="n">${v ? kreisLink(null, k, T, fmtV(v)) : fmtV(v)}</td>`; }).join('')}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
 }

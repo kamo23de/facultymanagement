@@ -33,6 +33,8 @@ Alle Tabellen lassen sich per Klick auf eine Spaltenüberschrift sortieren; ein 
 
 **Personenfenster für Cluster:** In Mitarbeiterkreise (Tabelle und Kacheln), Betreuung & WiMi (beide Tabellen), Kapazität, Lehrverpflichtung (Tabelle je Cluster und Gruppen der Liste je Person) und der Detailansicht (Spalte „Cluster“) ist der Clustername ein Link. Er öffnet das Fenster mit allen Personen des Clusters mit aktivem Vertrag am Stichtag der Ansicht; ein Klick auf den Namen klappt eine Gruppe dabei nicht auf oder zu. „In Detailliste zeigen“ öffnet die Detailansicht des Clusters.
 
+**Personenfenster für Mitarbeiterkreise:** Ebenso öffnet ein Mitarbeiterkreis das Fenster mit seinen Personen mit aktivem Vertrag am Stichtag: in Mitarbeiterkreise (Spaltenköpfe und Summenzeile für die ganze Fakultät, Zahlen der Tabelle je Cluster), in Betreuung & WiMi (Zuordnung der Mitarbeiterkreise), in der Detailansicht (Gruppenüberschriften und Spalte, für den gewählten Cluster oder die ganze Fakultät), im Stellenplan (Überschriften bei Gliederung nach Mitarbeiterkreis), im Raum-Forecast und in der Raumbelegung (Spalte, je Cluster). „In Detailliste zeigen“ springt zur Gruppe des Mitarbeiterkreises.
+
 ### Diagramme exportieren
 
 Jedes Diagramm hat oben rechts den Button **⤓ PNG**. Er speichert das Diagramm als Bild in hoher Auflösung, mit Titel, Legende und einer Quellenzeile (Stichtag, Maßeinheit, gewählte Filter, ggf. DEMO/PLAN, Erstellungsdatum). Ganze Seiten lassen sich über den Druckdialog des Browsers als PDF speichern.
