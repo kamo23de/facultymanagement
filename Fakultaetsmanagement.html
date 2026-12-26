@@ -3970,6 +3970,48 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#issueTable").innerHTML = '<tr><th>Schwere</th><th>Blatt</th><th class="n">Zeile</th><th>Pers.-Nr.</th><th>Person / Studiengang</th><th>Feld</th><th>Befund</th></tr>' + F.slice(0, 2e3).map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${i.row ? esc(i.sheet) : ""}</td><td class="n">${i.row ?? ""}</td><td>${esc(i.pnr)}</td><td>${esc(i.person)}</td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("");
   }
 
+  // src/js/personal/ansichten/oe-fenster.js
+  var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
+  function oePersonen(c, oe, D) {
+    const rang = (r) => {
+      const i = CATS.indexOf(PS.catMap[kreisOf(r)]);
+      return i < 0 ? CATS.length : i;
+    };
+    return used().filter((r) => isActive(r, D) && clusterOf(r) === c && oeOf(r) === oe).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
+  }
+  function showOE(c, oe, D) {
+    const rs = oePersonen(c, oe, D), mitProf2 = rs.some((r) => r.prof), mitLab = rs.some((r) => r.labor), vz = PS.measure === "vzae";
+    const je = {};
+    rs.forEach((r) => {
+      const g = PS.catMap[kreisOf(r)] || "Sonstige";
+      je[g] = (je[g] || 0) + valAt(r, D);
+    });
+    $("#oeTitle").innerHTML = `${esc(oe)} <span class="note">· ${esc(c)}</span>`;
+    $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
+    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${mitLab ? "<th>Laborbereich</th>" : ""}${mitProf2 ? "<th>Professur</th>" : ""}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${mitLab ? `<td>${esc(r.labor || "")}</td>` : ""}${mitProf2 ? `<td>${esc(r.prof || "")}</td>` : ""}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
+    $$("#oeBody [data-oerow]").forEach((el) => {
+      const auf = () => {
+        closeOE();
+        showPerson(+el.dataset.oerow);
+      };
+      el.onclick = auf;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          auf();
+        }
+      };
+    });
+    $("#oeOverlay").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("#oeClose").focus();
+  }
+  function closeOE() {
+    $("#oeOverlay").classList.add("hidden");
+    document.body.style.overflow = "";
+    $("#oeBody").innerHTML = "";
+  }
+
   // src/js/personal/charts.js
   var charts = {};
   var endLabels = {
@@ -4598,7 +4640,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       return g ? `${esc(g.label)} <span class="note">${g.ref}</span>` : "Grund nicht erkannt";
     };
     $("#lvGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
-    LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf };
+    LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf, D };
     drawLvPersons();
     renderLehre(inAuswahl);
     renderDokuAuswahl();
@@ -4731,6 +4773,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   var lvDiff = (x) => x.deputat == null ? null : x.gruppe.art === "regel" ? r2(x.deputat - x.soll) : x.gruppe.art === "hoechst" && x.deputat > x.basis + 5e-3 ? r2(x.deputat - x.basis) : null;
   var LV_COLS = [
     ["name", "Name", (o) => [o.r.name, o.r.vorname].filter(Boolean).join(", ")],
+    ["oe", "Organisationseinheit", (o) => oeOf(o.r)],
     ["gruppe", "LVVO-Gruppe", (o) => o.x.gruppe.label],
     ["vz", "VZÄ", (o) => o.x.anteil, true],
     ["basis", "Regel / Höchst", (o) => o.x.basis, true],
@@ -4739,7 +4782,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     ["deputat", "Deputat", (o) => o.x.deputat, true],
     ["abw", "Abweichung", (o) => lvDiff(o.x), true]
   ];
-  var LV_LIST = { people: [], F: null, cf: null };
+  var LV_LIST = { people: [], F: null, cf: null, D: null };
   var lvPflicht = (x) => x.gruppe.art === "regel" ? x.basis : x.gruppe.art === "keine" ? 0 : x.deputat ?? 0;
   var LV_OPEN = /* @__PURE__ */ new Map();
   var LV_SORT = { key: null, dir: 1 };
@@ -4771,7 +4814,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     return sortByCols(people, LV_COLS, key, dir, base);
   }
   function drawLvPersons() {
-    const { people, F, cf } = LV_LIST, nf = (v) => nf1.format(v);
+    const { people, F, cf, D } = LV_LIST, nf = (v) => nf1.format(v);
     if (!people.length) {
       $("#lvPersons").innerHTML = '<p class="note">Keine Personen mit Lehrverpflichtung am Stichtag.</p>';
       return;
@@ -4788,7 +4831,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     };
     const arrow = (k) => LV_SORT.key === k ? LV_SORT.dir > 0 ? " ▲" : " ▼" : "";
     const head = `<tr>${LV_COLS.map(([k, l, , num]) => `<th class="sortable${num ? " n" : ""}" data-k="${k}" title="Sortieren – erneuter Klick kehrt die Richtung um">${l}${arrow(k)}</th>`).join("")}</tr>`;
-    const zeile = ({ r, x }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${esc(x.gruppe.label)}${x.quelle === "Spalte" ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ""}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ""}</td><td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === "hoechst" ? ' <span class="note">max.</span>' : ""}</td><td>${x.erm.map((e) => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(" – "))}">${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw || "unbekannt" }).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ""}`).join("<br>")}</td><td class="n">${x.soll == null ? "–" : nf(x.soll)}</td><td class="n">${x.deputat == null ? "–" : nf(x.deputat)}</td><td>${diffTxt(x)}</td></tr>`;
+    const zeile = ({ r, x }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + "\0" + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(oeOf(r))}</a></td><td>${esc(x.gruppe.label)}${x.quelle === "Spalte" ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ""}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ""}</td><td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === "hoechst" ? ' <span class="note">max.</span>' : ""}</td><td>${x.erm.map((e) => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(" – "))}">${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw || "unbekannt" }).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ""}`).join("<br>")}</td><td class="n">${x.soll == null ? "–" : nf(x.soll)}</td><td class="n">${x.deputat == null ? "–" : nf(x.deputat)}</td><td>${diffTxt(x)}</td></tr>`;
     const cls = [...new Set(people.map((o) => clusterOf(o.r)))].sort((a, b) => a.startsWith("(") - b.startsWith("(") || a.localeCompare(b, "de"));
     const sorted = sortLvPeople(people, F);
     const offen = (c) => LV_OPEN.has(c) ? LV_OPEN.get(c) : cls.length === 1 || !!cf;
@@ -4810,6 +4853,11 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $$("#lvPersons a[data-row]").forEach((a) => a.onclick = (e) => {
       e.preventDefault();
       showPerson(+a.dataset.row);
+    });
+    $$("#lvPersons a[data-lvoe]").forEach((a) => a.onclick = (e) => {
+      e.preventDefault();
+      const [c, oe] = decodeURIComponent(a.dataset.lvoe).split("\0");
+      showOE(c, oe, D);
     });
   }
   var ktFlags = (e) => [
@@ -4942,48 +4990,6 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       });
     });
     $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${esc(c)}</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.cell[c + "\0" + k]))}</td>`).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
-  }
-
-  // src/js/personal/ansichten/oe-fenster.js
-  var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
-  function oePersonen(c, oe, D) {
-    const rang = (r) => {
-      const i = CATS.indexOf(PS.catMap[kreisOf(r)]);
-      return i < 0 ? CATS.length : i;
-    };
-    return used().filter((r) => isActive(r, D) && clusterOf(r) === c && oeOf(r) === oe).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
-  }
-  function showOE(c, oe, D) {
-    const rs = oePersonen(c, oe, D), mitProf2 = rs.some((r) => r.prof), mitLab = rs.some((r) => r.labor), vz = PS.measure === "vzae";
-    const je = {};
-    rs.forEach((r) => {
-      const g = PS.catMap[kreisOf(r)] || "Sonstige";
-      je[g] = (je[g] || 0) + valAt(r, D);
-    });
-    $("#oeTitle").innerHTML = `${esc(oe)} <span class="note">· ${esc(c)}</span>`;
-    $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
-    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${mitLab ? "<th>Laborbereich</th>" : ""}${mitProf2 ? "<th>Professur</th>" : ""}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${mitLab ? `<td>${esc(r.labor || "")}</td>` : ""}${mitProf2 ? `<td>${esc(r.prof || "")}</td>` : ""}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
-    $$("#oeBody [data-oerow]").forEach((el) => {
-      const auf = () => {
-        closeOE();
-        showPerson(+el.dataset.oerow);
-      };
-      el.onclick = auf;
-      el.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          auf();
-        }
-      };
-    });
-    $("#oeOverlay").classList.remove("hidden");
-    document.body.style.overflow = "hidden";
-    $("#oeClose").focus();
-  }
-  function closeOE() {
-    $("#oeOverlay").classList.add("hidden");
-    document.body.style.overflow = "";
-    $("#oeBody").innerHTML = "";
   }
 
   // src/js/personal/ansichten/ratio.js
