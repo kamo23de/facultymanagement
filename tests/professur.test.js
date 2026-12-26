@@ -395,13 +395,17 @@ test('Raumfenster: Personen der Personalliste sind Links, „Als Tabelle“ zeig
   assert.doesNotMatch(elemente.get('#oeBody').innerHTML, /<th>Raum<\/th>/);
 });
 
-test('Raumorganisation: Laborbereiche sind Links auf das Personenfenster, andere Ebenen nicht', () => {
+test('Raumorganisation: Laborbereiche und Cluster sind Links auf das Personenfenster, andere Ebenen nicht', () => {
   const {S, html, elemente} = lade();
   S.nutz = {ebene: 'laborbereich', wahl: 'B1'};
   const t = html('org');
   assert.match(t, /<a href="#" data-nulab="B1" title="Personen des Laborbereichs anzeigen">B1<\/a>/);
   assert.match(t, /data-nulab="B1"[^>]*>Personen des Laborbereichs</);
   assert.doesNotMatch(t, /data-nulab="ohne Angabe"/);
+  S.nutz = {ebene: 'cluster', wahl: 'C1'};
+  const c = html('org');
+  assert.match(elemente.get('#nuTable').innerHTML, /<a href="#" data-fenster="cluster" data-fcl="C1"[^>]*>C1<\/a>/);
+  assert.match(c, /data-fenster="cluster"[^>]*>Personen des Clusters</);
   S.nutz = {ebene: 'oe', wahl: ''}; html('org');
-  assert.doesNotMatch(elemente.get('#nuTable').innerHTML, /data-nulab/);
+  assert.doesNotMatch(elemente.get('#nuTable').innerHTML, /data-nulab|data-fenster/);
 });
