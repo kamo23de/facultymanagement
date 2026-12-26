@@ -1,11 +1,14 @@
 // Ansicht „Gebäude & Flächen“: Flächen nach Nutzungsart, Räume je Etage, Raumliste
-import {$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../../kern/util.js';
+import {$, $$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {pebenen, PEBENEN, raumEinheiten} from '../../kern/personal.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
+import {inContract} from '../../kern/vertrag.js';
+import {closeOE} from '../../personal/ansichten/oe-fenster.js';
+import {showPerson} from '../../personal/ansichten/person.js';
 
 const farbe = id => `var(${nutzungById(id).color})`;
 /** Balken mit Flächenanteilen je Nutzungsart; breite = Anteil am größten Gebäude */
@@ -24,6 +27,8 @@ export function renderGebaeude() {
   if (S.geb && !gs.some(g => g.geb === S.geb)) S.geb = '';
   $('#gbSel').innerHTML = '<option value="">Alle Gebäude</option>' + gs.map(g => `<option${g.geb === S.geb ? ' selected' : ''}>${esc(g.geb)}</option>`).join('');
   const liste = S.geb ? S.raeume.filter(r => r.geb === S.geb) : S.raeume, k = kennzahlen(liste);
+  const pk = $('#gbPers'), np = S.geb ? gebPersonen(S.geb).length : 0;
+  pk.classList.toggle('hidden', !np); pk.dataset.gebpers = S.geb; pk.textContent = `Personen im Gebäude (${nf0.format(np)})`;
   $('#gbKpis').innerHTML = [['Räume', nf0.format(k.raeume), ''], ['Fläche', k.ohneFlaeche === k.raeume ? '–' : qm(k.flaeche), k.ohneFlaeche ? `${nf0.format(k.ohneFlaeche)} Räume ohne Flächenangabe` : 'alle Räume mit Flächenangabe'],
     ['Büroarbeitsplätze', k.apRaeume ? nf0.format(k.soll) : '–', k.apRaeume ? `in ${nf0.format(k.apRaeume)} Räumen` : 'keine Angaben'], ['davon frei', k.apRaeume ? nf0.format(k.frei) : '–', k.ueber ? `${nf0.format(k.ueber)} überzählig belegt` : '']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
@@ -32,7 +37,7 @@ export function renderGebaeude() {
 
   const max = Math.max(1, ...gs.map(g => g.flaeche));
   $('#gbBars').innerHTML = S.geb ? (k.flaeche ? balken(liste, 100) : '')
-    : gs.filter(g => g.flaeche).map(g => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join('');
+    : gs.filter(g => g.flaeche).map(g => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}${gebPersLink(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join('');
   if (!k.flaeche) $('#gbBars').innerHTML = '<p class="note">Für diese Auswahl sind keine Flächen hinterlegt.</p>';
   $('#gbNutz').innerHTML = tabelleHtml('nutzung', [
     {id: 'name', t: 'Nutzungsart', w: x => x.n.name, z: x => `<i class="sw" style="background:${farbe(x.n.id)}"></i>${x.n.name}`},
@@ -70,6 +75,35 @@ const raumSpalten = () => [
 /** Raumliste; id trennt die Sortierung der einzelnen Ansichten */
 export const raumTabelle = (id, liste) => tabelleHtml(id, raumSpalten(), liste, {zeile: r => `class="click" data-raum="${esc(r.key)}" tabindex="0"`});
 export const sortiereRaeume = (id, liste) => sortiere(id, raumSpalten(), liste);
+
+/** Personen eines Gebäudes laut Raumtabelle (Ist-Belegung), je Raum einmal, sortiert nach Name */
+export const gebPersonen = geb => S.raeume.filter(r => r.geb === geb).flatMap(r => r.personen.map(p => ({p, r})))
+  .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, 'de') || (a.p.vorname || '').localeCompare(b.p.vorname || '', 'de') || raumRang(a.r) - raumRang(b.r));
+/** Link „Personen“ zu einem Gebäude (Klick: main.js) */
+export const gebPersLink = geb => { const n = gebPersonen(geb).length;
+  return n ? ` <a href="#" class="note" data-gebpers="${esc(geb)}" title="Personen im Gebäude anzeigen">Personen (${nf0.format(n)})</a>` : ''; };
+/** Vertrag, den das Personenfenster zeigt: der laufende, sonst der letzte */
+const gebVertrag = pl => pl?.vertraege?.length ? (pl.vertraege.find(v => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1]) : null;
+/** Fenster „Personen im Gebäude“ (dasselbe Fenster wie für Organisationseinheiten); ein Klick auf eine Person öffnet ihr Personenfenster */
+export function zeigeGebPersonen(geb) {
+  const ps = gebPersonen(geb), raeume = new Set(ps.map(x => x.r.key)).size, ohne = ps.filter(x => !x.p.pl).length;
+  const mitLab = ps.some(x => x.p.pl?.laborbereich);
+  $('#oeTitle').innerHTML = `${esc(geb)} <span class="note">· Gebäude</span>`;
+  $('#oeSub').textContent = `${ps.length} ${ps.length === 1 ? 'Person' : 'Personen'} laut Raumtabelle in ${raeume} ${raeume === 1 ? 'Raum' : 'Räumen'}` +
+    (ohne ? ` · ${ohne} nicht in der Personalliste` : '');
+  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th><th>Raum</th><th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? '<th>Laborbereich</th>' : ''}<th>bis</th></tr>` +
+    ps.map(({p, r}) => { const pl = p.pl, v = gebVertrag(pl);
+      return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ''}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${pl ? '' : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td>` +
+        `<td class="nw">${esc(r.label)}</td><td>${esc(pl?.kreis || '')}</td><td>${esc(pl?.oe || p.oe || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}` +
+        `<td>${!pl ? '' : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`; }).join('') + '</table>'
+    : '<p class="note">Die Raumtabelle nennt für dieses Gebäude keine Personen.</p>';
+  $$('#oeBody [data-gebrow]').forEach(el => {
+    const auf = () => { closeOE(); showPerson(+el.dataset.gebrow); };
+    el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
+  });
+  $('#oeToList').classList.add('hidden');   // keine Detailansicht für Gebäude
+  $('#oeOverlay').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#oeClose').focus();
+}
 
 /** Raumfenster mit allen Angaben und den zugeordneten Personen */
 export function zeigeRaum(key) {

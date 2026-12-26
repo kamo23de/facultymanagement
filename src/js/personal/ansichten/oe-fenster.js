@@ -28,7 +28,7 @@ export const profPersonen = (c, prof, D) => einheitPersonen('prof', c, prof, D);
 /** Kompakte Personenliste als Overlay; ein Klick auf eine Zeile öffnet das Personenfenster.
  *  Die Tabelle nennt die jeweils anderen Einheiten (bei einer Organisationseinheit Laborbereich und Professur usw.). */
 function showEinheit(type, c, name, D) {
-  Object.assign(OEF, {type, c, oe: name});
+  Object.assign(OEF, {type, c, oe: name}); $('#oeToList').classList.remove('hidden');
   const rs = einheitPersonen(type, c, name, D), vz = PS.measure === 'vzae';
   const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
   const je = {}; rs.forEach(r => { const g = PS.catMap[kreisOf(r)] || 'Sonstige'; je[g] = (je[g] || 0) + valAt(r, D); });

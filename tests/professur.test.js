@@ -366,3 +366,17 @@ test('Raum-Forecast: Laborbereiche und Professuren ohne Raum mit Arbeitsplätzen
     }
   }
 });
+
+test('Gebäudefenster: Personen laut Raumtabelle, mit Raum und Angaben aus der Personalliste', () => {
+  const {get, elemente} = lade();
+  const ps = [...get('gebPersonen')('AA')].map(x => `${x.p.nachname} ${x.r.label}`);
+  assert.deepEqual(ps, ['Ahorn AA 0001', 'Buche AA 0001', 'Eibe AA 0002', 'Zeder AA 0003']);
+  elemente.set('#oeClose', {focus() {}});
+  get('zeigeGebPersonen')('AA');
+  assert.match(elemente.get('#oeSub').textContent, /^4 Personen laut Raumtabelle in 3 Räumen · 1 nicht in der Personalliste$/);
+  const t = elemente.get('#oeBody').innerHTML;
+  assert.equal((t.match(/data-gebrow=/g) || []).length, 3, 'nur Personen der Personalliste öffnen das Personenfenster');
+  assert.match(t, /Zeder, Kim <span class="pill sev-W">nicht in der Personalliste/);
+  assert.match(get('gebPersLink')('AA'), /Personen \(4\)/);
+  assert.equal(get('gebPersLink')('SB'), '', 'ohne Personen kein Link');
+});

@@ -543,7 +543,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 </section>
 
 <section class="view" id="v-geb">
-  <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label></div>
+  <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label><button id="gbPers" class="hidden" title="Alle Personen, die laut Raumtabelle in einem Raum des Gebäudes sitzen">Personen im Gebäude</button></div>
   <div class="kpis" id="gbKpis" data-inhalt></div>
   <div class="card"><div class="row"><h2>Fläche nach Nutzungsart</h2><button data-din>DIN 277 erläutert</button></div>
     <div class="legend" id="gbLegend" data-inhalt></div>
@@ -3500,41 +3500,6 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
   }
   var checkCsv = () => toCsv([["Art", "Thema", "Blatt", "Zeile", "Raum", "Befund"], ...sortiere("befunde", SPALTEN, S.issues).map((i) => [SEV[i.sev], i.thema, i.blatt, i.zeile, i.raum, i.msg])]);
 
-  // src/js/raeume/ansichten/campus.js
-  var KARTE = {
-    frei: { name: "Freie Arbeitsplätze", f: (g) => g.frei, fmt: (x) => nf0.format(x) },
-    flaeche: { name: "Fläche", f: (g) => g.flaeche, fmt: (x) => qm(x) },
-    raeume: { name: "Räume", f: (g) => g.raeume, fmt: (x) => nf0.format(x) }
-  };
-  var pfad = (p) => "M" + p.trim().split(" ").join("L") + "Z";
-  function renderCampus() {
-    const m = KARTE[S.karte], gs = nachGebaeude(S.raeume), by = new Map(gs.map((g) => [g.geb, g]));
-    const max = Math.max(1, ...gs.map(m.f));
-    const stufe = (v) => v <= 0 ? 12 : Math.round(25 + 75 * v / max);
-    const geb2 = Object.entries(GEBAEUDE).map(([id, g]) => {
-      const d = by.get(id);
-      const tip = d ? `Gebäude ${id}
-Freie Arbeitsplätze: ${nf0.format(d.frei)} von ${nf0.format(d.soll)}
-Fläche: ${qm(d.flaeche)}
-Räume: ${nf0.format(d.raeume)}` : `Gebäude ${id}
-Keine Räume in den Daten`;
-      return `<g class="geb${d ? " hat" : ""}" ${d ? `data-geb="${id}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ", "))}"` : ""} data-tip="${esc(tip)}"><path fill-rule="evenodd" d="${g.p.map(pfad).join("")}"${d ? ` style="fill:color-mix(in srgb,var(--s1) ${stufe(m.f(d))}%,var(--card))"` : ""}/><circle cx="${g.l[0]}" cy="${g.l[1]}" r="19"/><text x="${g.l[0]}" y="${g.l[1] + 7}">${id}</text></g>`;
-    }).join("");
-    $("#cpMap").innerHTML = `<svg viewBox="0 0 1848 1724" role="group" aria-label="Campusplan Westerberg">` + UMFELD.map((p) => `<path class="umfeld" d="${pfad(p)}"/>`).join("") + STRASSEN.map(([w, p]) => `<polyline class="str" stroke-width="${w}" points="${p}"/>`).join("") + NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join("") + ORTE.map((o) => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join("") + geb2 + "</svg>";
-    $("#cpLegend").innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
-    const k = kennzahlen(S.raeume), ap = (x) => k.apRaeume ? nf0.format(x) : "–";
-    $("#cpTable").innerHTML = tabelleHtml("campus", [
-      { id: "geb", t: "Gebäude", w: (g) => g.geb, z: (g) => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? "" : ' <span class="note">nicht auf dem Plan</span>'}` },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
-      { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
-      { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
-    ], gs, {
-      zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
-      fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`
-    });
-  }
-
   // src/js/raeume/ansichten/gebaeude.js
   var farbe = (id) => `var(${nutzungById(id).color})`;
   function balken(liste2, breite) {
@@ -3552,6 +3517,10 @@ ${l.length} Räume`)}"></i>` : "";
     if (S.geb && !gs.some((g) => g.geb === S.geb)) S.geb = "";
     $("#gbSel").innerHTML = '<option value="">Alle Gebäude</option>' + gs.map((g) => `<option${g.geb === S.geb ? " selected" : ""}>${esc(g.geb)}</option>`).join("");
     const liste2 = S.geb ? S.raeume.filter((r) => r.geb === S.geb) : S.raeume, k = kennzahlen(liste2);
+    const pk = $("#gbPers"), np = S.geb ? gebPersonen(S.geb).length : 0;
+    pk.classList.toggle("hidden", !np);
+    pk.dataset.gebpers = S.geb;
+    pk.textContent = `Personen im Gebäude (${nf0.format(np)})`;
     $("#gbKpis").innerHTML = [
       ["Räume", nf0.format(k.raeume), ""],
       ["Fläche", k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche), k.ohneFlaeche ? `${nf0.format(k.ohneFlaeche)} Räume ohne Flächenangabe` : "alle Räume mit Flächenangabe"],
@@ -3561,7 +3530,7 @@ ${l.length} Räume`)}"></i>` : "";
     const vorh = NUTZUNG.filter((n) => liste2.some((r) => r.nutzung === n.id));
     $("#gbLegend").innerHTML = nutzungLegende(liste2);
     const max = Math.max(1, ...gs.map((g) => g.flaeche));
-    $("#gbBars").innerHTML = S.geb ? k.flaeche ? balken(liste2, 100) : "" : gs.filter((g) => g.flaeche).map((g) => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join("");
+    $("#gbBars").innerHTML = S.geb ? k.flaeche ? balken(liste2, 100) : "" : gs.filter((g) => g.flaeche).map((g) => `<div class="bz click" data-geb="${esc(g.geb)}" tabindex="0"><b>${esc(g.geb)}${gebPersLink(g.geb)}</b><div class="bahn">${balken(g.liste, g.flaeche / max * 100)}</div><span>${qm(g.flaeche)}</span></div>`).join("");
     if (!k.flaeche) $("#gbBars").innerHTML = '<p class="note">Für diese Auswahl sind keine Flächen hinterlegt.</p>';
     $("#gbNutz").innerHTML = tabelleHtml(
       "nutzung",
@@ -3603,6 +3572,39 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
   ];
   var raumTabelle = (id, liste2) => tabelleHtml(id, raumSpalten(), liste2, { zeile: (r) => `class="click" data-raum="${esc(r.key)}" tabindex="0"` });
   var sortiereRaeume = (id, liste2) => sortiere(id, raumSpalten(), liste2);
+  var gebPersonen = (geb2) => S.raeume.filter((r) => r.geb === geb2).flatMap((r) => r.personen.map((p) => ({ p, r }))).sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || (a.p.vorname || "").localeCompare(b.p.vorname || "", "de") || raumRang(a.r) - raumRang(b.r));
+  var gebPersLink = (geb2) => {
+    const n = gebPersonen(geb2).length;
+    return n ? ` <a href="#" class="note" data-gebpers="${esc(geb2)}" title="Personen im Gebäude anzeigen">Personen (${nf0.format(n)})</a>` : "";
+  };
+  var gebVertrag = (pl) => pl?.vertraege?.length ? pl.vertraege.find((v) => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1] : null;
+  function zeigeGebPersonen(geb2) {
+    const ps = gebPersonen(geb2), raeume = new Set(ps.map((x) => x.r.key)).size, ohne = ps.filter((x) => !x.p.pl).length;
+    const mitLab = ps.some((x) => x.p.pl?.laborbereich);
+    $("#oeTitle").innerHTML = `${esc(geb2)} <span class="note">· Gebäude</span>`;
+    $("#oeSub").textContent = `${ps.length} ${ps.length === 1 ? "Person" : "Personen"} laut Raumtabelle in ${raeume} ${raeume === 1 ? "Raum" : "Räumen"}` + (ohne ? ` · ${ohne} nicht in der Personalliste` : "");
+    $("#oeBody").innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th><th>Raum</th><th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? "<th>Laborbereich</th>" : ""}<th>bis</th></tr>` + ps.map(({ p, r }) => {
+      const pl = p.pl, v = gebVertrag(pl);
+      return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ""}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${pl ? "" : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td><td class="nw">${esc(r.label)}</td><td>${esc(pl?.kreis || "")}</td><td>${esc(pl?.oe || p.oe || "")}</td>${mitLab ? `<td>${esc(pl?.laborbereich || "")}</td>` : ""}<td>${!pl ? "" : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`;
+    }).join("") + "</table>" : '<p class="note">Die Raumtabelle nennt für dieses Gebäude keine Personen.</p>';
+    $$("#oeBody [data-gebrow]").forEach((el) => {
+      const auf = () => {
+        closeOE();
+        showPerson(+el.dataset.gebrow);
+      };
+      el.onclick = auf;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          auf();
+        }
+      };
+    });
+    $("#oeToList").classList.add("hidden");
+    $("#oeOverlay").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("#oeClose").focus();
+  }
   function zeigeRaum(key) {
     const r = S.raeume.find((x) => x.key === key);
     if (!r) return;
@@ -3622,6 +3624,41 @@ Arbeitsplätze: ${r.belegt} von ${r.soll} belegt` : ""}`)}">${esc(r.label.slice(
     $("#rdTitle").textContent = "Raum " + r.label;
     $("#rdBody").innerHTML = "<dl>" + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("") + "</dl>" + (r.din ? "<p><button data-din>DIN 277 erläutert</button></p>" : "") + "<h3>Zugeordnete Personen</h3>" + (r.personen.length ? "<ul>" + r.personen.map((p) => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(", "))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(", "))}<br>Nutzung bis: ${p.pl.bis == null ? "kein Ende bekannt" : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ""}</li>`).join("") + "</ul>" : '<p class="note">Keine Personen eingetragen.</p>');
     $("#raumDlg").showModal();
+  }
+
+  // src/js/raeume/ansichten/campus.js
+  var KARTE = {
+    frei: { name: "Freie Arbeitsplätze", f: (g) => g.frei, fmt: (x) => nf0.format(x) },
+    flaeche: { name: "Fläche", f: (g) => g.flaeche, fmt: (x) => qm(x) },
+    raeume: { name: "Räume", f: (g) => g.raeume, fmt: (x) => nf0.format(x) }
+  };
+  var pfad = (p) => "M" + p.trim().split(" ").join("L") + "Z";
+  function renderCampus() {
+    const m = KARTE[S.karte], gs = nachGebaeude(S.raeume), by = new Map(gs.map((g) => [g.geb, g]));
+    const max = Math.max(1, ...gs.map(m.f));
+    const stufe = (v) => v <= 0 ? 12 : Math.round(25 + 75 * v / max);
+    const geb2 = Object.entries(GEBAEUDE).map(([id, g]) => {
+      const d = by.get(id);
+      const tip = d ? `Gebäude ${id}
+Freie Arbeitsplätze: ${nf0.format(d.frei)} von ${nf0.format(d.soll)}
+Fläche: ${qm(d.flaeche)}
+Räume: ${nf0.format(d.raeume)}` : `Gebäude ${id}
+Keine Räume in den Daten`;
+      return `<g class="geb${d ? " hat" : ""}" ${d ? `data-geb="${id}" tabindex="0" role="button" aria-label="${esc(tip.replace(/\n/g, ", "))}"` : ""} data-tip="${esc(tip)}"><path fill-rule="evenodd" d="${g.p.map(pfad).join("")}"${d ? ` style="fill:color-mix(in srgb,var(--s1) ${stufe(m.f(d))}%,var(--card))"` : ""}/><circle cx="${g.l[0]}" cy="${g.l[1]}" r="19"/><text x="${g.l[0]}" y="${g.l[1] + 7}">${id}</text></g>`;
+    }).join("");
+    $("#cpMap").innerHTML = `<svg viewBox="0 0 1848 1724" role="group" aria-label="Campusplan Westerberg">` + UMFELD.map((p) => `<path class="umfeld" d="${pfad(p)}"/>`).join("") + STRASSEN.map(([w, p]) => `<polyline class="str" stroke-width="${w}" points="${p}"/>`).join("") + NAMEN.map(([t, x, y, r]) => `<text class="strn" transform="translate(${x} ${y}) rotate(${r})">${t}</text>`).join("") + ORTE.map((o) => `<path class="ort" d="${pfad(o.p)}"/><text class="ortn" transform="translate(${o.l[0]} ${o.l[1]}) rotate(${o.d || 0})">${o.name}</text>`).join("") + geb2 + "</svg>";
+    $("#cpLegend").innerHTML = `<span>${m.name}: 0</span><i class="verlauf"></i><span>${m.fmt(max)}</span><span><i class="leer"></i>keine Räume in den Daten</span>`;
+    const k = kennzahlen(S.raeume), ap = (x) => k.apRaeume ? nf0.format(x) : "–";
+    $("#cpTable").innerHTML = tabelleHtml("campus", [
+      { id: "geb", t: "Gebäude", w: (g) => g.geb, z: (g) => `<b>${esc(g.geb)}</b>${GEBAEUDE[g.geb] ? "" : ' <span class="note">nicht auf dem Plan</span>'}${gebPersLink(g.geb)}` },
+      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
+      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.ohneFlaeche === g.raeume ? null : g.flaeche, z: (g) => g.ohneFlaeche === g.raeume ? "–" : qm(g.flaeche) },
+      { id: "soll", t: "Arbeitsplätze", n: true, w: (g) => g.apRaeume ? g.soll : null, z: (g) => g.apRaeume ? nf0.format(g.soll) : "–" },
+      { id: "frei", t: "frei", n: true, w: (g) => g.apRaeume ? g.frei : null, z: (g) => g.apRaeume ? nf0.format(g.frei) : "–" }
+    ], gs, {
+      zeile: (g) => `class="click" data-geb="${esc(g.geb)}" tabindex="0"`,
+      fuss: `<tr class="tot"><td>Summe</td><td class="n">${nf0.format(k.raeume)}</td><td class="n">${k.ohneFlaeche === k.raeume ? "–" : qm(k.flaeche)}</td><td class="n">${ap(k.soll)}</td><td class="n">${ap(k.frei)}</td></tr>`
+    });
   }
 
   // src/js/raeume/ansichten/frei.js
@@ -6843,6 +6880,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   }
   function showEinheit(type, c, name2, D) {
     Object.assign(OEF, { type, c, oe: name2 });
+    $("#oeToList").classList.remove("hidden");
     const rs = einheitPersonen(type, c, name2, D), vz = PS.measure === "vzae";
     const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
     const je = {};
@@ -7656,7 +7694,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     renderPlan();
   }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7686,6 +7724,9 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     else if (d.plundo) {
       zuruecknehmen(d.plundo);
       renderPlan();
+    } else if ("gebpers" in d) {
+      e.preventDefault();
+      zeigeGebPersonen(d.gebpers);
     } else if (d.fcprof) {
       e.preventDefault();
       const [c, p] = decodeURIComponent(d.fcprof).split("\0");
