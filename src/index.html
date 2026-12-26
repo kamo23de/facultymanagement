@@ -661,6 +661,12 @@
     <button id="dkPrint">Drucken / PDF</button><button id="dkSave">Als HTML speichern</button><button id="dkClose" aria-label="Schließen">✕ Schließen</button></div>
   <div id="dkBody" class="dk-body" data-inhalt></div>
 </div>
+<div id="oeOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="oeTitle">
+  <div class="pd-box oe-box">
+    <div class="pd-head"><div><h2 id="oeTitle" data-inhalt></h2><div class="note" id="oeSub" data-inhalt></div></div><button id="oeClose" aria-label="Schließen">✕ Schließen</button></div>
+    <div id="oeBody" class="scroll" data-inhalt></div>
+  </div>
+</div>
 <div id="pdOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
   <div class="pd-box">
     <div class="pd-head"><h2 id="pdTitle" data-inhalt></h2><span style="display:flex;gap:8px"><button id="pdToList" title="Person in der Detailansicht hervorheben">In Detailliste zeigen</button><button id="pdClose" aria-label="Schließen">✕ Schließen</button></span></div>

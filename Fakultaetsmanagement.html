@@ -255,6 +255,8 @@ tr.prow:hover td{background:var(--neutral-mid)}
 .pd-box{background:var(--card);color:var(--text-primary);border-radius:12px;max-width:900px;width:100%;padding:18px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 .pd-head{display:flex;align-items:center;gap:12px;justify-content:space-between;border-bottom:1px solid var(--grid);padding-bottom:10px;margin-bottom:12px}
 .pd-head h2{margin:0;font-size:18px}
+.oe-box{max-width:960px}#oeBody{max-height:70vh}
+table.kompakt td,table.kompakt th{padding:3px 8px;font-size:13px;white-space:nowrap}
 .pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:4px 28px}
 #pdBody h3{font-size:13px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 dl.pd{display:grid;grid-template-columns:170px 1fr;gap:5px 12px;margin:0;font-size:13.5px}
@@ -1031,6 +1033,12 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="dk-bar"><b>Dokumentation nach § 18 LVVO</b><span class="dk-sp"></span>
     <button id="dkPrint">Drucken / PDF</button><button id="dkSave">Als HTML speichern</button><button id="dkClose" aria-label="Schließen">✕ Schließen</button></div>
   <div id="dkBody" class="dk-body" data-inhalt></div>
+</div>
+<div id="oeOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="oeTitle">
+  <div class="pd-box oe-box">
+    <div class="pd-head"><div><h2 id="oeTitle" data-inhalt></h2><div class="note" id="oeSub" data-inhalt></div></div><button id="oeClose" aria-label="Schließen">✕ Schließen</button></div>
+    <div id="oeBody" class="scroll" data-inhalt></div>
+  </div>
 </div>
 <div id="pdOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pdTitle">
   <div class="pd-box">
@@ -4936,6 +4944,48 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#ovTable").innerHTML = `<table><tr><th>Cluster</th>${ks.map((k) => `<th class="n"><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</th>`).join("")}<th class="n">Summe</th></tr>` + cl.map((c) => `<tr><td>${esc(c)}</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.cell[c + "\0" + k]))}</td>`).join("")}<td class="n"><b>${fmtV(tot(snap.byCluster[c]))}</b></td></tr>`).join("") + `<tr class="tot"><td>Fakultät</td>${ks.map((k) => `<td class="n">${fmtV(tot(snap.byKreis[k]))}</td>`).join("")}<td class="n">${fmtV(snap.total)}</td></tr></table>`;
   }
 
+  // src/js/personal/ansichten/oe-fenster.js
+  var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
+  function oePersonen(c, oe, D) {
+    const rang = (r) => {
+      const i = CATS.indexOf(PS.catMap[kreisOf(r)]);
+      return i < 0 ? CATS.length : i;
+    };
+    return used().filter((r) => isActive(r, D) && clusterOf(r) === c && oeOf(r) === oe).sort((a, b) => rang(a) - rang(b) || oeName(a).localeCompare(oeName(b), "de"));
+  }
+  function showOE(c, oe, D) {
+    const rs = oePersonen(c, oe, D), mitProf2 = rs.some((r) => r.prof), mitLab = rs.some((r) => r.labor), vz = PS.measure === "vzae";
+    const je = {};
+    rs.forEach((r) => {
+      const g = PS.catMap[kreisOf(r)] || "Sonstige";
+      je[g] = (je[g] || 0) + valAt(r, D);
+    });
+    $("#oeTitle").innerHTML = `${esc(oe)} <span class="note">· ${esc(c)}</span>`;
+    $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
+    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${mitLab ? "<th>Laborbereich</th>" : ""}${mitProf2 ? "<th>Professur</th>" : ""}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${mitLab ? `<td>${esc(r.labor || "")}</td>` : ""}${mitProf2 ? `<td>${esc(r.prof || "")}</td>` : ""}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
+    $$("#oeBody [data-oerow]").forEach((el) => {
+      const auf = () => {
+        closeOE();
+        showPerson(+el.dataset.oerow);
+      };
+      el.onclick = auf;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          auf();
+        }
+      };
+    });
+    $("#oeOverlay").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    $("#oeClose").focus();
+  }
+  function closeOE() {
+    $("#oeOverlay").classList.add("hidden");
+    document.body.style.overflow = "";
+    $("#oeBody").innerHTML = "";
+  }
+
   // src/js/personal/ansichten/ratio.js
   function renderRatio() {
     const cur = semIdx(PS.today), sel = $("#raWhen"), prev = sel.value;
@@ -5063,9 +5113,19 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const o = staff[c], v = ratio(o.W, o.P);
       return `<tr class="tot"><td>${esc(c)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` + (hasOe ? oes.filter((q) => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, "de")).map((q) => {
         const qv = ratio(q.W, q.P);
-        return `<tr><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`;
+        return `<tr class="click" data-wmoe="${encodeURIComponent(c + "\0" + q.oe)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`;
       }).join("") : "");
     }).join("") + `<tr class="tot"><td>${FAK}</td><td class="n">${fmtV(WG.P)}</td><td class="n">${fmtV(WG.W)}</td><td class="n">${rc(avg)}</td><td></td><td class="n">100,00 %</td><td class="n">100,00 %</td></tr></table>`;
+    $$("#wmTable [data-wmoe]").forEach((el) => {
+      const [c, oe] = decodeURIComponent(el.dataset.wmoe).split("\0"), auf = () => showOE(c, oe, D);
+      el.onclick = auf;
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          auf();
+        }
+      };
+    });
     $("#catMapBox").innerHTML = `<table><tr><th>Mitarbeiterkreis (aus Daten)</th><th class="n">Datensätze</th><th>Zählt als</th></tr>` + PS.kreisOrder.map((k) => `<tr><td><span class="sw" style="background:${kreisColor(k)}"></span>${esc(k)}</td><td class="n">${PS.kreisCounts[k]}</td><td><select data-k="${esc(k)}">${CATS.map((c) => `<option${PS.catMap[k] === c ? " selected" : ""}>${c}</option>`).join("")}</select></td></tr>`).join("") + "</table>";
     $$("#catMapBox select").forEach((s) => s.onchange = () => {
       PS.catMap[s.dataset.k] = s.value;
@@ -7183,6 +7243,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   function leere() {
     closeDoku();
     closePerson();
+    closeOE();
     closePlanForm();
     gsClear();
     Object.keys(charts).forEach((id) => {
@@ -7362,7 +7423,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     }, 120);
     $("#gsInput").onkeydown = gsKey;
     document.addEventListener("keydown", (e) => {
-      if (!PS.raw || !PERSONAL_REITER.includes(S.tab) || !$("#pdOverlay").classList.contains("hidden") || document.querySelector("dialog[open]")) return;
+      if (!PS.raw || !PERSONAL_REITER.includes(S.tab) || !$("#pdOverlay").classList.contains("hidden") || !$("#oeOverlay").classList.contains("hidden") || document.querySelector("dialog[open]")) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
       if (e.key === "/" && !typing || e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
@@ -7373,8 +7434,13 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     $("#pdOverlay").onclick = (e) => {
       if (e.target.id === "pdOverlay") closePerson();
     };
+    $("#oeOverlay").onclick = (e) => {
+      if (e.target.id === "oeOverlay") closeOE();
+    };
+    $("#oeClose").onclick = closeOE;
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !$("#pdOverlay").classList.contains("hidden")) closePerson();
+      else if (e.key === "Escape" && !$("#oeOverlay").classList.contains("hidden")) closeOE();
       else if (e.key === "Escape" && !$("#dkOverlay").classList.contains("hidden")) closeDoku();
     });
     $("#dtOpen").onclick = () => {
