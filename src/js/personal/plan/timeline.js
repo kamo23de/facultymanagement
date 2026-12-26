@@ -6,8 +6,8 @@ import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {clusterList, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
 import {showPerson} from '../ansichten/person.js';
-import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from '../ansichten/detail.js';
-import {showOE} from '../ansichten/oe-fenster.js';
+import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labOf, oeOf, profOf} from '../ansichten/detail.js';
+import {showLab, showOE} from '../ansichten/oe-fenster.js';
 import {axis, legendHtml, mkChart} from '../charts.js';
 import {deletePlanItem, editPlanItem, openPlanForm} from './form.js';
 import {modFor, nachFor, planDesc, planFind, SPLAN} from './scenario.js';
@@ -81,15 +81,16 @@ export function renderTimeline() {
   const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.prof ? ' · ' + r.prof : '') + (r.labor ? ' · ' + r.labor : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
   $('#tlBox').innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map(g => {
     const list = top.filter(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
-    // Gliederung nach Organisationseinheit: Klick auf die Überschrift zeigt alle Personen der OE im Fenster
-    const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"` : ' class="tl-lbl"';
+    // Gliederung nach Organisationseinheit oder Laborbereich: Klick auf die Überschrift zeigt alle Personen der Einheit im Fenster
+    const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"`
+      : grp === 'labor' ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
     return `<div class="tl-grp"><div${oeAttr}>${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map(r => rowHtml(r, false) + kids(r).map(k => rowHtml(k, true)).join('')).join('');
   }).join('') : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + '</div>';
   $('#tlLegend').innerHTML = legendHtml(PS.kreisOrder.filter(k => rows.some(r => kreisOf(r) === k)).map(k => [kreisColor(k), k])) +
     '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
   $$('#tlBox .tl-lbl[data-person]').forEach(el => { if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person); });
-  $$('#tlBox [data-tloe]').forEach(el => {
-    const [c, oe] = decodeURIComponent(el.dataset.tloe).split('\u0000'), auf = () => showOE(c, oe, PS.today);
+  $$('#tlBox [data-tloe], #tlBox [data-tllab]').forEach(el => {
+    const lab = 'tllab' in el.dataset, [c, n] = decodeURIComponent(lab ? el.dataset.tllab : el.dataset.tloe).split('\u0000'), auf = () => (lab ? showLab : showOE)(c, n, PS.today);
     el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
   });
   $$('#tlBox .tl-bar, #tlBox .tl-gap').forEach(el => el.onclick = e => tlMenu(e, el.dataset.row ? +el.dataset.row : +el.dataset.gap));

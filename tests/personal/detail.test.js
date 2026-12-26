@@ -86,3 +86,18 @@ test('Betreuung & WiMi: Personen einer Organisationseinheit für das Fenster, na
   const namen = [...get('oePersonen')('Informatik', 'OE A', S.today).map(r => r.name)];
   assert.deepEqual(namen, ['Birke', 'Ahorn', 'Zeder'], 'nur aktive Verträge der OE im Cluster, Professuren zuerst');
 });
+
+test('Laborbereich: Personen eines Laborbereichs für das Fenster, ohne Laborbereich eigene Gruppe', () => {
+  const {get, S} = setup([
+    {labor: 'Labor X', oe: 'OE A', name: 'Zeder', kreis: 'Wiss. Mitarbeiter/in'},
+    {labor: 'Labor X', oe: 'OE B', name: 'Birke', kreis: 'Professor/in'},
+    {labor: 'Labor X', name: 'Esche', beginn: '01.01.2020', ende: '31.12.2023'},
+    {labor: 'Labor X', name: 'Fichte', cluster: 'Technik'},
+    {labor: 'Labor Y', name: 'Linde'},
+    {labor: '', name: 'Ulme'},
+  ]);
+  S.catMap['Professor/in'] = 'Professor/in';
+  const lab = (l) => [...get('labPersonen')('Informatik', l, S.today).map(r => r.name)];
+  assert.deepEqual(lab('Labor X'), ['Birke', 'Zeder'], 'nur aktive Verträge des Laborbereichs im Cluster, über Organisationseinheiten hinweg');
+  assert.deepEqual(lab('(ohne Laborbereich)'), ['Ulme']);
+});

@@ -6,7 +6,7 @@ import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
 import {showPerson} from './person.js';
-import {showOE} from './oe-fenster.js';
+import {showLab, showOE} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
@@ -233,6 +233,7 @@ export function renderDetailList() {
       case 'kw': return r.kw ? '<span class="pill" style="border-color:var(--s2)">kw</span>' : '';
       case 'status': return contractStatus(r).t;
       case 'cluster': return esc(clusterOf(r));
+      case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : '';
       case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || '')}</a>`;
       case 'name': return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : '') + esc(r.name) +
         (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + ' ' + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : '') +
@@ -244,7 +245,7 @@ export function renderDetailList() {
   };
   const T = PS.today;
   const groups = byLab
-    ? [...new Set(top.map(labKey))].sort(labSort).map(k => ({key: k, head: `<b>${esc(labLabel(k, !cf))}</b>`, list: top.filter(r => labKey(r) === k)}))
+    ? [...new Set(top.map(labKey))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-dtlab="${encodeURIComponent(k)}" title="Personen des Laborbereichs anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter(r => labKey(r) === k)}))
     : PS.kreisOrder.filter(k => top.some(r => kreisOf(r) === k)).map(k => ({key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${esc(k)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter(r => kreisOf(r) === k)}));
   $('#dtCount').textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, r => effVz(r, T)))} wirksame VZÄ`;
   $('#dtLists').innerHTML = groups.length ? groups.map(({head, list}) => {
@@ -262,6 +263,8 @@ export function renderDetailList() {
   $$('#dtLists tr.prow').forEach(tr => tr.onclick = () => showPerson(+tr.dataset.row));
   // Klick auf die Organisationseinheit: alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi)
   $$('#dtLists a[data-dtoe]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, oe] = decodeURIComponent(a.dataset.dtoe).split('\u0000'); showOE(c, oe, PS.today); });
+  // ebenso der Laborbereich (Spalte und Überschrift bei Gliederung nach Laborbereich)
+  $$('#dtLists a[data-dtlab]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, l] = decodeURIComponent(a.dataset.dtlab).split('\u0000'); showLab(c, l, PS.today); });
   $('#dtExpand').textContent = DT.expanded ? '◂ Reduzieren' : 'Erweitern ▸';
   const extNames = (isNarrow() ? 'Organisationseinheit, Laborbereich, ' : '') + (rows.some(r => r.prof) ? 'Professur, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
   $('#dtExpand').title = (DT.expanded ? 'Ausblenden: ' : 'Einblenden: ') + extNames;
