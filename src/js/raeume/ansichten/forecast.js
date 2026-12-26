@@ -10,12 +10,14 @@ import {planAktiv, SPLAN} from '../../personal/plan/scenario.js';
 
 const SEMESTER = 20;
 const raumZelle = r => `<b>${esc(r.label)}</b>`;
+/** Organisationseinheit als Link: ein Klick zeigt alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi) */
+const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
 const STELLE = {true: 'entfällt', false: 'voraussichtlich nachbesetzt'};
 const stelleText = e => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
 const FC_SPALTEN = [
   {id: 'ab', t: 'frei ab', nw: true, w: e => e.ab, z: e => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : '')},
   {id: 'raum', t: 'Raum', nw: true, w: e => raumRang(e.r), z: e => raumZelle(e.r)}, {id: 'person', t: 'Person', w: e => vollName(e.p)}, {id: 'kreis', t: 'Mitarbeiterkreis', w: e => e.pl.kreis},
-  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe}, {id: 'prof', t: 'Professur', w: e => e.pl.professur}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
+  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe, z: e => oeZelle(e.pl)}, {id: 'prof', t: 'Professur', w: e => e.pl.professur}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
   {id: 'danach', t: 'dann frei im Raum', n: true, w: e => e.danach, z: e => e.danach == null ? '–' : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ''}`}
 ];
 /** Professur nur, wenn die Personalliste sie ausdrücklich nennt */
@@ -97,12 +99,12 @@ export function renderForecast() {
 
   $('#fcZugangKarte').classList.toggle('hidden', !zugaenge.length);
   $('#fcZugang').innerHTML = zugaenge.length ? tabelleHtml('fcZugang', [{id: 'ab', t: 'ab', nw: true, w: z => z.ab ?? 0, z: z => z.ab == null ? 'ohne Datum' : datumText(z.ab)}, {id: 'raum', t: 'Raum', nw: true, w: z => raumRang(raum(z.nach)), z: z => raumZelle(raum(z.nach))},
-    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe},
+    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, z: z => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe)},
     {id: 'bis', t: 'bis', nw: true, w: z => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: z => z.stelle && z.pl.bis == null ? 'unbefristet' : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis)}], zugaenge, {zeile: z => `class="click" data-raum="${esc(z.nach)}" tabindex="0"`}) : '';
 
   const ausgezogen = plan ? S.personal.filter(p => p.raeume.length && planRaeume(p) === 0) : [];
   const bedarf = [...planStellen().filter(z => z.nach == null).map(z => ({...z.pl, nachname: z.nachname, vorname: ''})), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter(p => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && passtProf(F.prof, p.professur));
-  $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: p => p.oe},
+  $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich}, {id: 'oe', t: 'Organisationseinheit', w: p => p.oe, z: oeZelle},
     ...(mitProf() ? [{id: 'prof', t: 'Professur', w: p => p.professur}] : []),
     {id: 'beginn', t: 'beschäftigt ab', nw: true, w: p => p.beginn > S.heute ? p.beginn : 0, z: p => p.beginn > S.heute ? datumText(p.beginn) : 'bereits beschäftigt'}, {id: 'bis', t: 'bis', nw: true, w: p => p.bis, z: p => datumText(p.bis)}], bedarf)
     : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
