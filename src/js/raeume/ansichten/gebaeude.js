@@ -85,23 +85,29 @@ export const gebPersLink = geb => { const n = gebPersonen(geb).length;
 /** Vertrag, den das Personenfenster zeigt: der laufende, sonst der letzte */
 const gebVertrag = pl => pl?.vertraege?.length ? (pl.vertraege.find(v => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1]) : null;
 /** Fenster „Personen im Gebäude“ (dasselbe Fenster wie für Organisationseinheiten); ein Klick auf eine Person öffnet ihr Personenfenster */
-export function zeigeGebPersonen(geb) {
-  const ps = gebPersonen(geb), raeume = new Set(ps.map(x => x.r.key)).size, ohne = ps.filter(x => !x.p.pl).length;
+export const zeigeGebPersonen = geb => ortFenster(`${esc(geb)} <span class="note">· Gebäude</span>`, gebPersonen(geb), true);
+/** Dasselbe Fenster für einen Raum (aus dem Raumfenster, Knopf „Als Tabelle“) */
+export function zeigeRaumPersonen(key) {
+  const r = S.raeume.find(x => x.key === key); if (!r) return;
+  ortFenster(`Raum ${esc(r.label)} <span class="note">· ${esc(r.name || nutzungById(r.nutzung).name)}</span>`, gebPersonen(r.geb).filter(x => x.r === r), false);
+}
+function ortFenster(titel, ps, mitRaum) {
+  const raeume = new Set(ps.map(x => x.r.key)).size, ohne = ps.filter(x => !x.p.pl).length;
   const mitLab = ps.some(x => x.p.pl?.laborbereich);
-  $('#oeTitle').innerHTML = `${esc(geb)} <span class="note">· Gebäude</span>`;
-  $('#oeSub').textContent = `${ps.length} ${ps.length === 1 ? 'Person' : 'Personen'} laut Raumtabelle in ${raeume} ${raeume === 1 ? 'Raum' : 'Räumen'}` +
+  $('#oeTitle').innerHTML = titel;
+  $('#oeSub').textContent = `${ps.length} ${ps.length === 1 ? 'Person' : 'Personen'} laut Raumtabelle${mitRaum ? ` in ${raeume} ${raeume === 1 ? 'Raum' : 'Räumen'}` : ''}` +
     (ohne ? ` · ${ohne} nicht in der Personalliste` : '');
-  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th><th>Raum</th><th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? '<th>Laborbereich</th>' : ''}<th>bis</th></tr>` +
+  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? '<th>Raum</th>' : ''}<th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? '<th>Laborbereich</th>' : ''}<th>bis</th></tr>` +
     ps.map(({p, r}) => { const pl = p.pl, v = gebVertrag(pl);
       return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ''}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${pl ? '' : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td>` +
-        `<td class="nw">${esc(r.label)}</td><td>${esc(pl?.kreis || '')}</td><td>${esc(pl?.oe || p.oe || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}` +
+        `${mitRaum ? `<td class="nw">${esc(r.label)}</td>` : ''}<td>${esc(pl?.kreis || '')}</td><td>${esc(pl?.oe || p.oe || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}` +
         `<td>${!pl ? '' : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`; }).join('') + '</table>'
-    : '<p class="note">Die Raumtabelle nennt für dieses Gebäude keine Personen.</p>';
+    : '<p class="note">Die Raumtabelle nennt hier keine Personen.</p>';
   $$('#oeBody [data-gebrow]').forEach(el => {
     const auf = () => { closeOE(); showPerson(+el.dataset.gebrow); };
     el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
   });
-  $('#oeToList').classList.add('hidden');   // keine Detailansicht für Gebäude
+  $('#oeToList').classList.add('hidden');   // keine Detailansicht für Gebäude und Räume
   $('#oeOverlay').classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('#oeClose').focus();
 }
 
@@ -121,6 +127,8 @@ export function zeigeRaum(key) {
   if (r.professurFl) z.push(['Professur laut Flächenliste', r.professurFl.join(', ')]);
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +
-    (r.personen.length ? '<ul>' + r.personen.map(p => `<li>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`).join('') + '</ul>' : '<p class="note">Keine Personen eingetragen.</p>');
+    (r.personen.length ? '<ul>' + r.personen.map(p => { const v = gebVertrag(p.pl), n = esc([p.nachname, p.vorname].filter(Boolean).join(', '));
+      return `<li>${v ? `<a href="#" data-raumpers="${v.row}" title="Personenfenster öffnen">${n}</a>` : n}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`; }).join('') + '</ul>' +
+      `<p><button data-raumtab="${esc(r.key)}" title="Dieselben Personen als kompakte Tabelle">Als Tabelle</button></p>` : '<p class="note">Keine Personen eingetragen.</p>');
   $('#raumDlg').showModal();
 }

@@ -380,3 +380,17 @@ test('Gebäudefenster: Personen laut Raumtabelle, mit Raum und Angaben aus der P
   assert.match(get('gebPersLink')('AA'), /Personen \(4\)/);
   assert.equal(get('gebPersLink')('SB'), '', 'ohne Personen kein Link');
 });
+
+test('Raumfenster: Personen der Personalliste sind Links, „Als Tabelle“ zeigt das kompakte Fenster des Raums', () => {
+  const {get, elemente} = lade();
+  elemente.set('#raumDlg', {showModal() {}}); elemente.set('#oeClose', {focus() {}});
+  get('zeigeRaum')('AA0003');
+  assert.doesNotMatch(elemente.get('#rdBody').innerHTML, /data-raumpers/, 'Zeder steht nicht in der Personalliste');
+  get('zeigeRaum')('AA0001');
+  const t = elemente.get('#rdBody').innerHTML;
+  assert.equal((t.match(/data-raumpers="\d+"/g) || []).length, 2);
+  assert.match(t, /data-raumtab="AA0001"/);
+  get('zeigeRaumPersonen')('AA0001');
+  assert.equal(elemente.get('#oeSub').textContent, '2 Personen laut Raumtabelle');
+  assert.doesNotMatch(elemente.get('#oeBody').innerHTML, /<th>Raum<\/th>/);
+});
