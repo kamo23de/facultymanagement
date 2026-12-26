@@ -81,7 +81,7 @@ export const gebPersonen = geb => S.raeume.filter(r => r.geb === geb).flatMap(r 
   .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, 'de') || (a.p.vorname || '').localeCompare(b.p.vorname || '', 'de') || raumRang(a.r) - raumRang(b.r));
 /** Link „Personen“ zu einem Gebäude (Klick: main.js) */
 export const gebPersLink = geb => { const n = gebPersonen(geb).length;
-  return n ? ` <a href="#" class="note" data-gebpers="${esc(geb)}" title="Personen im Gebäude anzeigen">Personen (${nf0.format(n)})</a>` : ''; };
+  return n ? ` <a href="#" class="note" data-gebpers="${esc(geb)}" title="${nf0.format(n)} ${n === 1 ? 'Person' : 'Personen'} im Gebäude anzeigen">${nf0.format(n)}</a>` : ''; };
 /** Vertrag, den das Personenfenster zeigt: der laufende, sonst der letzte */
 const gebVertrag = pl => pl?.vertraege?.length ? (pl.vertraege.find(v => inContract(v, S.heute)) || pl.vertraege[pl.vertraege.length - 1]) : null;
 /** Fenster „Personen im Gebäude“ (dasselbe Fenster wie für Organisationseinheiten); ein Klick auf eine Person öffnet ihr Personenfenster */

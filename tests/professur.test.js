@@ -377,7 +377,7 @@ test('Gebäudefenster: Personen laut Raumtabelle, mit Raum und Angaben aus der P
   const t = elemente.get('#oeBody').innerHTML;
   assert.equal((t.match(/data-gebrow=/g) || []).length, 3, 'nur Personen der Personalliste öffnen das Personenfenster');
   assert.match(t, /Zeder, Kim <span class="pill sev-W">nicht in der Personalliste/);
-  assert.match(get('gebPersLink')('AA'), /Personen \(4\)/);
+  assert.match(get('gebPersLink')('AA'), /title="4 Personen im Gebäude anzeigen">4<\/a>/);
   assert.equal(get('gebPersLink')('SB'), '', 'ohne Personen kein Link');
 });
 
