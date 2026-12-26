@@ -101,3 +101,18 @@ test('Laborbereich: Personen eines Laborbereichs für das Fenster, ohne Laborber
   assert.deepEqual(lab('Labor X'), ['Birke', 'Zeder'], 'nur aktive Verträge des Laborbereichs im Cluster, über Organisationseinheiten hinweg');
   assert.deepEqual(lab('(ohne Laborbereich)'), ['Ulme']);
 });
+
+test('Professur: Personen einer Professur für das Fenster, über Laborbereiche und Organisationseinheiten hinweg', () => {
+  const {get, S} = setup([
+    {prof: 'Prof. Robotik', labor: 'Labor X', oe: 'OE A', name: 'Zeder', kreis: 'Wiss. Mitarbeiter/in'},
+    {prof: 'Prof. Robotik', labor: 'Labor Y', oe: 'OE B', name: 'Birke', kreis: 'Professor/in'},
+    {prof: 'Prof. Robotik', name: 'Esche', beginn: '01.01.2020', ende: '31.12.2023'},
+    {prof: 'Prof. Robotik', name: 'Fichte', cluster: 'Technik'},
+    {prof: 'Prof. Sensorik', name: 'Linde'},
+    {name: 'Ulme'},
+  ], {header: [...HEADER, 'Professur']});
+  S.catMap['Professor/in'] = 'Professor/in';
+  const prof = (p) => [...get('profPersonen')('Informatik', p, S.today).map(r => r.name)];
+  assert.deepEqual(prof('Prof. Robotik'), ['Birke', 'Zeder'], 'nur aktive Verträge der Professur im Cluster');
+  assert.deepEqual(prof('(ohne Professur)'), ['Ulme']);
+});

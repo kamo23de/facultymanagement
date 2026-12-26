@@ -3505,6 +3505,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
   var raumZelle = (r) => `<b>${esc(r.label)}</b>`;
   var oeZelle = (pl) => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || "");
   var labZelle = (pl) => pl?.laborbereich ? `<a href="#" data-fclab="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.laborbereich)}" title="Personen des Laborbereichs anzeigen">${esc(pl.laborbereich)}</a>` : esc(pl?.laborbereich || "");
+  var profZelle = (pl) => pl?.professur ? `<a href="#" data-fcprof="${encodeURIComponent((pl.cluster || "(ohne Cluster)") + "\0" + pl.professur)}" title="Personen der Professur anzeigen">${esc(pl.professur)}</a>` : esc(pl?.professur || "");
   var oeLink = (z) => z.pl && z.pl.oe === z.oe ? oeZelle(z.pl) : esc(z.oe);
   var STELLE = { true: "entfällt", false: "voraussichtlich nachbesetzt" };
   var stelleText = (e) => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumText(e.pl.nachAb)}` : STELLE[e.pl.entfaellt];
@@ -3515,7 +3516,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
     { id: "kreis", t: "Mitarbeiterkreis", w: (e) => e.pl.kreis },
     { id: "lab", t: "Laborbereich", w: (e) => e.pl.laborbereich, z: (e) => labZelle(e.pl) },
     { id: "oe", t: "Organisationseinheit", w: (e) => e.pl.oe, z: (e) => oeZelle(e.pl) },
-    { id: "prof", t: "Professur", w: (e) => e.pl.professur },
+    { id: "prof", t: "Professur", w: (e) => e.pl.professur, z: (e) => profZelle(e.pl) },
     { id: "grund", t: "Grund", w: (e) => e.pl.grund },
     { id: "stelle", t: "Stelle", w: stelleText },
     { id: "danach", t: "dann frei im Raum", n: true, w: (e) => e.danach, z: (e) => e.danach == null ? "–" : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ""}` }
@@ -3609,7 +3610,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       { id: "kreis", t: "Mitarbeiterkreis", w: (p) => p.kreis },
       { id: "lab", t: "Laborbereich", w: (p) => p.laborbereich, z: labZelle },
       { id: "oe", t: "Organisationseinheit", w: (p) => p.oe, z: oeZelle },
-      ...mitProf() ? [{ id: "prof", t: "Professur", w: (p) => p.professur }] : [],
+      ...mitProf() ? [{ id: "prof", t: "Professur", w: (p) => p.professur, z: profZelle }] : [],
       { id: "beginn", t: "beschäftigt ab", nw: true, w: (p) => p.beginn > S.heute ? p.beginn : 0, z: (p) => p.beginn > S.heute ? datumText(p.beginn) : "bereits beschäftigt" },
       { id: "bis", t: "bis", nw: true, w: (p) => p.bis, z: (p) => datumText(p.bis) }
     ], bedarf) : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
@@ -3975,7 +3976,9 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
 
   // src/js/personal/ansichten/oe-fenster.js
   var OEF = { type: "oe", c: null, oe: null };
-  var fensterSchluessel = (type) => type === "labor" ? labOf : oeOf;
+  var fensterSchluessel = (type) => ({ labor: labOf, prof: profOf })[type] || oeOf;
+  var FENSTER_SPALTEN = [["labor", "Laborbereich", (r) => r.labor], ["oe", "Organisationseinheit", (r) => r.oe], ["prof", "Professur", (r) => r.prof]];
+  var FENSTER_ART = { oe: "", labor: "Laborbereich · ", prof: "Professur · " };
   var oeName = (r) => [r.name, r.vorname].filter(Boolean).join(", ");
   function einheitPersonen(type, c, name2, D) {
     const rang = (r) => {
@@ -3986,16 +3989,16 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   }
   function showEinheit(type, c, name2, D) {
     Object.assign(OEF, { type, c, oe: name2 });
-    const rs = einheitPersonen(type, c, name2, D), mitProf2 = rs.some((r) => r.prof), vz = PS.measure === "vzae";
-    const [sp, wert] = type === "oe" ? ["Laborbereich", (r) => r.labor] : ["Organisationseinheit", (r) => r.oe], mitSp = rs.some(wert);
+    const rs = einheitPersonen(type, c, name2, D), vz = PS.measure === "vzae";
+    const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && rs.some(w));
     const je = {};
     rs.forEach((r) => {
       const g = PS.catMap[kreisOf(r)] || "Sonstige";
       je[g] = (je[g] || 0) + valAt(r, D);
     });
-    $("#oeTitle").innerHTML = `${esc(name2)} <span class="note">· ${type === "labor" ? "Laborbereich · " : ""}${esc(c)}</span>`;
+    $("#oeTitle").innerHTML = `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${esc(c)}</span>`;
     $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "");
-    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${mitSp ? `<th>${sp}</th>` : ""}${mitProf2 ? "<th>Professur</th>" : ""}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${mitSp ? `<td>${esc(wert(r) || "")}</td>` : ""}${mitProf2 ? `<td>${esc(r.prof || "")}</td>` : ""}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
+    $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
     $$("#oeBody [data-oerow]").forEach((el) => {
       const auf = () => {
         closeOE();
@@ -4015,6 +4018,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
   }
   var showOE = (c, oe, D) => showEinheit("oe", c, oe, D);
   var showLab = (c, lab, D) => showEinheit("labor", c, lab, D);
+  var showProf = (c, prof, D) => showEinheit("prof", c, prof, D);
   function closeOE() {
     $("#oeOverlay").classList.add("hidden");
     document.body.style.overflow = "";
@@ -5778,15 +5782,16 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     const rowHtml = (r, child) => `<div class="tl-row${child ? " child" : ""}"><div class="tl-lbl${r.plan ? "" : " click"}" data-person="${r.plan ? "" : r.row}" title="${esc(kreisOf(r) + " · " + clusterOf(r) + (r.oe ? " · " + r.oe : "") + (r.prof ? " · " + r.prof : "") + (r.labor ? " · " + r.labor : ""))}">${child ? "↳ " : ""}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
     $("#tlBox").innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map((g) => {
       const list = top.filter((r) => (cf ? "" : clusterOf(r) + " › ") + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, "de"));
-      const oeAttr = grp === "oe" ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + "\0" + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"` : grp === "labor" ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + "\0" + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
+      const oeAttr = grp === "oe" ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + "\0" + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"` : grp === "prof" ? ` class="tl-lbl click" data-tlprof="${encodeURIComponent(clusterOf(list[0]) + "\0" + profOf(list[0]))}" tabindex="0" title="Personen der Professur anzeigen"` : grp === "labor" ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + "\0" + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
       return `<div class="tl-grp"><div${oeAttr}>${esc(g)} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map((r) => rowHtml(r, false) + kids(r).map((k) => rowHtml(k, true)).join("")).join("");
     }).join("") : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + "</div>";
     $("#tlLegend").innerHTML = legendHtml(PS.kreisOrder.filter((k) => rows.some((r) => kreisOf(r) === k)).map((k) => [kreisColor(k), k])) + '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
     $$("#tlBox .tl-lbl[data-person]").forEach((el) => {
       if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person);
     });
-    $$("#tlBox [data-tloe], #tlBox [data-tllab]").forEach((el) => {
-      const lab = "tllab" in el.dataset, [c, n] = decodeURIComponent(lab ? el.dataset.tllab : el.dataset.tloe).split("\0"), auf = () => (lab ? showLab : showOE)(c, n, PS.today);
+    $$("#tlBox [data-tloe], #tlBox [data-tllab], #tlBox [data-tlprof]").forEach((el) => {
+      const art = "tllab" in el.dataset ? "tllab" : "tlprof" in el.dataset ? "tlprof" : "tloe", zeige = { tloe: showOE, tllab: showLab, tlprof: showProf }[art];
+      const [c, n] = decodeURIComponent(el.dataset[art]).split("\0"), auf = () => zeige(c, n, PS.today);
       el.onclick = auf;
       el.onkeydown = (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -6153,7 +6158,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       const u = x.u;
       return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
-      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · ${x.type === "prof" ? "öffnet die Detailansicht" : "zeigt die Personen"}</span></div>`;
+      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · zeigt die Personen</span></div>`;
     };
     const shownGroups = groups.filter((g) => g.all.length);
     list.innerHTML = (shownGroups.length ? shownGroups.map((g) => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ""}</div>` + g.shown.map(item).join("")).join("") : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some((r) => r.prof) ? ", keine Organisationseinheit und keine Professur" : " und keine Organisationseinheit"} gefunden.</div>`) + (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? " – weiter tippen oder Tab drücken" : ""} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : "");
@@ -6174,11 +6179,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       return;
     }
     gsClear();
-    if (it.type === "oe" || it.type === "labor") {
-      (it.type === "oe" ? showOE : showLab)(it.u.cluster, it.u.name, PS.today);
-      return;
-    }
-    showUnitInDetail(it.u);
+    ({ oe: showOE, labor: showLab, prof: showProf })[it.type](it.u.cluster, it.u.name, PS.today);
   }
   function gsClear() {
     $("#gsInput").value = "";
@@ -6653,6 +6654,8 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
           return esc(clusterOf(r));
         case "labor":
           return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : "";
+        case "prof":
+          return r.prof ? `<a href="#" data-dtprof="${encodeURIComponent(clusterOf(r) + "\0" + r.prof)}" title="Personen der Professur anzeigen">${esc(r.prof)}</a>` : "";
         case "oe":
           return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + "\0" + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || "")}</a>`;
         case "name":
@@ -6701,6 +6704,12 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       e.stopPropagation();
       const [c, l] = decodeURIComponent(a.dataset.dtlab).split("\0");
       showLab(c, l, PS.today);
+    });
+    $$("#dtLists a[data-dtprof]").forEach((a) => a.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const [c, p] = decodeURIComponent(a.dataset.dtprof).split("\0");
+      showProf(c, p, PS.today);
     });
     $("#dtExpand").textContent = DT.expanded ? "◂ Reduzieren" : "Erweitern ▸";
     const extNames = (isNarrow() ? "Organisationseinheit, Laborbereich, " : "") + (rows.some((r) => r.prof) ? "Professur, " : "") + "TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“";
@@ -7615,7 +7624,7 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     renderPlan();
   }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7645,6 +7654,10 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
     else if (d.plundo) {
       zuruecknehmen(d.plundo);
       renderPlan();
+    } else if (d.fcprof) {
+      e.preventDefault();
+      const [c, p] = decodeURIComponent(d.fcprof).split("\0");
+      showProf(c, p, S.heute);
     } else if (d.fclab) {
       e.preventDefault();
       const [c, l] = decodeURIComponent(d.fclab).split("\0");
