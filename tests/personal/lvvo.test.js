@@ -201,6 +201,8 @@ test('Liste je Person: Sortierung auf- und absteigend, leere Werte am Ende, Umsc
   assert.deepEqual(names('deputat', -1), ['Berg', 'Arndt', 'Dahl', 'Cramer']);     // auch absteigend am Ende
   assert.deepEqual(names('abw', 1), ['Arndt', 'Berg', 'Cramer', 'Dahl']);          // −2, 0; Cramer und WiMi ohne Wert
   assert.deepEqual(names(null, 1), ['Arndt', 'Berg', 'Cramer', 'Dahl']);           // Grundordnung: Cluster, Gruppe, Name
+  people[0].r.oe = 'OE B'; people[1].r.oe = 'OE C'; people[2].r.oe = 'OE A'; people[3].r.oe = 'OE A';
+  assert.deepEqual(names('oe', 1), ['Cramer', 'Dahl', 'Berg', 'Arndt']);           // Spalte „Organisationseinheit“, Gleichstand: Grundordnung
   const L = get('LV_SORT'), set = get('setLvSort');
   set('soll'); assert.deepEqual([L.key, L.dir], ['soll', 1]);
   set('soll'); assert.deepEqual([L.key, L.dir], ['soll', -1]);
