@@ -1,21 +1,14 @@
 // Datenprüfung (Plausibilitätsregeln)
 import {nf2, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, pnrKey, restShare} from '../kern/vertrag.js';
-import {fmtD, fromDay, semEnd, semLabel, semStart, sumR} from './util.js';
+import {EINHEITEN_SPALTEN} from '../kern/labor.js';
+import {fmtD, fromDay, lev, semEnd, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf, kreisOf, nameMatches, OPTIONAL_COLS, str, STUD_FIELDS, tarifNum} from './parse.js';
 import {effVz, grpOf, restVz} from './model.js';
+import {pruefeEinheiten} from './einheitenpruefung.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
-
-export function lev(a, b) {
-  a = a.toLowerCase(); b = b.toLowerCase();
-  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-}
 
 export function runChecks() {
   const I = [], T = PS.today;
@@ -30,10 +23,12 @@ export function runChecks() {
   for (const sh of PS.raw.sheetInfo || []) {
     if (sh.kind) continue;
     const ref = {row: null, pnr: '', name: '', vorname: '', sheet: sh.sn}, seen = sh.headers.length ? ` Gelesene Überschriften: ${sh.headers.map(h => `„${h}“`).join(', ')}.` : ' Es wurden keine Überschriften gefunden.';
-    if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
+    if (sh.hint === 'labore' || sh.hint === 'bereiche') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
+    else if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
-    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
+    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
   }
+  for (const a of PS.raw.ausgeblendet || []) add('I', 'Ausgeblendete Spalten', {row: null, pnr: '', name: '', vorname: '', sheet: a.sn}, 'Spalte', `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(', ')}.`);
   if (PS.raw.erm) {
     const m = PS.raw.erm.map, ref = {row: PS.raw.erm.headerRow + 1, pnr: '', name: '', vorname: '', sheet: PS.raw.erm.sn};
     if (!('grund' in m)) add('W', 'Spalte fehlt', ref, 'Grund', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
@@ -157,6 +152,8 @@ export function runChecks() {
         recs.filter(r => r[field] === a).forEach(r => add('W', 'Möglicher Tippfehler', r, field === 'cluster' ? 'Cluster' : 'Mitarbeiterkreis', `„${a}“ ähnelt „${b}“ – Tippfehler? Wird derzeit als eigene Kategorie gezählt.`));
     }
   }
+
+  pruefeEinheiten(recs, add);
 
   // Vertretungen: „Vertretung für“ enthält die Personalnummer der vertretenen Person
   PS.recs.forEach(r => { r.vertretene = null; r.vertreter = []; });

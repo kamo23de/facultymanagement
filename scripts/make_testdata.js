@@ -110,6 +110,26 @@ plZeile({Personalnummer: '00200001', Name: 'Platane', Vorname: 'Kim', Mitarbeite
 plZeile({Personalnummer: '00200002', Name: 'Robinie', Vorname: 'Toni', Mitarbeiterkreis: 'WiMi', 'VZÄ': 0.5, Vertragsart: 'Zeitvertrag', Beginn: tag(2027, 9, 1), Vertragsende: tag(2030, 8, 31), ...einheit('Musterbereich West')});   // künftig, ohne Raum
 plZeile({Personalnummer: '00100001', Name: 'Salweide', Vorname: 'Robin', Mitarbeiterkreis: 'MTV', 'VZÄ': 1, Vertragsart: 'Zeitvertrag', Beginn: '01.11.2026', ...einheit('Dekanat')});   // doppelte Nummer, ohne Ende und ohne Raum
 
+// Laborbereiche und Labore als Kürzel mit eigenen Blättern. Die frühere Spalte mit den vollen Namen heißt „Laborbereich_alt“ und ist ausgeblendet
+const L_BEREICHE = [['Abkürzung', 'Name', 'Sprecher', 'Stellvertretung'], ['MBN', 'Musterbereich Nord', '00100017', 'Buche, Chris'], ['MBS', 'Musterbereich Süd', '00200001', 'Muster, Maxi'],   // Stellvertretung unbekannt
+  ['MBW', 'Musterbereich West', '00100086', null], ['DEK', 'Dekanat', '00100125', null]];
+const L_LABORE = [['Abkürzung', 'Name', 'Leitung/Sprecher*In', 'Laborbereich'], ['MES', 'Labor Messtechnik', '00100017', 'MBN'], ['OPT', 'Labor Optik', '00100005', 'MBN'], ['WST', 'Labor Werkstoffe', '00100014', 'MBN'],
+  ['ROB', 'Labor Robotik', '00200001', 'MBS'], ['ANT', 'Labor Antriebstechnik', '00100068', 'MBS'], [null, 'Labor Regelungstechnik', '00100050', 'MBS'],   // ohne Abkürzung
+  ['DAT', 'Labor Datenbanken', '00100086', 'MBW'], ['NET', 'Labor Netze', '00999999', 'MBW'], ['MED', 'Labor Medien', null, 'MBW'], ['DEK', 'Dekanat', '00100125', 'DEK']];   // NET: unbekannte Nummer, MED: ohne Leitung
+const S_ALT = KOPF_PL.indexOf('Laborbereich'), S_OE = KOPF_PL.indexOf('Organisationseinheit'), S_LB = KOPF_PL.length, S_LAB = S_LB + 1;
+for (const r of pl.slice(1)) {
+  const oe = r[S_OE], kz = L_BEREICHE.find(b => b[1] === 'Dekanat' ? oe === b[1] : oe.includes(b[1]))[0];
+  const lab = L_LABORE.filter(l => l[3] === kz)[kz === 'DEK' ? 0 : Math.floor('ABCDEF'.indexOf(oe.split(' ')[1]) / 2)];
+  r[S_LB] = r[S_ALT] ? kz : null;
+  r[S_LAB] = lab[0] || lab[1];   // ohne Kürzel steht der volle Name da
+}
+KOPF_PL[S_ALT] = 'Laborbereich_alt'; KOPF_PL.push('Laborbereich', 'Labore');
+// Absichtliche Fehler der Zuordnung
+pl[29][S_LAB] = null;                                                          // Labor fehlt
+pl[44][S_LAB] = 'ROBO';                                                        // unbekanntes Kürzel
+pl[59][S_LB] = 'MBW';                                                          // Laborbereich falsch übertragen, passt auch nicht zum Labor
+pl[74][S_LB] = 'MBS'; pl[74][S_LAB] = 'ROB';                                   // falsch übertragen, in sich stimmig
+
 // Professur der Büros in der Flächenliste: wie bei den Personen im Raum, dazu absichtliche Abweichungen
 for (const z of fl.slice(1)) if (z[19] && z[5] === 'Büroraum' && profRaum.has(z[4])) z[P_SPALTE] = profRaum.get(z[4]);
 const buero = fl.filter(z => z[5] === 'Büroraum' && z[P_SPALTE]);
@@ -123,7 +143,11 @@ XLSX.writeFile(wb, path.join(__dirname, '..', 'testdaten', 'Testdaten_Raumplanun
 console.log('Testdaten geschrieben:', person, 'Personen');
 
 const wbP = XLSX.utils.book_new();
-XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(pl), 'Personal');
+const blattP = XLSX.utils.aoa_to_sheet(pl);
+blattP['!cols'] = KOPF_PL.map((_, i) => i === S_ALT ? {hidden: true, wch: 20} : {wch: 14});
+XLSX.utils.book_append_sheet(wbP, blattP, 'Personal');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(L_BEREICHE), 'Laborbereiche');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(L_LABORE), 'Labore');
 XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Cluster', 'Art', 'CNW', 'Studienplätze', 'Studierende'], ['Musterstudiengang Nord', 'Cluster A', 'Bachelor', 5.5, 40, 130],
   ['Musterstudiengang Süd', 'Cluster B', 'Bachelor', 5.2, 60, 190], ['Musterstudiengang West', 'Cluster B', 'Master', 2.8, 20, 35]]), 'Studierende');
 wbP.Props = wb.Props;

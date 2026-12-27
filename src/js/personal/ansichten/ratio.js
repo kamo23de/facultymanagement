@@ -5,9 +5,9 @@ import {css, fmtD, nf1, pctR, semIdx, semLabel, semStart, sumR} from '../util.js
 import {CATS, PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf, orderKreise} from '../parse.js';
 import {clusterList, fmtV, used, valAt} from '../model.js';
+import {clusterLink, kreisLink, showOE} from './oe-fenster.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 import {renderAll} from '../../render.js';
-import {clusterLink, kreisLink, showOE} from './oe-fenster.js';
 
 export function renderRatio() {
   const cur = semIdx(PS.today), sel = $('#raWhen'), prev = sel.value;

@@ -90,10 +90,12 @@ export function initPersonal() {
   $('#raWhen').onchange = renderRatio;
   $('#dtCluster').onchange = renderDetail;
   $('#dtLab').onchange = renderDetail;
+  $('#dtElab').onchange = renderDetail;
+  $('#dtEbene').onchange = e => { DT.ebene = e.target.value; renderDetail(); };
   $('#dtOE').onchange = renderDetail;
   $('#dtProf').onchange = renderDetail;
-  ['#capWhen', '#capCluster', '#capLab', '#capOE', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
-  ['#lvWhen', '#lvCluster', '#lvLab', '#lvOE', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
+  ['#capWhen', '#capCluster', '#capLab', '#capElab', '#capOE', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
+  ['#lvWhen', '#lvCluster', '#lvLab', '#lvElab', '#lvOE', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
   $('#dkJahr').onchange = renderLvvo;
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
   $('#lvCsv').onclick = zeitkontoCsv;
@@ -105,7 +107,7 @@ export function initPersonal() {
   $('#dtExpand').onclick = () => { DT.expanded = !DT.expanded; renderDetailList(); };
   $('#pdClose').onclick = closePerson;
   $$('#plSub button').forEach(b => b.onclick = () => { setPlSub(b.dataset.v); renderStellen(); });
-  ['#tlCluster', '#tlLab', '#tlOE', '#tlProf', '#tlGroup', '#tlKreis', '#tlRange', '#tlNeed'].forEach(x => $(x).onchange = renderTimeline);
+  ['#tlCluster', '#tlLab', '#tlElab', '#tlOE', '#tlProf', '#tlGroup', '#tlKreis', '#tlRange', '#tlNeed'].forEach(x => $(x).onchange = renderTimeline);
   ['#gStud', '#gWimi', '#gTol', '#gKpi', '#gWithPlan'].forEach(x => $(x).onchange = renderGoals);
   $('#plName').onchange = () => { SPLAN.name = $('#plName').value.trim() || 'Planung'; renderPlanBadge(); };
   $('#plNew').onclick = () => openPlanForm('neu', {});

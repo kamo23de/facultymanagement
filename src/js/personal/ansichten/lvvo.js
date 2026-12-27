@@ -6,9 +6,9 @@ import {PS} from '../state.js';
 import {lvvoFassung} from '../lvvo.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterList, used} from '../model.js';
-import {showPerson} from './person.js';
-import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
+import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
 import {clusterLink, showOE} from './oe-fenster.js';
+import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 import {DOKU_CSS, dokuDatei, dokuDaten, dokuHtml, sjLabel, sjStart, studienjahre} from '../doku.js';
@@ -23,9 +23,10 @@ export function renderLvvo() {
   // Laborbereiche und Organisationseinheiten nur mit Vertrag am Stichtag (sonst bliebe die Auswahl leer); jede Auswahl richtet sich
   // nach den davor
   const cf = $('#lvCluster').value || null, lf = fillLabAuswahl('lvLab', cf, r => (!cf || clusterOf(r) === cf) && inContract(r, D));
-  const oef = fillOEAuswahl('lvOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && inContract(r, D));
-  const pf = fillProfAuswahl('lvProf', 'lvProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef));
-  const inAuswahl = r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf);
+  const ef = fillElabAuswahl('lvElab', 'lvElabCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && inContract(r, D));
+  const oef = fillOEAuswahl('lvOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && inContract(r, D));
+  const pf = fillProfAuswahl('lvProf', 'lvProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef));
+  const inAuswahl = r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf);
   const F = lvvoFassung(D), nf = v => nf1.format(v), lvs = v => nf(v) + ' LVS';
 
   const hasDep = 'deputat' in PS.colMap, hasErm = !!PS.raw.erm;
@@ -36,7 +37,7 @@ export function renderLvvo() {
   const act = used().filter(r => inContract(r, D) && inAuswahl(r));
   const st = lvvoStats(act, D);
   const pctOfRegel = v => st.regel ? nf(r2(v / st.regel * 100)) + ' %' : '–';
-  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · Cluster ' + cf : pf || lf || oef ? '' : ' · ganze Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
+  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · Cluster ' + cf : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
   const quoteTxt = st.p9Quote == null ? '–' : nf(st.p9Quote) + ' %';
   $('#lvKpis').innerHTML = [
     ['Regellehrverpflichtung', lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
@@ -62,7 +63,7 @@ export function renderLvvo() {
 
   const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
   const row = (lbl, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ''}><td>${lbl}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? '–' : nf(o.p9Quote) + ' %'}</td></tr>`;
-  $('#lvTable').innerHTML = `<table>${head}${cls.map(c => row(clusterLink(c, D), cs[c])).join('')}${row(pf || lf || oef ? 'Auswahl gesamt' : cf ? 'Cluster gesamt' : 'Fakultät gesamt', st, 'tot')}</table>` +
+  $('#lvTable').innerHTML = `<table>${head}${cls.map(c => row(clusterLink(c, D), cs[c])).join('')}${row(pf || lf || ef || oef ? 'Auswahl gesamt' : cf ? 'Cluster gesamt' : 'Fakultät gesamt', st, 'tot')}</table>` +
     '<p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>';
 
   // ---- Ermäßigungen nach Grund ----

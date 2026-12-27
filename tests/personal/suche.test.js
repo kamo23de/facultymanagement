@@ -58,7 +58,7 @@ test('Professuren: eigene Gruppe nach den Organisationseinheiten, nur wenn die P
   const {get} = setup(mit, {header: [...HEADER, 'Professur']}), v = m => [...m].map(x => `${x.type} ${x.type === 'person' ? x.r.name : x.u.name + ' (' + x.u.cluster + ')'}`);
   assert.deepEqual(v(get('gsMatches')('fert')), ['labor Labor Fertigungstechnik (Elektrotechnik)', 'labor Labor Fertigungstechnik (Maschinenbau)',
     'oe Fertigungstechnik (Maschinenbau)', 'prof Professur Fertigung (Elektrotechnik)', 'prof Professur Fertigung (Maschinenbau)']);
-  assert.deepEqual([...get('GS_GROUPS')].map(g => g[0]), ['person', 'labor', 'oe', 'prof']);
+  assert.deepEqual([...get('GS_GROUPS')].map(g => g[0]), ['person', 'labor', 'elab', 'oe', 'prof']);
   const u = get('gsUnits')().prof.find(x => x.cluster === 'Maschinenbau');
   assert.equal(u.n, 1, 'aktive Personen: Ferber; Alt ist ausgelaufen');
   assert.deepEqual(v(get('gsMatches')('professur w')), ['prof Professur Werkstoffe (Maschinenbau)'], 'Anfang des ganzen Namens');

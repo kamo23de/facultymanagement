@@ -20,7 +20,7 @@ test('Testdatei wird vollständig eingelesen', () => {
   const {S} = load();
   assert.equal(S.recs.length, 184);
   assert.equal(S.students.length, 9);
-  assert.equal(S.missingCols.length, 0);
+  assert.deepEqual([...S.missingCols], ['Labor'], 'optional, in dieser Datei nicht vorhanden');
 });
 
 test('Absichtlich eingebaute Fehler werden gefunden', () => {

@@ -1,7 +1,8 @@
 // Personalliste im Abgleich mit der Raumtabelle
 import {datumText} from '../kern/util.js';
-import {leseVertraege, vertragSpalte} from '../kern/vertrag.js';
-import {einheitKey, raumEinheiten, vollName} from '../kern/personal.js';
+import {vertragSpalte} from '../kern/vertrag.js';
+import {einheitKey} from '../kern/labor.js';
+import {leseVertraege, raumEinheiten, vollName} from '../kern/personal.js';
 import {ohneRaum} from './forecast.js';
 
 const T_LISTE = 'Personalliste';
@@ -23,8 +24,8 @@ const professurGefuellt = raw => !!raw.blaetter.pl && leseVertraege(raw.blaetter
 
 /** Einheiten der Personalliste, soweit sie die Raumnutzung betreffen. Alles andere an der Liste prüft der Bereich Personal (personal/checks.js). */
 function pruefeListe(raw, add) {
-  const B = raw.blaetter.pl, l = leseVertraege(B).filter(r => !r.excluded && r.name), felder = ['oe', 'labor'].filter(f => f in B.map);
-  const schreibweise = {labor: new Map(), oe: new Map(), prof: new Map()};
+  const B = raw.blaetter.pl, l = leseVertraege(B).filter(r => !r.excluded && r.name), felder = ['oe', 'labor', 'elab'].filter(f => f in B.map);
+  const schreibweise = {labor: new Map(), elab: new Map(), oe: new Map(), prof: new Map()};
   for (const r of l) {
     const melde = (sev, msg) => add(sev, T_LISTE, 'pl', r.row, '', msg), leer = felder.filter(f => !r[f]);
     if (leer.length) melde('W', `${vollName({nachname: r.name, vorname: r.vorname})}: Angabe fehlt: ${leer.map(vertragSpalte).join(', ')}. Die Raumnutzung lässt sich dort nicht zuordnen.`);

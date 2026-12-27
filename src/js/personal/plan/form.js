@@ -29,8 +29,9 @@ export function openPlanForm(mode, ctx) {
     body = `<div class="pf">${f('Bezeichnung', `<input type="text" id="pfLabel" value="${esc(it.label || pre.label || 'Neue Stelle')}">`)}
       ${f('Mitarbeiterkreis', `<select id="pfKreis">${kreisOpts}</select>`)}
       ${f('Cluster', `<select id="pfCluster">${clOpts}</select>`)}
-      ${f('Organisationseinheit', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der Organisationseinheit">`, 'Auswahl aus dem gewählten Cluster')}
       ${f('Laborbereich', `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, 'Auswahl aus dem gewählten Cluster')}
+      ${mitLabor() ? f('Labor', `<select id="pfElab"></select><input type="text" id="pfElabNeu" class="hidden" placeholder="Name des Labors">`, 'Auswahl aus dem gewählten Cluster') : ''}
+      ${f('Organisationseinheit', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der Organisationseinheit">`, 'Auswahl aus dem gewählten Cluster')}
       ${mitProfessur() ? f('Professur', `<select id="pfProf"></select><input type="text" id="pfProfNeu" class="hidden" placeholder="Name der Professur">`, 'Auswahl aus dem gewählten Cluster') : ''}
       ${f('Beginn', dateIn('pfBeginn', it.beginn ?? pre.beginn ?? semStart(semIdx(PS.today) + 1)))}
       ${f('Ende', dateIn('pfEnde', it.ende ?? pre.ende ?? null), 'leer = unbefristet')}
@@ -50,27 +51,32 @@ export function openPlanForm(mode, ctx) {
     const it = ctx.item || {}, pre = ctx.pre || {};
     const c = () => $('#pfCluster').value;
     unitSelect('pfOe', 'oe', c(), it.oe || pre.oe || tlOE(c())); unitSelect('pfLab', 'labor', c(), it.labor || pre.labor || tlLabor(c()));
+    if ($('#pfElab')) unitSelect('pfElab', 'elab', c(), it.elab || pre.elab || tlElab(c()));
     if ($('#pfProf')) unitSelect('pfProf', 'prof', c(), it.prof || pre.prof || ($('#tlProf').value && $('#tlProf').value !== encodeURIComponent('(ohne Professur)') ? decodeURIComponent($('#tlProf').value) : ''));
     // Clusterwechsel: Listen neu füllen; eine gewählte Einheit bleibt nur, wenn es sie im neuen Cluster gibt
     // (ein unter „andere / neu …“ eingegebener Name bleibt stehen)
     const keep = (id, field) => $('#' + id).value === '__neu' ? unitValue(id) : (unitsInCluster(c(), field).includes(unitValue(id)) ? unitValue(id) : '');
     $('#pfCluster').onchange = () => {
-      const o = keep('pfOe', 'oe'), l = keep('pfLab', 'labor'), p = $('#pfProf') && keep('pfProf', 'prof');
+      const o = keep('pfOe', 'oe'), l = keep('pfLab', 'labor'), e = $('#pfElab') && keep('pfElab', 'elab'), p = $('#pfProf') && keep('pfProf', 'prof');
       unitSelect('pfOe', 'oe', c(), o); unitSelect('pfLab', 'labor', c(), l);
+      if ($('#pfElab')) unitSelect('pfElab', 'elab', c(), e);
       if ($('#pfProf')) unitSelect('pfProf', 'prof', c(), p);
     };
   }
   $('#plOverlay').classList.remove('hidden');
 }
-/** Professur im Formular nur, wenn die Personalliste sie ausdrücklich nennt */
 /** Vorbelegung aus dem Stellenplan-Filter „Laborbereich“, wenn er zum Cluster der Stelle passt */
 const tlLabor = cl => { const v = $('#tlLab').value ? decodeURIComponent($('#tlLab').value) : ''; const [c, l] = v.split('\u0000');
   return v && c === cl && l !== '(ohne Laborbereich)' ? l : ''; };
 /** Vorbelegung aus dem Stellenplan-Filter „Organisationseinheit“, wenn es sie im Cluster der Stelle gibt */
 const tlOE = cl => { const v = $('#tlOE').value ? decodeURIComponent($('#tlOE').value) : '';
   return v && usedBase().some(r => clusterOf(r) === cl && r.oe === v) ? v : ''; };
+/** Vorbelegung aus dem Stellenplan-Filter „Labor“, wenn es das Labor im Cluster der Stelle gibt */
+const tlElab = cl => { const v = $('#tlElab').value ? decodeURIComponent($('#tlElab').value) : ''; return unitsInCluster(cl, 'elab').includes(v) ? v : ''; };
+/** Labor und Professur im Formular nur, wenn die Personalliste sie ausdrücklich nennt */
+const mitLabor = () => usedBase().some(r => r.elab);
 const mitProfessur = () => usedBase().some(r => r.prof);
-/** Organisationseinheiten, Laborbereiche bzw. Professuren (field = 'oe' | 'labor' | 'prof') der Ist-Verträge im Cluster, alphabetisch. */
+/** Organisationseinheiten, Laborbereiche, Labore bzw. Professuren (field = 'oe' | 'labor' | 'elab' | 'prof') der Ist-Verträge im Cluster, alphabetisch. */
 export const unitsInCluster = (cluster, field) => [...new Set(usedBase().filter(r => clusterOf(r) === cluster).map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
 /* Auswahlliste füllen: (keine Angabe), Einträge des Clusters, „andere …“ mit Eingabefeld für einen neuen Namen.
    keep = gewünschter Wert; gibt es ihn im Cluster nicht (z. B. geladene Planung), steht er unter „andere / neu …“. */
@@ -96,7 +102,7 @@ export function submitPlanForm() {
     if (it.ende != null && it.ende < it.beginn) return alert('Das Ende liegt vor dem Beginn.');
   } else if (mode === 'neu') {
     const b = d('pfBeginn'); if (b == null) return alert('Bitte einen Beginn angeben.');
-    Object.assign(it, {label: $('#pfLabel').value.trim() || 'Neue Stelle', kreis: $('#pfKreis').value, cluster: $('#pfCluster').value, oe: unitValue('pfOe'), labor: unitValue('pfLab'), prof: $('#pfProf') ? unitValue('pfProf') : it.prof || '',
+    Object.assign(it, {label: $('#pfLabel').value.trim() || 'Neue Stelle', kreis: $('#pfKreis').value, cluster: $('#pfCluster').value, oe: unitValue('pfOe'), labor: unitValue('pfLab'), elab: $('#pfElab') ? unitValue('pfElab') : it.elab || '', prof: $('#pfProf') ? unitValue('pfProf') : it.prof || '',
       beginn: b, ende: d('pfEnde'), vz: r2(num('pfVz') || 1), deputat: $('#pfDep') ? num('pfDep') : null, kw: $('#pfKw').checked});
     if (it.ende != null && it.ende < it.beginn) return alert('Das Ende liegt vor dem Beginn.');
   } else if (mode === 'ende') {

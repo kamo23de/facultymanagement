@@ -3,7 +3,8 @@
 import {parseDate, parseNum, r2, text} from './util.js';
 
 /** Spalten: [Feld, Überschrift, erkannte Schreibweisen]. Spalten mit gelesen: false wertet nur der Bereich Personal aus;
- *  in den Daten für die Raumauswertungen fehlen sie. */
+ *  in den Daten für die Raumauswertungen fehlen sie. genau: true erkennt nur die Schreibweise selbst, keine längere Überschrift.
+ *  labor = Laborbereich, elab = Labor (siehe labor.js). */
 export const VERTRAG_SPALTEN = [
   ['pnr', 'Personalnummer', ['personalnummer', 'persnr', 'personalnr', 'pnr']],
   ['vorname', 'Vorname', ['vorname']],
@@ -18,7 +19,9 @@ export const VERTRAG_SPALTEN = [
   ['kw', 'kw', ['kw', 'kannwegfallen']],
   ['cluster', 'Cluster', ['cluster']],
   ['oe', 'Organisationseinheit', ['organisationseinheit', 'orgeinheit', 'oe']],
-  ['labor', 'Laborbereich', ['laborbereich', 'labor']],
+  ['labor', 'Laborbereich', ['laborbereich', 'laborbereiche']],
+  ['elab', 'Labor', ['labor', 'labore', 'laborkürzel', 'laborkuerzel', 'laborabkürzung'], {genau: true}],
+  ['laborAlt', 'Laborbereich_alt', ['laborbereichalt', 'laborbereichealt'], {genau: true, gelesen: false}],
   ['prof', 'Professur', ['professur']],
   ['ruht', 'ruht bis', ['ruhtbis', 'ruhendbis', 'ruhenbis', 'ruht', 'ruhend']],
   ['ruhestand', 'Ruhestand', ['ruhestand', 'ruhestandsdatum', 'ruhestandsbeginn', 'renteneintritt', 'pensionierung']],
@@ -31,13 +34,15 @@ export const VERTRAGSANGABEN = ['vz', 'arb', 'beginn', 'ende', 'vart'];
 export const vertragSpalte = feld => VERTRAG_SPALTEN.find(s => s[0] === feld)?.[1];
 
 export const normH = h => String(h ?? '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9äöü]/g, '');
-/** Spalten einer Überschriftenzeile: erst genaue Treffer, dann Überschriften, die mit einer Schreibweise beginnen */
+/** Überschrift mit dem Zusatz „_alt“: frühere Fassung einer Spalte, dient nur der Prüfung */
+export const istAlt = h => /[_\s.-]alt$/i.test(text(h));
+/** Spalten einer Überschriftenzeile: erst genaue Treffer, dann Überschriften, die mit einer Schreibweise beginnen (nicht bei „_alt“) */
 export function mapHeaders(row, spalten) {
-  const hs = row.map(normH), map = {}, belegt = new Set();
-  for (const genau of [true, false]) for (const [feld, , muster] of spalten) {
-    if (feld in map) continue;
+  const hs = row.map(normH), alt = row.map(istAlt), map = {}, belegt = new Set();
+  for (const genau of [true, false]) for (const [feld, , muster, o] of spalten) {
+    if (feld in map || !genau && o?.genau) continue;
     for (const p of muster) {
-      const i = hs.findIndex((h, j) => !belegt.has(j) && h && (genau ? h === p : h.startsWith(p) && (p.length >= 3 || h.length <= 4)));
+      const i = hs.findIndex((h, j) => !belegt.has(j) && h && (genau ? h === p : !alt[j] && h.startsWith(p) && (p.length >= 3 || h.length <= 4)));
       if (i >= 0) { map[feld] = i; belegt.add(i); break; }
     }
   }
@@ -58,7 +63,7 @@ const ohneKomma = v => text(v).replace(/\.0+$/, '');
 /** Vertrag aus einer Zeile. Maßgebliches Ende (ende, endType): das frühere Datum aus Vertragsende und Ruhestand. */
 export function vertragAus(z) {
   const r = {row: z.zeile, dupOf: z.dupOf ?? null, excluded: z.dupOf != null, pnr: ohneKomma(z.pnr), vertretungFuer: ohneKomma(z.vertretung), name: text(z.name), vorname: text(z.vorname),
-    kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), prof: text(z.prof), vart: text(z.vart)};
+    kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), elab: text(z.elab), prof: text(z.prof), vart: text(z.vart)};
   r.pk = pnrKey(r.pnr); r.vertretungPk = pnrKey(r.vertretungFuer);
   // Stellenumfang: ArbAnteil als Anteil oder Prozent, VZÄ auch in Prozent; ohne VZÄ aus dem ArbAnteil
   const a = parseNum(z.arb), v = parseNum(z.vz), ra = parseNum(z.ruheanteil);
@@ -86,7 +91,7 @@ export function vertragAus(z) {
   return r;
 }
 /** Schreibvarianten von Cluster und Mitarbeiterkreis (Groß-/Kleinschreibung) auf die häufigste Form vereinheitlichen */
-function vereinheitliche(l) {
+export function vereinheitliche(l) {
   for (const feld of ['cluster', 'kreis']) {
     const anzahl = new Map(), form = new Map();
     for (const r of l) if (r[feld]) anzahl.set(r[feld], (anzahl.get(r[feld]) || 0) + 1);
@@ -95,8 +100,6 @@ function vereinheitliche(l) {
   }
   return l;
 }
-/** Alle Verträge der Liste, auch vollständig doppelte Zeilen (excluded: zählen nirgends mit) */
-export const leseVertraege = blatt => blatt ? vereinheitliche(blatt.zeilen.map(vertragAus)) : [];
 
 /* Regeln am Tag D. Beginn und Ende zählen jeweils mit. */
 export const inContract = (r, D) => (r.beginn == null || r.beginn <= D) && (r.ende == null || r.ende >= D);

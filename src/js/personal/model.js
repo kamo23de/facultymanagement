@@ -1,6 +1,6 @@
 // Rechenkern: aktive Verträge, Ruhen, Teilruhen, Vertretungen, Stichtagsbestand
 import {nf0, r2} from '../kern/util.js';
-import {inContract, inRestPeriod, isActive, isVertretung, restShare} from '../kern/vertrag.js';
+import {inContract, inRestPeriod, isActive, isVertretung, pnrKey, restShare} from '../kern/vertrag.js';
 import {nf1} from './util.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
@@ -50,3 +50,11 @@ export const clusterList = () => [...new Set(used().map(clusterOf))].sort((a, b)
 export const tot = o => o ? r2(o.b + o.v) : 0;
 /* Gruppenbildung: P = Professor/innen, L = LfbA, W = WiMi, O = sonstige Mitarbeitende */
 export const grpOf = r => { const c = PS.catMap[kreisOf(r)]; return c === 'Professor/in' ? 'P' : c === 'LfbA' ? 'L' : c === 'WiMi' ? 'W' : 'O'; };
+/** Leitung eines Labors (art 'labore') oder Sprecher*in eines Laborbereichs (art 'bereiche') laut Personaldatei, mit Stellvertretung; '' ohne Angabe */
+export function leitungText(art, name) {
+  const e = PS.raw?.einheiten?.[art]?.liste.find(x => x.label === name);
+  if (!e) return '';
+  const r = e.pk && PS.recs.find(x => x.pk === e.pk), stellv = e.stellv && (PS.recs.find(x => x.pk && x.pk === pnrKey(e.stellv)) || e.stellv);
+  const nm = x => typeof x === 'string' ? x : [x.vorname, x.name].filter(Boolean).join(' ');
+  return [e.pk && `${art === 'labore' ? 'Leitung' : 'Sprecher*in'}: ${r ? nm(r) : `Personalnummer ${e.leitung} (nicht gefunden)`}`, stellv && `Stellvertretung: ${nm(stellv)}`].filter(Boolean).join(' · ');
+}

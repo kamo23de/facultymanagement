@@ -312,10 +312,12 @@ test('Raumbelegung: Cluster und Laborbereiche ohne passenden Raum stehen nicht z
   const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
   const angeboten = id => [...elemente.get(id).innerHTML.matchAll(/<option(?: selected)?>([^<]*)</g)].map(m => m[1]).filter(Boolean);
   S.plan.nurFrei = false; html('plan');
-  const alleLabs = angeboten('#plLab');
-  assert.ok(alleLabs.includes('Musterbereich nord'));
-  S.plan.lab = 'Musterbereich nord'; S.plan.nurFrei = true; html('plan');
-  assert.ok(!angeboten('#plLab').includes('Musterbereich nord'), 'Laborbereich ohne Raum mit freien Plätzen entfällt');
+  // Ein Laborbereich, dessen Räume alle belegt sind: eine Person in einem vollen Raum umhängen
+  const voll = S.raeume.find(r => r.soll != null && r.frei === 0 && r.personen.some(p => p.pl?.laborbereich));
+  voll.personen.find(p => p.pl).pl.laborbereich = 'Bereich ohne Platz'; html('plan');
+  assert.ok(angeboten('#plLab').includes('Bereich ohne Platz'));
+  S.plan.lab = 'Bereich ohne Platz'; S.plan.nurFrei = true; html('plan');
+  assert.ok(!angeboten('#plLab').includes('Bereich ohne Platz'), 'Laborbereich ohne Raum mit freien Plätzen entfällt');
   assert.equal(S.plan.lab, '', 'die Auswahl entfällt mit');
   for (const cl of angeboten('#plCl')) {
     S.plan.cl = cl; S.plan.lab = ''; html('plan');

@@ -1,12 +1,14 @@
 // Einlesen der Personaldatei: Verträge (Regeln in kern/vertrag.js), Studierende, Ermäßigungen und Lehre
 import {parseDate, parseNum, r2} from '../kern/util.js';
 import {mapHeaders, normH, pnrKey, VERTRAG_SPALTEN, vertragAus, VERTRAGSANGABEN} from '../kern/vertrag.js';
+import {blattZeilen, LESEN} from '../kern/blatt.js';
+import {einheitenHinweis, leseEinheitenblatt, setzeEinheiten} from '../kern/labor.js';
 import {css, parseSemester} from './util.js';
 import {CATS, PS} from './state.js';
 import {grundKey, lehrartKey, LVVO_FASSUNGEN, nichtAnwesend, parseLvvoGruppe} from './lvvo.js';
 
 export const FIELDS = VERTRAG_SPALTEN;
-export const OPTIONAL_COLS = ['ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe', 'Deputat', 'Professur'];
+export const OPTIONAL_COLS = ['ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe', 'Deputat', 'Professur', 'Labor'];
 /** Optionales Blatt „Ermäßigungen“ (LVVO): eine Zeile je Ermäßigung der Lehrverpflichtung. */
 export const ERM_FIELDS = [
   ['pnr', 'Personalnummer', ['personalnummer', 'persnr', 'personalnr', 'pnr']],
@@ -63,8 +65,10 @@ export function nameMatches(text, r) {
   if (!e.some(w => w.length > 1 && nach.includes(w))) return false;                 // Nachname muss vorkommen
   return e.every(w => alle.includes(w) || (w.length === 1 && alle.some(a => a.startsWith(w))));
 }
-/** Blattart nach dem Blattnamen (nur als Hinweis): 'erm', 'lehre', 'stud', 'pers' oder null. */
+/** Blattart nach dem Blattnamen (nur als Hinweis): 'bereiche', 'labore', 'erm', 'lehre', 'stud', 'pers' oder null. */
 export function sheetHint(sn) {
+  const einheit = einheitenHinweis(sn);
+  if (einheit) return einheit;
   const s = normH(sn).replace(/[äöü]/g, c => ({ä: 'a', ö: 'o', ü: 'u'}[c]));
   if (/ermassig|ermaessig|reduktion|entlastung/.test(s)) return 'erm';
   if (/^lehre|lehrveranstalt|lehrleistung|lehrdeputatsnachweis|gehaltenelehre/.test(s)) return 'lehre';
@@ -134,8 +138,8 @@ export function headerGuess(rows) {
 }
 
 export function readWorkbook(buf, fileName) {
-  const wb = XLSX.read(buf, {type: 'array'});
-  const sheets = wb.SheetNames.map(sn => ({sn, hint: sheetHint(sn), rows: XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, raw: true, defval: null, blankrows: false})}));
+  const wb = XLSX.read(buf, LESEN);
+  const sheets = wb.SheetNames.map(sn => ({sn, hint: sheetHint(sn), ...blattZeilen(wb.Sheets[sn], {raw: true, blankrows: false})}));
   // Personalblatt: mindestens sechs bekannte Spalten, darunter eine Vertragsspalte; Blätter, deren Name auf
   // Ermäßigungen, Lehre oder Studierende deutet, nur wenn kein anderes passt
   const persOf = s => { const t = findTable(s.rows, FIELDS, 6); return t && VERTRAGSANGABEN.some(k => k in t.map) ? t : null; };
@@ -143,6 +147,13 @@ export function readWorkbook(buf, fileName) {
   for (const pass of [s => !['erm', 'lehre', 'stud'].includes(s.hint), () => true]) {
     for (const s of sheets) { if (pers || !pass(s)) continue; const t = persOf(s); if (t) { pers = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'pers'; } }
     if (pers) break;
+  }
+  // Blätter „Laborbereiche“ und „Labore“ (optional), vor den übrigen: „Leitung (Personalnummer)“ sieht sonst wie eine Personalnummer aus
+  const einheiten = {};
+  for (const s of sheets) {
+    if (s.kind) continue;
+    const e = leseEinheitenblatt(s.sn, blattZeilen(wb.Sheets[s.sn], {raw: true, blankrows: true, range: 0}).rows);
+    if (e && !einheiten[e.art]) { einheiten[e.art] = e; s.kind = e.art; }
   }
   let stud = null, erm = null, lehre = null;
   for (const s of sheets) {
@@ -160,16 +171,18 @@ export function readWorkbook(buf, fileName) {
       if (t) { lehre = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'lehre'; }
     }
   }
-  if (!pers) throw new Error('Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …');
+  const ausgeblendet = sheets.filter(s => s.ausgeblendet.length).map(s => ({sn: s.sn, spalten: s.ausgeblendet}));
+  if (!pers) throw new Error('Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …' +
+    (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap(a => a.spalten).join(', ')}.` : ''));
   const sheetInfo = sheets.map(s => ({sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows)}));
-  PS.raw = {fileName, pers, stud, erm, lehre, sheetNames: wb.SheetNames, sheetInfo};
+  PS.raw = {fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, sheetNames: wb.SheetNames, sheetInfo};
   buildRecords();
 }
 
 export function buildRecords() {
   const {pers, stud, erm, lehre} = PS.raw, M = pers.map;
   PS.colMap = M;
-  PS.missingCols = FIELDS.filter(f => !(f[0] in M)).map(f => f[1]);
+  PS.missingCols = FIELDS.filter(f => !(f[0] in M) && f[0] !== 'laborAlt').map(f => f[1]);
   PS.parseIssues = [];
   const get = (row, k) => (k in M ? row[M[k]] : null);
   PS.recs = [];
@@ -182,8 +195,10 @@ export function buildRecords() {
     r.tarif = str(z.tarif).toUpperCase().replace(/\s/g, '');
     const dp = parseNum(z.deputat); r.deputat = dp.v == null ? null : r2(dp.v); r.deputatErr = dp.err;
     r.lvvoRaw = str(get(row, 'lvvo')); r.lvvoSpalte = parseLvvoGruppe(r.lvvoRaw);   // LVVO-Gruppe aus der Tabelle (überschreibt die Ableitung)
+    r.laborAlt = str(z.laborAlt);   // frühere Angabe des Laborbereichs, nur für die Prüfung der Übertragung
     PS.recs.push(r);
   }
+  setzeEinheiten(PS.recs, PS.raw.einheiten);
   // Studierende
   PS.students = [];
   if (stud) {

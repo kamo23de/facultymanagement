@@ -1,6 +1,8 @@
 // Einlesen der Excel-Datei(en): Blätter und Spalten werden an den Überschriften erkannt, nicht am Blattnamen
 import {norm, text} from './util.js';
-import {vertragsKopf} from './vertrag.js';
+import {istAlt, vertragsKopf} from './vertrag.js';
+import {blattZeilen, LESEN} from './blatt.js';
+import {leseEinheitenblatt} from './labor.js';
 
 /** Erwartete Blätter. Spalten: Muster auf der vereinheitlichten Überschrift (norm); pflicht = zum Erkennen nötig. */
 export const BLAETTER = {
@@ -28,7 +30,7 @@ export const FELDNAME = {raum: 'Raum', typ: 'Raumtyp', geb: 'Gebäude', plaetze:
 /** Überschriftenzeile eines Blatts suchen (erste 10 Zeilen) und das Blatt einer Art zuordnen. */
 export function erkenneBlatt(rows) {
   for (let z = 0; z < Math.min(rows.length, 10); z++) {
-    const kopf = (rows[z] || []).map(norm);
+    const kopf = (rows[z] || []).map(h => istAlt(h) ? '' : norm(h));
     for (const [art, def] of Object.entries(BLAETTER)) {
       if (def.kopf) {
         const map = def.kopf(rows[z] || []);
@@ -67,18 +69,22 @@ function markiereDoppelte(rows, daten) {
 
 /** Dateien [{name, data: Uint8Array}] einlesen. Mehrere Dateien ergänzen sich (z. B. Modell + Flächenliste). */
 export function leseDateien(dateien) {
-  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: []};
+  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], ausgeblendet: []}, einheiten = new Map();
   for (const d of dateien) {
-    const wb = XLSX.read(d.data, {type: 'array'});
+    const wb = XLSX.read(d.data, LESEN);
     for (const sn of wb.SheetNames) {
       // blankrows + range: 0 hält die Zeilennummern deckungsgleich mit Excel
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, defval: null, blankrows: true, range: 0});
+      const {rows, ausgeblendet} = blattZeilen(wb.Sheets[sn], {blankrows: true, range: 0});
       if (!rows.some(r => r.some(c => text(c)))) continue;
       if (text(rows[0]?.[0]).startsWith(PLAN_TITEL)) continue;
       const erk = erkenneBlatt(rows);
       const ort = {datei: d.name, blatt: sn};
-      if (!erk) raw.unbekannt.push({...ort, kopf: (rows.find(r => r.some(c => text(c))) || []).map(text).filter(Boolean).slice(0, 8)});
-      else if (raw.blaetter[erk.art]) raw.doppelt.push({...ort, art: erk.art});
+      if (ausgeblendet.length) raw.ausgeblendet.push({...ort, spalten: ausgeblendet});
+      if (!erk) {
+        const e = leseEinheitenblatt(sn, rows), je = einheiten.get(d.name) || {};
+        if (e && !je[e.art]) { je[e.art] = e; einheiten.set(d.name, je); }
+        raw.unbekannt.push({...ort, kopf: (rows.find(r => r.some(c => text(c))) || []).map(text).filter(Boolean).slice(0, 8)});
+      } else if (raw.blaetter[erk.art]) raw.doppelt.push({...ort, art: erk.art});
       // Von der Personalliste bleiben nur die benötigten Spalten im Speicher
       else {
         const daten = zeilen(rows, erk);
@@ -87,7 +93,9 @@ export function leseDateien(dateien) {
       }
     }
   }
-  // Die übrigen Blätter der Personaldatei (Studierende, Ermäßigungen, Lehre) liest und prüft der Bereich Personal
+  if (raw.blaetter.pl) raw.blaetter.pl.einheiten = einheiten.get(raw.blaetter.pl.datei) || {};
+  // Die übrigen Blätter der Personaldatei (Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und ihre ausgeblendeten Spalten prüft der Bereich Personal
   raw.unbekannt = raw.unbekannt.filter(u => u.datei !== raw.blaetter.pl?.datei);
+  raw.ausgeblendet = raw.ausgeblendet.filter(u => u.datei !== raw.blaetter.pl?.datei);
   return raw;
 }

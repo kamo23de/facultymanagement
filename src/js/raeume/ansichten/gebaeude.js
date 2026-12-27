@@ -1,12 +1,12 @@
 // Ansicht „Gebäude & Flächen“: Flächen nach Nutzungsart, Räume je Etage, Raumliste
 import {$, $$, datumText, esc, nf0, nf2, pct, qm, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
+import {inContract} from '../../kern/vertrag.js';
 import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {pebenen, PEBENEN, raumEinheiten} from '../../kern/personal.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
-import {inContract} from '../../kern/vertrag.js';
 import {closeOE} from '../../personal/ansichten/oe-fenster.js';
 import {showPerson} from '../../personal/ansichten/person.js';
 
@@ -94,14 +94,14 @@ export function zeigeRaumPersonen(key) {
 }
 function ortFenster(titel, ps, mitRaum) {
   const raeume = new Set(ps.map(x => x.r.key)).size, ohne = ps.filter(x => !x.p.pl).length;
-  const mitLab = ps.some(x => x.p.pl?.laborbereich);
+  const mitLab = ps.some(x => x.p.pl?.laborbereich), mitElab = ps.some(x => x.p.pl?.elab);
   $('#oeTitle').innerHTML = titel;
   $('#oeSub').textContent = `${ps.length} ${ps.length === 1 ? 'Person' : 'Personen'} laut Raumtabelle${mitRaum ? ` in ${raeume} ${raeume === 1 ? 'Raum' : 'Räumen'}` : ''}` +
     (ohne ? ` · ${ohne} nicht in der Personalliste` : '');
-  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? '<th>Raum</th>' : ''}<th>Mitarbeiterkreis</th><th>Organisationseinheit</th>${mitLab ? '<th>Laborbereich</th>' : ''}<th>bis</th></tr>` +
+  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? '<th>Raum</th>' : ''}<th>Mitarbeiterkreis</th>${mitLab ? '<th>Laborbereich</th>' : ''}${mitElab ? '<th>Labor</th>' : ''}<th>Organisationseinheit</th><th>bis</th></tr>` +
     ps.map(({p, r}) => { const pl = p.pl, v = gebVertrag(pl);
       return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ''}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${pl ? '' : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td>` +
-        `${mitRaum ? `<td class="nw">${esc(r.label)}</td>` : ''}<td>${esc(pl?.kreis || '')}</td><td>${esc(pl?.oe || p.oe || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}` +
+        `${mitRaum ? `<td class="nw">${esc(r.label)}</td>` : ''}<td>${esc(pl?.kreis || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}${mitElab ? `<td>${esc(pl?.elab || '')}</td>` : ''}<td>${esc(pl?.oe || p.oe || '')}</td>` +
         `<td>${!pl ? '' : pl.bis == null ? '<span class="note">unbefristet</span>' : datumText(pl.bis)}</td></tr>`; }).join('') + '</table>'
     : '<p class="note">Die Raumtabelle nennt hier keine Personen.</p>';
   $$('#oeBody [data-gebrow]').forEach(el => {
@@ -129,7 +129,7 @@ export function zeigeRaum(key) {
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +
     (r.personen.length ? '<ul>' + r.personen.map(p => { const v = gebVertrag(p.pl), n = esc([p.nachname, p.vorname].filter(Boolean).join(', '));
-      return `<li>${v ? `<a href="#" data-raumpers="${v.row}" title="Personenfenster öffnen">${n}</a>` : n}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.oe, p.pl.laborbereich, p.pl.professur].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`; }).join('') + '</ul>' +
+      return `<li>${v ? `<a href="#" data-raumpers="${v.row}" title="Personenfenster öffnen">${n}</a>` : n}${p.pl ? `<br><span class="note">${esc([p.pl.kreis, p.pl.laborbereich, p.pl.elab, p.pl.oe, p.pl.professur].filter(Boolean).join(', '))}<br>Nutzung bis: ${p.pl.bis == null ? 'kein Ende bekannt' : datumText(p.pl.bis) + ` (${p.pl.grund})`}</span>` : S.personal ? '<br><span class="note">nicht in der Personalliste</span>' : ''}</li>`; }).join('') + '</ul>' +
       `<p><button data-raumtab="${esc(r.key)}" title="Dieselben Personen als kompakte Tabelle">Als Tabelle</button></p>` : '<p class="note">Keine Personen eingetragen.</p>');
   $('#raumDlg').showModal();
 }

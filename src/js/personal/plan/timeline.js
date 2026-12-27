@@ -5,9 +5,9 @@ import {css, fmtD, nf1, pad, semEnd, semIdx, semLabel, semStart} from '../util.j
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
 import {clusterList, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
+import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labOf, oeOf, profOf} from '../ansichten/detail.js';
+import {kreisLink, showElab, showLab, showOE, showProf} from '../ansichten/oe-fenster.js';
 import {showPerson} from '../ansichten/person.js';
-import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labOf, oeOf, profOf} from '../ansichten/detail.js';
-import {kreisLink, showLab, showOE, showProf} from '../ansichten/oe-fenster.js';
 import {axis, legendHtml, mkChart} from '../charts.js';
 import {deletePlanItem, editPlanItem, openPlanForm} from './form.js';
 import {modFor, nachFor, planDesc, planFind, SPLAN} from './scenario.js';
@@ -26,22 +26,26 @@ export function renderTimeline() {
   // Filter „Laborbereich“ (Laborbereiche des gewählten Clusters) und „Professur“ (nur, wenn die Personalliste
   // Professuren nennt; Professuren des gewählten Clusters und Laborbereichs); Planmaßnahmen zählen mit
   const lf = withPlan(true, () => fillLabAuswahl('tlLab', cf, r => !cf || clusterOf(r) === cf));
-  const oef = withPlan(true, () => fillOEAuswahl('tlOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf)));
-  const pf = withPlan(true, () => fillProfAuswahl('tlProf', 'tlProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef)));
-  // Gliederung nach Professur nur, wenn die Personalliste Professuren nennt (Eintrag nach „Laborbereich“)
-  const gs = $('#tlGroup'), profOpt = gs.querySelector('option[value="prof"]'), mitProf = recs.some(r => r.prof);
-  if (mitProf && !profOpt) gs.querySelector('option[value="labor"]').insertAdjacentHTML('afterend', '<option value="prof">Professur</option>');
-  if (!mitProf && profOpt) { if (gs.value === 'prof') gs.value = 'oe'; profOpt.remove(); }
+  const ef = withPlan(true, () => fillElabAuswahl('tlElab', 'tlElabCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf)));
+  const oef = withPlan(true, () => fillOEAuswahl('tlOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef)));
+  const pf = withPlan(true, () => fillProfAuswahl('tlProf', 'tlProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef)));
+  // Gliederung nach Labor und Professur nur, wenn die Personalliste sie nennt (Einträge nach „Laborbereich“)
+  const gs = $('#tlGroup');
+  for (const [v, titel] of [['prof', 'Professur'], ['elab', 'Labor']]) {
+    const opt = gs.querySelector(`option[value="${v}"]`), da = recs.some(r => r[v]);
+    if (da && !opt) gs.querySelector('option[value="labor"]').insertAdjacentHTML('afterend', `<option value="${v}">${titel}</option>`);
+    if (!da && opt) { if (gs.value === v) gs.value = 'oe'; opt.remove(); }
+  }
   const inRange = r => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
   // Handlungsbedarf: Stelle endet im Zeitraum, ohne kw, keine Vertretung, noch keine Nachbesetzung geplant
   const openEnd = r => !r.plan && r.ende != null && r.ende >= PS.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
-  let rows = recs.filter(r => inRange(r) && (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf) && (!kf || kreisOf(r) === kf));
+  let rows = recs.filter(r => inRange(r) && (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf) && (!kf || kreisOf(r) === kf));
   const isChildRow = r => (r.vertretene && rows.includes(r.vertretene)) || (r.plan && r.plan.type === 'nach' && r.planOf && rows.some(x => x.row === r.planOf.row));
   if (need) rows = rows.filter(r => openEnd(r) || r.plan || r.planMod || nachFor(r).length);
   const top = rows.filter(r => !isChildRow(r));
   const kids = r => rows.filter(x => (x.vertretene === r) || (x.plan && x.plan.type === 'nach' && x.planOf && x.planOf.row === r.row)).sort((a, b) => (a.beginn ?? 0) - (b.beginn ?? 0));
   const grp = gs.value;
-  const gKey = r => grp === 'prof' ? (r.prof || '(ohne Professur)') : grp === 'oe' ? (r.oe || '(ohne Organisationseinheit)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : kreisOf(r);
+  const gKey = r => grp === 'prof' ? (r.prof || '(ohne Professur)') : grp === 'oe' ? (r.oe || '(ohne Organisationseinheit)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : grp === 'elab' ? elabOf(r) : kreisOf(r);
   const gk = [...new Set(top.map(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r)))].sort((a, b) => (a.includes('(ohne') - b.includes('(ohne')) || a.localeCompare(b, 'de'));
   const sems = []; for (let i = s0; i <= s1; i++) sems.push(i);
   const head = `<div class="tl-head"><div class="tl-lbl"><b>${rows.length} Verträge/Stellen</b></div><div class="tl-track">${sems.map(i => `<div class="tl-sem${i === cur ? ' cur' : ''}" style="left:${X(semStart(i))}%;width:${X(semEnd(i) + 1) - X(semStart(i))}%" title="${semLabel(i)}: ${fmtD(semStart(i))} – ${fmtD(semEnd(i))}">${(i % 2 ? 'WS ' : 'SS ') + pad(Math.floor(i / 2) % 100)}</div>`).join('')}<div class="tl-today" style="left:${X(PS.today)}%" title="heute"></div></div></div>`;
@@ -78,26 +82,27 @@ export function renderTimeline() {
     return h;
   };
   const lbl = r => `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${r.plan ? '<b>PLAN</b> ' : ''}${esc([r.name, r.vorname].filter(Boolean).join(', '))} <span class="note">${nf1.format(r.vz || 0)}</span>`;
-  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.prof ? ' · ' + r.prof : '') + (r.labor ? ' · ' + r.labor : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
+  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.prof ? ' · ' + r.prof : '') + (r.labor ? ' · ' + r.labor : '') + (r.elab ? ' · ' + r.elab : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
   $('#tlBox').innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map(g => {
     const list = top.filter(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
-    // Gliederung nach Organisationseinheit, Laborbereich oder Professur: Klick auf die Überschrift zeigt alle Personen der Einheit im Fenster
+    // Gliederung nach Organisationseinheit, Laborbereich, Labor oder Professur: Klick auf die Überschrift zeigt alle Personen der Einheit im Fenster
     const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"`
       : grp === 'prof' ? ` class="tl-lbl click" data-tlprof="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + profOf(list[0]))}" tabindex="0" title="Personen der Professur anzeigen"`
-      : grp === 'labor' ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"` : ' class="tl-lbl"';
+      : grp === 'labor' ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"`
+      : grp === 'elab' ? ` class="tl-lbl click" data-tlelab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + elabOf(list[0]))}" tabindex="0" title="Personen des Labors anzeigen"` : ' class="tl-lbl"';
     const gText = grp === 'kreis' ? (cf ? '' : esc(clusterOf(list[0])) + ' › ') + kreisLink(clusterOf(list[0]), kreisOf(list[0]), PS.today) : esc(g);   // Mitarbeiterkreis: Link im Cluster
     return `<div class="tl-grp"><div${oeAttr}>${gText} <span class="note">(${list.length})</span></div><div class="tl-track"></div></div>` + list.map(r => rowHtml(r, false) + kids(r).map(k => rowHtml(k, true)).join('')).join('');
   }).join('') : '<p class="note" style="padding:12px">Keine Verträge für diese Auswahl.</p>') + '</div>';
   $('#tlLegend').innerHTML = legendHtml(PS.kreisOrder.filter(k => rows.some(r => kreisOf(r) === k)).map(k => [kreisColor(k), k])) +
     '<span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>ruht</span><span><i style="border:2px dashed var(--critical);background:transparent"></i>unbesetzt</span><span><i style="border:2px dashed var(--s7);background:transparent"></i>Plan</span><span><i style="background:var(--accent);width:2px"></i>heute</span>';
   $$('#tlBox .tl-lbl[data-person]').forEach(el => { if (el.dataset.person) el.onclick = () => showPerson(+el.dataset.person); });
-  $$('#tlBox [data-tloe], #tlBox [data-tllab], #tlBox [data-tlprof]').forEach(el => {
-    const art = 'tllab' in el.dataset ? 'tllab' : 'tlprof' in el.dataset ? 'tlprof' : 'tloe', zeige = {tloe: showOE, tllab: showLab, tlprof: showProf}[art];
+  $$('#tlBox [data-tloe], #tlBox [data-tllab], #tlBox [data-tlelab], #tlBox [data-tlprof]').forEach(el => {
+    const fenster = {tloe: showOE, tllab: showLab, tlelab: showElab, tlprof: showProf}, art = Object.keys(fenster).find(k => k in el.dataset), zeige = fenster[art];
     const [c, n] = decodeURIComponent(el.dataset[art]).split('\u0000'), auf = () => zeige(c, n, PS.today);
     el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
   });
   $$('#tlBox .tl-bar, #tlBox .tl-gap').forEach(el => el.onclick = e => tlMenu(e, el.dataset.row ? +el.dataset.row : +el.dataset.gap));
-  renderPlanEffect(cf, pf, lf, oef); renderPlanList();
+  renderPlanEffect(cf, pf, lf, ef, oef); renderPlanList();
 }
 export function tipOf(r) {
   return `${[r.vorname, r.name].filter(Boolean).join(' ')} · ${kreisOf(r)} · ${nf1.format(r.vz || 0)} VZÄ · ${r.beginn != null ? fmtD(r.beginn) : '…'} – ${r.ende != null ? fmtD(r.ende) + (r.endType === 'Ruhestand' ? ' (Ruhestand)' : '') : 'unbefristet'}${r.kw ? ' · kw' : ''}${r.vertretene ? ' · Vertretung für ' + r.vertretene.name : ''}${r.ruht != null ? ' · ruht bis ' + fmtD(r.ruht) : ''}`;
@@ -125,11 +130,11 @@ export function tlMenu(e, row) {
     if (b.dataset.act === 'edit') editPlanItem(r.plan.id);
     if (b.dataset.act === 'del') deletePlanItem(r.plan.id); });
 }
-export function renderPlanEffect(cf, pf = null, lf = null, oef = null) {
+export function renderPlanEffect(cf, pf = null, lf = null, ef = null, oef = null) {
   const cur = semIdx(PS.today), sems = []; for (let i = cur; i <= cur + 20; i++) sems.push(i);
-  const v = (on) => withPlan(on, () => sems.map(i => snapshot(semStart(i), cf, (pf || lf || oef) && (r => (!pf || profOf(r) === pf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef))).b));
+  const v = (on) => withPlan(on, () => sems.map(i => snapshot(semStart(i), cf, (pf || lf || ef || oef) && (r => (!pf || profOf(r) === pf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef))).b));
   const ist = v(false), pl = v(true);
-  $('#tlEffSub').textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? ' · Cluster ' + cf : pf || lf || oef ? '' : ' · Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
+  $('#tlEffSub').textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? ' · Cluster ' + cf : pf || lf || ef || oef ? '' : ' · Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
   $('#tlEffLg').innerHTML = legendHtml([[css('--muted'), 'Ist'], [css('--s7'), 'Plan']]);
   mkChart('cPlanEff', {type: 'line', data: {labels: sems.map(semLabel), datasets: [
       {label: 'Ist', data: ist, borderColor: css('--muted'), backgroundColor: css('--muted'), borderWidth: 2, pointRadius: 2, tension: 0},

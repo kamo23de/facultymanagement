@@ -18,14 +18,14 @@ import {forecastCsv} from './raeume/ansichten/forecast.js';
 import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
 import {zeigeGebPersonen, zeigeRaum, zeigeRaumPersonen} from './raeume/ansichten/gebaeude.js';
 import {zeigeNutzungGross} from './raeume/ansichten/nutzung.js';
-import {showPerson} from './personal/ansichten/person.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
 import {PS} from './personal/state.js';
+import {showElab, showLab, showOE, showProf} from './personal/ansichten/oe-fenster.js';
+import {showPerson} from './personal/ansichten/person.js';
 import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
 import {loadPlan, savePlan} from './personal/plan/file.js';
 import {planDirty} from './personal/plan/scenario.js';
 import {renderAll} from './render.js';
-import {showLab, showOE, showProf} from './personal/ansichten/oe-fenster.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
 const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
@@ -60,7 +60,7 @@ export function uebernehme(dateien, demo = false) {
   uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
   planLeeren();
-  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', cl: '', lab: '', prof: '', geb: '', raum: '', nurFrei: true}});
+  Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', elab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', cl: '', lab: '', elab: '', prof: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
   $('#plNurFrei').checked = true;
   $('#fileInfo').textContent = demo ? '' : raw.dateien.join(' + ');
@@ -116,7 +116,7 @@ function waehleEinheit(name) {
   $('#nuListeCard').scrollIntoView({block: 'nearest', behavior: 'smooth'});
 }
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nugross],[data-nuzeige],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nugross],[data-nuzeige],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcelab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -136,6 +136,7 @@ function klick(e) {
   else if (d.raumtab) { $('#raumDlg').close(); zeigeRaumPersonen(d.raumtab); }
   else if ('gebpers' in d) { e.preventDefault(); zeigeGebPersonen(d.gebpers); }
   else if (d.fcprof) { e.preventDefault(); const [c, p] = decodeURIComponent(d.fcprof).split('\u0000'); showProf(c, p, S.heute); }
+  else if (d.fcelab) { e.preventDefault(); const [c, l] = decodeURIComponent(d.fcelab).split('\u0000'); showElab(c, l, S.heute); }
   else if (d.fclab) { e.preventDefault(); const [c, l] = decodeURIComponent(d.fclab).split('\u0000'); showLab(c, l, S.heute); }
   else if (d.fcoe) { e.preventDefault(); const [c, oe] = decodeURIComponent(d.fcoe).split('\u0000'); showOE(c, oe, S.heute); }
   else if (d.raum) zeigeRaum(d.raum);
@@ -200,6 +201,7 @@ export function init() {
   $('#plGeb').onchange = e => { S.plan.geb = e.target.value; renderPlan(); };
   $('#plCl').onchange = e => { S.plan.cl = e.target.value; renderPlan(); };
   $('#plLab').onchange = e => { S.plan.lab = e.target.value; renderPlan(); };
+  $('#plElab').onchange = e => { S.plan.elab = e.target.value; renderPlan(); };
   $('#plProf').onchange = e => { S.plan.prof = e.target.value; renderPlan(); };
   $('#plTag').onchange = e => { const n = datum(e.target.value); S.plan.tag = n == null || Number.isNaN(n) ? null : n; renderPlan(); };
   $('#plHeute').onclick = () => { S.plan.tag = null; renderPlan(); };
