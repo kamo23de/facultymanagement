@@ -527,7 +527,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
         <h3 class="layout-h">Blätter „Cluster“, „Laborbereiche“ und „Labore“ <span class="note">(optional, eine Zeile je Einheit)</span></h3>
         <table class="layout">
           <tr><td>Abkürzung</td><td>Kürzel, das im Blatt Personal steht</td></tr>
-          <tr><td>Name</td><td>voller Name; ihn zeigen Auswahllisten und Auswertungen. Bei Clustern stehen in Detailansicht und Personenfenstern nur die Kürzel</td></tr>
+          <tr><td>Name</td><td>voller Name; ihn zeigen Auswahllisten, Überschriften, Summenzeilen, Auswertungen und das Fenster einer Person. In den Zeilen der Personenlisten stehen Cluster als Kürzel</td></tr>
           <tr><td>Sprecher bzw. Leitung/Sprecher*in</td><td>nur Laborbereiche und Labore: Personalnummer</td></tr>
           <tr><td>Stellvertretung</td><td>nur Laborbereiche: Name oder Personalnummer <span class="pill">optional</span></td></tr>
           <tr><td>Laborbereich</td><td>nur Labore: Kürzel des Laborbereichs, zu dem das Labor gehört</td></tr>
@@ -3259,6 +3259,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     return c === "Professor/in" ? "P" : c === "LfbA" ? "L" : c === "WiMi" ? "W" : "O";
   };
   var laborKurz = (r) => PS.raw?.einheiten?.bereiche?.liste.find((e) => e.label === r.labor)?.kz || r.labor || "";
+  var clusterTitel = (c) => /^cluster/i.test(c) ? c : "Cluster " + c;
   var clusterKurz = (c) => PS.raw?.einheiten?.cluster?.liste.find((e) => e.label === c)?.kz || c;
   var clusterKurzHtml = (c) => clusterKurz(c) === c ? esc(c) : `<span title="${esc(c)}">${esc(clusterKurz(c))}</span>`;
   function leitungText(art, name2) {
@@ -4892,7 +4893,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       return g ? `${esc(g.label)} <span class="note">(${g.ref})</span>` : "Grund nicht erkannt";
     };
     const kopf = `<h1>Dokumentation der Lehrverpflichtung nach § 18 LVVO</h1>
-    <p class="meta">${esc(fakultaet)}${d.cluster ? " · Cluster " + esc(d.cluster) : ""} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
+    <p class="meta">${esc(fakultaet)}${d.cluster ? " · " + esc(clusterTitel(d.cluster)) : ""} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
     Rechtsgrundlage: ${esc(F.titel)}, ${esc(F.fassung)}${erstellt ? " · erstellt " + esc(erstellt) : ""}</p>`;
     const ueb = `<h2>Übersicht</h2>
     <p>${d.personen.length} Lehrpersonen, davon ${d.mitLehre} mit erfasster Lehre; ${d.auffaellig ? `<span class="w">${d.auffaellig} mit Hinweisen</span>` : "keine mit Hinweisen"}.</p>
@@ -4958,7 +4959,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const act = used().filter((r) => inContract(r, D) && inAuswahl(r));
     const st = lvvoStats(act, D);
     const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
-    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · Cluster " + cf : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · Laborbereich " + labLabel(lf, !cf) : ""}${ef ? " · Labor " + ef : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.`;
+    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · Laborbereich " + labLabel(lf, !cf) : ""}${ef ? " · Labor " + ef : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.`;
     const quoteTxt = st.p9Quote == null ? "–" : nf(st.p9Quote) + " %";
     $("#lvKpis").innerHTML = [
       ["Regellehrverpflichtung", lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
@@ -6038,7 +6039,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const cf = $("#fcCluster").value || null, T = PS.today;
     const a = snapshot(T, cf), b = snapshot(D, cf);
     const past = D <= T;
-    $("#fcInfo").innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === "sem" ? " = Beginn " + semLabel(+fs.value) : " (" + semLabel(semIdx(D)) + ")"}${cf ? " · Cluster " + esc(cf) : ""}. ` + (past ? '<span class="sev-W">Zielzeitpunkt liegt nicht in der Zukunft.</span> ' : "") + (SPLAN.items.length ? PS.applyPlan ? `<b>Planung „${esc(SPLAN.name)}“ eingerechnet</b> (${SPLAN.items.length} Planmaßnahme${SPLAN.items.length === 1 ? "" : "n"}). ` : "Planung nicht eingerechnet – nur Ist-Daten. " : "") + (PS.refill ? "Szenario: Stellen ohne kw werden nach Vertragsende als offene Stellen mitgezählt; auslaufende Vertretungen nicht, da die Stelle an die vertretene Person zurückfällt." : PS.applyPlan && SPLAN.items.length ? "Stellen ohne Planmaßnahme werden nach Vertragsende nicht nachbesetzt." : "Szenario: nur bestehende Verträge, keine Nachbesetzung.");
+    $("#fcInfo").innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === "sem" ? " = Beginn " + semLabel(+fs.value) : " (" + semLabel(semIdx(D)) + ")"}${cf ? " · " + esc(clusterTitel(cf)) : ""}. ` + (past ? '<span class="sev-W">Zielzeitpunkt liegt nicht in der Zukunft.</span> ' : "") + (SPLAN.items.length ? PS.applyPlan ? `<b>Planung „${esc(SPLAN.name)}“ eingerechnet</b> (${SPLAN.items.length} Planmaßnahme${SPLAN.items.length === 1 ? "" : "n"}). ` : "Planung nicht eingerechnet – nur Ist-Daten. " : "") + (PS.refill ? "Szenario: Stellen ohne kw werden nach Vertragsende als offene Stellen mitgezählt; auslaufende Vertretungen nicht, da die Stelle an die vertretene Person zurückfällt." : PS.applyPlan && SPLAN.items.length ? "Stellen ohne Planmaßnahme werden nach Vertragsende nicht nachbesetzt." : "Szenario: nur bestehende Verträge, keine Nachbesetzung.");
     const rs = used().filter((r) => !cf || clusterOf(r) === cf);
     const outs = rs.filter((r) => isActive(r, T) && !isActive(r, D) && r.ende != null && r.ende < D).sort((x, y) => x.ende - y.ende);
     const insNew = rs.filter((r) => !isActive(r, T) && !inRestPeriod(r, T) && r.beginn != null && r.beginn > T && r.beginn <= D && isActive(r, D));
@@ -6321,7 +6322,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     for (let i = cur; i <= cur + 20; i++) sems.push(i);
     const v = (on) => withPlan(on, () => sems.map((i) => snapshot(semStart(i), cf, (pf || lf || ef || oef) && ((r) => (!pf || profOf(r) === pf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef))).b));
     const ist = v(false), pl = v(true);
-    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · Cluster " + cf : pf || lf || ef || oef ? "" : " · Fakultät"}${lf ? " · Laborbereich " + labLabel(lf, !cf) : ""}${ef ? " · Labor " + ef : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
+    $("#tlEffSub").textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · Fakultät"}${lf ? " · Laborbereich " + labLabel(lf, !cf) : ""}${ef ? " · Labor " + ef : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
     $("#tlEffLg").innerHTML = legendHtml([[css("--muted"), "Ist"], [css("--s7"), "Plan"]]);
     mkChart("cPlanEff", {
       type: "line",
@@ -6416,7 +6417,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     if (mode === "nach") {
       const r = ctx.prev, it = ctx.item;
       title = it ? "Nachbesetzung bearbeiten" : "Stelle nachbesetzen";
-      body = `<div class="pf">${f("Bisherige Stelle", `<b>${esc([r.vorname, r.name].filter(Boolean).join(" "))}</b> · ${esc(kreisOf(r))} · ${clusterKurzHtml(clusterOf(r))}${r.oe && zeigt("oe") ? " · " + esc(r.oe) : ""}<br><span class="note">${r.endType === "Ruhestand" ? "Ruhestand" : "Vertragsende"} ${fmtD(r.ende)}</span>`)}
+      body = `<div class="pf">${f("Bisherige Stelle", `<b>${esc([r.vorname, r.name].filter(Boolean).join(" "))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe && zeigt("oe") ? " · " + esc(r.oe) : ""}<br><span class="note">${r.endType === "Ruhestand" ? "Ruhestand" : "Vertragsende"} ${fmtD(r.ende)}</span>`)}
       ${f("Beginn der Nachfolge", dateIn("pfBeginn", it ? it.beginn : r.ende + 1), "Lücke oder Überlappung ergibt sich aus dem Datum.")}
       ${f("Ende", dateIn("pfEnde", it ? it.ende : null), "leer = unbefristet")}
       ${f("Umfang (VZÄ)", `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it ? it.vz : r.vz || 1}">`)}
@@ -6441,7 +6442,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     } else if (mode === "ende") {
       const r = ctx.prev, it = ctx.item;
       title = "Vertragsende ändern";
-      body = `<div class="pf">${f("Vertrag", `<b>${esc([r.vorname, r.name].filter(Boolean).join(" "))}</b> · ${esc(kreisOf(r))} · ${clusterKurzHtml(clusterOf(r))}`)}
+      body = `<div class="pf">${f("Vertrag", `<b>${esc([r.vorname, r.name].filter(Boolean).join(" "))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}`)}
       ${f("Bisheriges Ende", r.ende == null ? "unbefristet" : `${fmtD(r.ende)} <span class="note">(${r.endType})</span>`)}
       ${f("Neues Ende", dateIn("pfEnde", it ? it.ende : r.ende), "Später = Verlängerung, früher = Verkürzung")}
       ${f("", `<label class="ctl"><input type="checkbox" id="pfUnbef"${it && it.ende == null ? " checked" : ""}> unbefristet (Entfristung)</label>`)}</div>`;
@@ -6647,7 +6648,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const u = x.u;
       return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
-      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · zeigt die Personen</span></div>`;
+      <span class="gs-m">${esc(clusterTitel(u.cluster))} · ${u.n} ${u.n === 1 ? "Person" : "Personen"} aktiv · zeigt die Personen</span></div>`;
     };
     const shownGroups = groups.filter((g) => g.all.length);
     list.innerHTML = (shownGroups.length ? shownGroups.map((g) => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ""}</div>` + g.shown.map(item).join("")).join("") : `<div class="gs-foot" style="border:0">Keine Person${EBENEN.some((e) => !e.fest && zeigt(e.id)) ? " und keine Einheit" : ""} gefunden.</div>`) + (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? " – weiter tippen oder Tab drücken" : ""} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : "");
@@ -6810,7 +6811,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       <section><h3>Zuordnung</h3>${dl([
       ["Mitarbeiterkreis", `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`],
       ["Gruppe (Auswertung)", esc(PS.catMap[kreisOf(r)])],
-      ["Cluster", clusterKurzHtml(clusterOf(r))],
+      ["Cluster", esc(clusterOf(r))],
       zeigt("labor") && ["Laborbereich", mitLeitung("bereiche", r.labor)],
       zeigt("elab") && r.elab && ["Labor", mitLeitung("labore", r.elab)],
       ...funktionen(PS.raw.einheiten, r.pk).filter(({ art }) => zeigt(art === "labore" ? "elab" : "labor")).map(({ art, e }) => ["Funktion", `${art === "labore" ? "Leitung des Labors" : "Sprecher*in des Laborbereichs"} ${esc(e.label)}`]),
@@ -7058,7 +7059,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     fillProfSelect();
     const cf = $("#dtCluster").value || null, lf = selLab(), ef = selElab(), T = PS.today;
     const oe = selOE(), prof = selProf();
-    const scope = [prof ? `Professur ${prof}` : "", oe ? `SAP-OE ${oe}` : "", ef ? `Labor ${ef}` : "", lf ? `Laborbereich ${labKurz(lf, !cf)}` : "", cf ? `Cluster ${clusterKurz(cf)}` : ""].filter(Boolean).join(" · ") || "Fakultät gesamt";
+    const scope = [prof ? `Professur ${prof}` : "", oe ? `SAP-OE ${oe}` : "", ef ? `Labor ${ef}` : "", lf ? `Laborbereich ${labLabel(lf, !cf)}` : "", cf ? clusterTitel(cf) : ""].filter(Boolean).join(" · ") || "Fakultät gesamt";
     const act = used().filter((r) => isActive(r, T) && inCluster(r) && inLab(r) && inElab(r) && inOE(r) && inProf(r));
     const { g, PL, MA, K, V } = staffStats(act);
     const withStud = !lf && !ef && !oe && !prof;
@@ -7090,7 +7091,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const m = (s, l) => byV ? s.V(l) : s.K(l);
     const ratioW = (s) => q2(m(s, s.g.W), m(s, s.PL)), ratioO = (s) => q2(m(s, s.g.O), m(s, s.PL));
     const avg = q2(m(tot2, tot2.MA), m(tot2, tot2.PL));
-    $("#dtLabTitle").textContent = `Professuren und Mitarbeitende je ${einheit} – ${cf ? "Cluster " + clusterKurz(cf) : "alle Cluster"}${jeLabor && selLab() ? " · Laborbereich " + labLabel(selLab(), false) : ""}${selOE() ? " · SAP-OE " + selOE() : ""}${selProf() ? " · Professur " + selProf() : ""}`;
+    $("#dtLabTitle").textContent = `Professuren und Mitarbeitende je ${einheit} – ${cf ? clusterTitel(cf) : "alle Cluster"}${jeLabor && selLab() ? " · Laborbereich " + labLabel(selLab(), false) : ""}${selOE() ? " · SAP-OE " + selOE() : ""}${selProf() ? " · Professur " + selProf() : ""}`;
     $("#dtLabSub").textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? "VZÄ" : "Köpfe"}, Stand ${fmtD(T)}. Linie = Durchschnitt ${jeLabor && selLab() ? "des Laborbereichs" : selProf() ? "der Professur" + (cf ? " im Cluster" : "") : selOE() ? "der SAP-OE" + (cf ? " im Cluster" : "") : cf ? "des Clusters" : "der Fakultät"} (${f2(avg)}). ${jeLabor ? "Labore" : "Laborbereiche"} ohne Professur haben keinen Balken.`;
     const labels = keys.map((k) => labKurz(k, !cf));
     const dsW = barDs("WiMi je Professur", keys.map((k) => ratioW(st[k])), catColor("WiMi"), { stack: "s", borderRadius: 0, borderWidth: { right: 2 }, borderColor: css("--card"), maxBarThickness: 18 });
@@ -7145,7 +7146,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       }
     });
     const row = (lbl, s, cls) => `<tr class="${cls || ""}"><td>${lbl}</td><td class="n">${s.K(s.PL)}</td><td class="n">${nf1.format(s.V(s.PL))}</td><td class="n">${s.K(s.g.W)}</td><td class="n">${nf1.format(s.V(s.g.W))}</td><td class="n">${s.K(s.g.O)}</td><td class="n">${nf1.format(s.V(s.g.O))}</td><td class="n"><b>${f2(q2(s.K(s.MA), s.K(s.PL)))}</b></td><td class="n"><b>${f2(q2(s.V(s.MA), s.V(s.PL)))}</b></td><td class="n">${f2(q2(s.K(s.g.W), s.K(s.PL)))}</td><td class="n">${f2(q2(s.V(s.g.W), s.V(s.PL)))}</td></tr>`;
-    $("#dtLabTable").innerHTML = `<table><tr><th rowspan="2">${einheit}</th><th class="n" colspan="2">Professuren inkl. LfbA</th><th class="n" colspan="2">WiMi</th><th class="n" colspan="2">Sonstige Mitarbeitende</th><th class="n" colspan="2">Mitarbeitende je Professur</th><th class="n" colspan="2">WiMi je Professur</th></tr><tr>${'<th class="n">Köpfe</th><th class="n">VZÄ</th>'.repeat(5)}</tr>` + keys.map((k) => row(esc(labKurz(k, !cf)) + (st[k].PL.length ? "" : ' <span class="pill sev-W">keine Professur</span>'), st[k], gewaehlt(k) ? "sel-row" : "")).join("") + row(jeLabor && selLab() ? "Laborbereich gesamt" : cf ? `Cluster ${esc(clusterKurz(cf))} gesamt` : "Fakultät gesamt", tot2, "tot") + "</table>";
+    $("#dtLabTable").innerHTML = `<table><tr><th rowspan="2">${einheit}</th><th class="n" colspan="2">Professuren inkl. LfbA</th><th class="n" colspan="2">WiMi</th><th class="n" colspan="2">Sonstige Mitarbeitende</th><th class="n" colspan="2">Mitarbeitende je Professur</th><th class="n" colspan="2">WiMi je Professur</th></tr><tr>${'<th class="n">Köpfe</th><th class="n">VZÄ</th>'.repeat(5)}</tr>` + keys.map((k) => row(esc(labKurz(k, !cf)) + (st[k].PL.length ? "" : ' <span class="pill sev-W">keine Professur</span>'), st[k], gewaehlt(k) ? "sel-row" : "")).join("") + row(jeLabor && selLab() ? "Laborbereich gesamt" : cf ? `${esc(clusterTitel(cf))} gesamt` : "Fakultät gesamt", tot2, "tot") + "</table>";
   }
   function renderDetailList() {
     const cf = $("#dtCluster").value || null, rows = detailRows(), jeLabor = DT.group === "elab", byLab = DT.group === "lab" || jeLabor, keyOf = jeLabor ? elabKey : labKey;
@@ -7204,7 +7205,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       }
     };
     const T = PS.today;
-    const groups = byLab ? [...new Set(top.map(keyOf))].sort(labSort).map((k) => ({ key: k, head: `<b><a href="#" data-${jeLabor ? "dtelab" : "dtlab"}="${encodeURIComponent(k)}" title="Personen des ${jeLabor ? "Labors" : "Laborbereichs"} anzeigen">${esc(labKurz(k, !cf))}</a></b>`, list: top.filter((r) => keyOf(r) === k) })) : PS.kreisOrder.filter((k) => top.some((r) => kreisOf(r) === k)).map((k) => ({ key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter((r) => kreisOf(r) === k) }));
+    const groups = byLab ? [...new Set(top.map(keyOf))].sort(labSort).map((k) => ({ key: k, head: `<b><a href="#" data-${jeLabor ? "dtelab" : "dtlab"}="${encodeURIComponent(k)}" title="Personen des ${jeLabor ? "Labors" : "Laborbereichs"} anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter((r) => keyOf(r) === k) })) : PS.kreisOrder.filter((k) => top.some((r) => kreisOf(r) === k)).map((k) => ({ key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter((r) => kreisOf(r) === k) }));
     $("#dtCount").textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, (r) => effVz(r, T)))} wirksame VZÄ`;
     $("#dtLists").innerHTML = groups.length ? groups.map(({ key, head, list }) => {
       const l = list.sort(cmp).flatMap((r) => [r, ...kids(r)]), a = l.filter((r) => isActive(r, T));
@@ -7323,7 +7324,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const g = PS.catMap[kreisOf(r)] || "Sonstige";
       je[g] = (je[g] || 0) + valAt(r, D);
     });
-    $("#oeTitle").innerHTML = type === "cluster" ? `${clusterKurzHtml(name2)} <span class="note">· Cluster</span>` : type === "kreis" ? `<span class="sw" style="background:${kreisColor(name2)}"></span>${esc(name2)} <span class="note">· Mitarbeiterkreis · ${c == null ? "ganze Fakultät" : clusterKurzHtml(c)}</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${c == null ? "ganze Fakultät" : clusterKurzHtml(c)}</span>`;
+    $("#oeTitle").innerHTML = type === "cluster" ? `${esc(name2)} <span class="note">· Cluster</span>` : type === "kreis" ? `<span class="sw" style="background:${kreisColor(name2)}"></span>${esc(name2)} <span class="note">· Mitarbeiterkreis · ${c == null ? "ganze Fakultät" : esc(c)}</span>` : `${esc(name2)} <span class="note">· ${FENSTER_ART[type]}${c == null ? "ganze Fakultät" : esc(c)}</span>`;
     $("#oeSub").textContent = `${rs.length} ${rs.length === 1 ? "Person" : "Personen"} mit aktivem Vertrag am ${fmtD(D)}` + (rs.length ? " · " + CATS.filter((g) => je[g]).map((g) => `${g}: ${fmtV(je[g])}`).join(" · ") + (vz ? " " + unit() : "") : "") + (leitung ? " · " + leitung : "");
     $("#oeBody").innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join("")}<th class="n">${vz ? "VZÄ" : "Kopf"}</th><th>bis</th></tr>` + rs.map((r) => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || "(ohne Namen)")}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ""}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || "")}</td>`).join("")}<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join("") + "</table>" : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
     $$("#oeBody [data-oerow]").forEach((el) => {

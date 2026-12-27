@@ -37,7 +37,7 @@ export function showPerson(rowNo) {
       <section><h3>Zuordnung</h3>${dl([
         ['Mitarbeiterkreis', `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`],
         ['Gruppe (Auswertung)', esc(PS.catMap[kreisOf(r)])],
-        ['Cluster', clusterKurzHtml(clusterOf(r))],
+        ['Cluster', esc(clusterOf(r))],
         zeigt('labor') && ['Laborbereich', mitLeitung('bereiche', r.labor)],
         zeigt('elab') && r.elab && ['Labor', mitLeitung('labore', r.elab)],
         ...funktionen(PS.raw.einheiten, r.pk).filter(({art}) => zeigt(art === 'labore' ? 'elab' : 'labor')).map(({art, e}) => ['Funktion', `${art === 'labore' ? 'Leitung des Labors' : 'Sprecher*in des Laborbereichs'} ${esc(e.label)}`]),

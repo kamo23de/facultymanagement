@@ -5,7 +5,7 @@ import {EBENEN, zeigt} from '../../kern/ebenen.js';
 import {css, fmtD, nf1, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {clusterKurz, effDep, effVz, grpOf, isPartlyResting, laborKurz, restVz, used} from '../model.js';
+import {clusterKurz, clusterTitel, effDep, effVz, grpOf, isPartlyResting, laborKurz, restVz, used} from '../model.js';
 import {clusterLink, kreisLink, showElab, showLab, showOE, showProf} from './oe-fenster.js';
 import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
@@ -25,8 +25,8 @@ export const NOELAB = '(ohne Labor)';
 export const elabOf = r => r.elab || NOELAB;
 export const elabKey = r => clusterOf(r) + '\u0000' + elabOf(r);
 export const hatLabore = () => zeigt('elab') && used().some(r => r.elab);
-export const labLabel = (key, withCluster) => { const [c, l] = key.split('\u0000'); return withCluster ? `${c} › ${l}` : l; };   // Auswahllisten: Cluster mit vollem Namen
-const labKurz = (key, withCluster) => { const [c, l] = key.split('\u0000'); return withCluster ? `${clusterKurz(c)} › ${l}` : l; };   // Detailansicht: Cluster als Kürzel
+export const labLabel = (key, withCluster) => { const [c, l] = key.split('\u0000'); return withCluster ? `${c} › ${l}` : l; };   // Auswahllisten, Überschriften, Summenzeilen: Cluster mit vollem Namen
+const labKurz = (key, withCluster) => { const [c, l] = key.split('\u0000'); return withCluster ? `${clusterKurz(c)} › ${l}` : l; };   // Zeilen und Diagramm der Detailansicht: Cluster als Kürzel
 export const selLab = () => $('#dtLab').value ? decodeURIComponent($('#dtLab').value) : null;
 export const labSort = (a, b) => { const [ca, la] = a.split('\u0000'), [cb, lb] = b.split('\u0000');
   return ca.localeCompare(cb, 'de') || (la.startsWith('(ohne') - lb.startsWith('(ohne')) || la.localeCompare(lb, 'de'); };
@@ -158,7 +158,7 @@ export function renderDetail() {
   fillProfSelect();
   const cf = $('#dtCluster').value || null, lf = selLab(), ef = selElab(), T = PS.today;
   const oe = selOE(), prof = selProf();
-  const scope = [prof ? `Professur ${prof}` : '', oe ? `SAP-OE ${oe}` : '', ef ? `Labor ${ef}` : '', lf ? `Laborbereich ${labKurz(lf, !cf)}` : '', cf ? `Cluster ${clusterKurz(cf)}` : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
+  const scope = [prof ? `Professur ${prof}` : '', oe ? `SAP-OE ${oe}` : '', ef ? `Labor ${ef}` : '', lf ? `Laborbereich ${labLabel(lf, !cf)}` : '', cf ? clusterTitel(cf) : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
   // ---- Betreuungsverhältnis ----
   const act = used().filter(r => isActive(r, T) && inCluster(r) && inLab(r) && inElab(r) && inOE(r) && inProf(r));
   const {g, PL, MA, K, V} = staffStats(act);
@@ -197,7 +197,7 @@ export function renderLabBreakdown() {
   const m = (s, l) => byV ? s.V(l) : s.K(l);
   const ratioW = s => q2(m(s, s.g.W), m(s, s.PL)), ratioO = s => q2(m(s, s.g.O), m(s, s.PL));
   const avg = q2(m(tot, tot.MA), m(tot, tot.PL));
-  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je ${einheit} – ${cf ? 'Cluster ' + clusterKurz(cf) : 'alle Cluster'}${jeLabor && selLab() ? ' · Laborbereich ' + labLabel(selLab(), false) : ''}${selOE() ? ' · SAP-OE ' + selOE() : ''}${selProf() ? ' · Professur ' + selProf() : ''}`;
+  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je ${einheit} – ${cf ? clusterTitel(cf) : 'alle Cluster'}${jeLabor && selLab() ? ' · Laborbereich ' + labLabel(selLab(), false) : ''}${selOE() ? ' · SAP-OE ' + selOE() : ''}${selProf() ? ' · Professur ' + selProf() : ''}`;
   $('#dtLabSub').textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? 'VZÄ' : 'Köpfe'}, Stand ${fmtD(T)}. Linie = Durchschnitt ${jeLabor && selLab() ? 'des Laborbereichs' : selProf() ? 'der Professur' + (cf ? ' im Cluster' : '') : selOE() ? 'der SAP-OE' + (cf ? ' im Cluster' : '') : cf ? 'des Clusters' : 'der Fakultät'} (${f2(avg)}). ${jeLabor ? 'Labore' : 'Laborbereiche'} ohne Professur haben keinen Balken.`;
   const labels = keys.map(k => labKurz(k, !cf));
   const dsW = barDs('WiMi je Professur', keys.map(k => ratioW(st[k])), catColor('WiMi'), {stack: 's', borderRadius: 0, borderWidth: {right: 2}, borderColor: css('--card'), maxBarThickness: 18});
@@ -227,7 +227,7 @@ export function renderLabBreakdown() {
   $('#dtLabTable').innerHTML = `<table><tr><th rowspan="2">${einheit}</th><th class="n" colspan="2">Professuren inkl. LfbA</th><th class="n" colspan="2">WiMi</th><th class="n" colspan="2">Sonstige Mitarbeitende</th><th class="n" colspan="2">Mitarbeitende je Professur</th><th class="n" colspan="2">WiMi je Professur</th></tr>` +
     `<tr>${'<th class="n">Köpfe</th><th class="n">VZÄ</th>'.repeat(5)}</tr>` +
     keys.map(k => row(esc(labKurz(k, !cf)) + (st[k].PL.length ? '' : ' <span class="pill sev-W">keine Professur</span>'), st[k], gewaehlt(k) ? 'sel-row' : '')).join('') +
-    row(jeLabor && selLab() ? 'Laborbereich gesamt' : cf ? `Cluster ${esc(clusterKurz(cf))} gesamt` : 'Fakultät gesamt', tot, 'tot') + '</table>';
+    row(jeLabor && selLab() ? 'Laborbereich gesamt' : cf ? `${esc(clusterTitel(cf))} gesamt` : 'Fakultät gesamt', tot, 'tot') + '</table>';
 }
 export function renderDetailList() {
   const cf = $('#dtCluster').value || null, rows = detailRows(), jeLabor = DT.group === 'elab', byLab = DT.group === 'lab' || jeLabor, keyOf = jeLabor ? elabKey : labKey;
@@ -270,7 +270,7 @@ export function renderDetailList() {
   };
   const T = PS.today;
   const groups = byLab
-    ? [...new Set(top.map(keyOf))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-${jeLabor ? 'dtelab' : 'dtlab'}="${encodeURIComponent(k)}" title="Personen des ${jeLabor ? 'Labors' : 'Laborbereichs'} anzeigen">${esc(labKurz(k, !cf))}</a></b>`, list: top.filter(r => keyOf(r) === k)}))
+    ? [...new Set(top.map(keyOf))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-${jeLabor ? 'dtelab' : 'dtlab'}="${encodeURIComponent(k)}" title="Personen des ${jeLabor ? 'Labors' : 'Laborbereichs'} anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter(r => keyOf(r) === k)}))
     : PS.kreisOrder.filter(k => top.some(r => kreisOf(r) === k)).map(k => ({key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter(r => kreisOf(r) === k)}));
   $('#dtCount').textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, r => effVz(r, T)))} wirksame VZÄ`;
   $('#dtLists').innerHTML = groups.length ? groups.map(({key, head, list}) => {

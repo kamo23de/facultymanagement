@@ -4,7 +4,7 @@ import {inRestPeriod, isActive, isVertretung} from '../../kern/vertrag.js';
 import {css, fmtD, isoD, nf1, parseIso, semEnd, semIdx, semLabel, semStart, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisOf} from '../parse.js';
-import {clusterList, effVz, fmtV, isPartlyResting, returnsBetween, snapshot, tot, used, valAt} from '../model.js';
+import {clusterList, clusterTitel, effVz, fmtV, isPartlyResting, returnsBetween, snapshot, tot, used, valAt} from '../model.js';
 import {fillClusterSelect, personTable, stelleTxt} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 import {nachFor, SPLAN} from '../plan/scenario.js';
@@ -23,7 +23,7 @@ export function renderPrognose() {
   const cf = $('#fcCluster').value || null, T = PS.today;
   const a = snapshot(T, cf), b = snapshot(D, cf);
   const past = D <= T;
-  $('#fcInfo').innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === 'sem' ? ' = Beginn ' + semLabel(+fs.value) : ' (' + semLabel(semIdx(D)) + ')'}${cf ? ' · Cluster ' + esc(cf) : ''}. ` +
+  $('#fcInfo').innerHTML = `Vergleich <b>heute (${fmtD(T)})</b> mit <b>${fmtD(D)}</b>${fcMode === 'sem' ? ' = Beginn ' + semLabel(+fs.value) : ' (' + semLabel(semIdx(D)) + ')'}${cf ? ' · ' + esc(clusterTitel(cf)) : ''}. ` +
     (past ? '<span class="sev-W">Zielzeitpunkt liegt nicht in der Zukunft.</span> ' : '') +
     (SPLAN.items.length ? (PS.applyPlan ? `<b>Planung „${esc(SPLAN.name)}“ eingerechnet</b> (${SPLAN.items.length} Planmaßnahme${SPLAN.items.length === 1 ? '' : 'n'}). ` : 'Planung nicht eingerechnet – nur Ist-Daten. ') : '') +
     (PS.refill ? 'Szenario: Stellen ohne kw werden nach Vertragsende als offene Stellen mitgezählt; auslaufende Vertretungen nicht, da die Stelle an die vertretene Person zurückfällt.' : (PS.applyPlan && SPLAN.items.length ? 'Stellen ohne Planmaßnahme werden nach Vertragsende nicht nachbesetzt.' : 'Szenario: nur bestehende Verträge, keine Nachbesetzung.'));
