@@ -130,6 +130,9 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .geb:focus-visible{outline:none}
 .bz{display:grid;grid-template-columns:34px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:3px 4px;border-radius:4px;font-size:13px}
 .bz>span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Gebäudekürzel und Personenzahl (zweistellig) in einer Zeile, Zahlen rechtsbündig untereinander */
+#gbBars .bz{grid-template-columns:52px minmax(0,1fr) 84px}
+#gbBars .bz b{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bz.breit{grid-template-columns:minmax(120px,300px) minmax(0,1fr) 84px}
 .bz.breit b{font-weight:500}
 .bz.wahl{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
