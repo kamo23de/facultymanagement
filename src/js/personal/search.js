@@ -4,7 +4,7 @@ import {inContract, isActive} from '../kern/vertrag.js';
 import {EBENEN, zeigt} from '../kern/ebenen.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
-import {used} from './model.js';
+import {clusterTitel, used} from './model.js';
 import {contractStatus, fillElabSelect, fillLabSelect, fillOESelect, fillProfSelect, renderDetail} from './ansichten/detail.js';
 import {showElab, showLab, showOE, showProf} from './ansichten/oe-fenster.js';
 import {closePerson, showPerson} from './ansichten/person.js';
@@ -93,7 +93,7 @@ export function gsRender() {
     const u = x.u;
     return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
-      <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · zeigt die Personen</span></div>`; };
+      <span class="gs-m">${esc(clusterTitel(u.cluster))} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · zeigt die Personen</span></div>`; };
   const shownGroups = groups.filter(g => g.all.length);
   list.innerHTML = (shownGroups.length ? shownGroups.map(g => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ''}</div>` + g.shown.map(item).join('')).join('')
     : `<div class="gs-foot" style="border:0">Keine Person${EBENEN.some(e => !e.fest && zeigt(e.id)) ? ' und keine Einheit' : ''} gefunden.</div>`) +

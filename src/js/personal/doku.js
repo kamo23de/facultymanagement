@@ -11,7 +11,7 @@ import {fmtD, semEnd, semIdx, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf} from './parse.js';
-import {usedBase} from './model.js';
+import {clusterTitel, usedBase} from './model.js';
 import {lehreIst, lvvo, lvvoGruppe, zeitkonto} from './teaching.js';
 
 /** Erstes Semester (WS) des Studienjahres, in dem s liegt. */
@@ -109,7 +109,7 @@ export function dokuHtml(d, {seiteJePerson = true, erstellt = '', fakultaet = 'F
   const F = d.F, [ws, ss] = d.sems, lbl = q => esc(q.label);
   const grundLbl = k => { const g = F.gruende.find(q => q.key === k); return g ? `${esc(g.label)} <span class="note">(${g.ref})</span>` : 'Grund nicht erkannt'; };
   const kopf = `<h1>Dokumentation der Lehrverpflichtung nach § 18 LVVO</h1>
-    <p class="meta">${esc(fakultaet)}${d.cluster ? ' · Cluster ' + esc(d.cluster) : ''} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
+    <p class="meta">${esc(fakultaet)}${d.cluster ? ' · ' + esc(clusterTitel(d.cluster)) : ''} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
     Rechtsgrundlage: ${esc(F.titel)}, ${esc(F.fassung)}${erstellt ? ' · erstellt ' + esc(erstellt) : ''}</p>`;
   // Übersicht
   const ueb = `<h2>Übersicht</h2>

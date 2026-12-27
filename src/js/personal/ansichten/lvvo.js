@@ -5,7 +5,7 @@ import {css, fmtD, nf1, parseIso, semIdx, semLabel, semStart, sumR} from '../uti
 import {PS} from '../state.js';
 import {lvvoFassung} from '../lvvo.js';
 import {catColor, clusterOf} from '../parse.js';
-import {clusterKurz, clusterKurzHtml, clusterList, used} from '../model.js';
+import {clusterKurz, clusterKurzHtml, clusterList, clusterTitel, used} from '../model.js';
 import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {showPerson} from './person.js';
@@ -37,7 +37,7 @@ export function renderLvvo() {
   const act = used().filter(r => inContract(r, D) && inAuswahl(r));
   const st = lvvoStats(act, D);
   const pctOfRegel = v => st.regel ? nf(r2(v / st.regel * 100)) + ' %' : '–';
-  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · Cluster ' + cf : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
+  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
   const quoteTxt = st.p9Quote == null ? '–' : nf(st.p9Quote) + ' %';
   $('#lvKpis').innerHTML = [
     ['Regellehrverpflichtung', lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],

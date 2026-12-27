@@ -5,7 +5,7 @@ import {zeigt} from '../../kern/ebenen.js';
 import {css, fmtD, nf1, pad, semEnd, semIdx, semLabel, semStart} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {clusterList, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
+import {clusterList, clusterTitel, fmtV, restVz, snapshot, unit, used, usedBase, withPlan} from '../model.js';
 import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labOf, oeOf, profOf} from '../ansichten/detail.js';
 import {kreisLink, showElab, showLab, showOE, showProf} from '../ansichten/oe-fenster.js';
 import {showPerson} from '../ansichten/person.js';
@@ -133,7 +133,7 @@ export function renderPlanEffect(cf, pf = null, lf = null, ef = null, oef = null
   const cur = semIdx(PS.today), sems = []; for (let i = cur; i <= cur + 20; i++) sems.push(i);
   const v = (on) => withPlan(on, () => sems.map(i => snapshot(semStart(i), cf, (pf || lf || ef || oef) && (r => (!pf || profOf(r) === pf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef))).b));
   const ist = v(false), pl = v(true);
-  $('#tlEffSub').textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? ' · Cluster ' + cf : pf || lf || ef || oef ? '' : ' · Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
+  $('#tlEffSub').textContent = `${unit()} mit aktivem Vertrag zu Semesterbeginn${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''}. Ist = nur bestehende Verträge, Plan = mit allen Planmaßnahmen.`;
   $('#tlEffLg').innerHTML = legendHtml([[css('--muted'), 'Ist'], [css('--s7'), 'Plan']]);
   mkChart('cPlanEff', {type: 'line', data: {labels: sems.map(semLabel), datasets: [
       {label: 'Ist', data: ist, borderColor: css('--muted'), backgroundColor: css('--muted'), borderWidth: 2, pointRadius: 2, tension: 0},

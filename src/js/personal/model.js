@@ -52,7 +52,9 @@ export const tot = o => o ? r2(o.b + o.v) : 0;
 export const grpOf = r => { const c = PS.catMap[kreisOf(r)]; return c === 'Professor/in' ? 'P' : c === 'LfbA' ? 'L' : c === 'WiMi' ? 'W' : 'O'; };
 /** Kürzel des Laborbereichs für schmale Spalten; ohne Eintrag im Blatt „Laborbereiche“ die Angabe selbst */
 export const laborKurz = r => PS.raw?.einheiten?.bereiche?.liste.find(e => e.label === r.labor)?.kz || r.labor || '';
-/** Kürzel eines Clusters für Detailansicht und Fenster (c: voller Name); ohne Blatt „Cluster“ oder ohne Kürzel die Angabe selbst */
+/** „Cluster …“ für Überschriften und Summenzeilen; Namen, die selbst mit „Cluster“ beginnen, bleiben, wie sie sind */
+export const clusterTitel = c => /^cluster/i.test(c) ? c : 'Cluster ' + c;
+/** Kürzel eines Clusters für die Zeilen in Detailansicht und Personenlisten (c: voller Name). Überschriften, Summenzeilen und das Fenster einer Person nennen den Namen; ohne Blatt „Cluster“ oder ohne Kürzel die Angabe selbst */
 export const clusterKurz = c => PS.raw?.einheiten?.cluster?.liste.find(e => e.label === c)?.kz || c;
 /** Dasselbe als HTML mit dem vollen Namen als Tooltip */
 export const clusterKurzHtml = c => clusterKurz(c) === c ? esc(c) : `<span title="${esc(c)}">${esc(clusterKurz(c))}</span>`;

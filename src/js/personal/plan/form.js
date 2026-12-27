@@ -4,7 +4,7 @@ import {zeigt} from '../../kern/ebenen.js';
 import {fmtD, isoD, parseIso, semIdx, semStart} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisOf} from '../parse.js';
-import {clusterKurzHtml, clusterList, usedBase} from '../model.js';
+import {clusterList, usedBase} from '../model.js';
 import {planTouch, SPLAN} from './scenario.js';
 import {renderAll} from '../../render.js';
 
@@ -18,7 +18,7 @@ export function openPlanForm(mode, ctx) {
   if (mode === 'nach') {
     const r = ctx.prev, it = ctx.item;
     title = it ? 'Nachbesetzung bearbeiten' : 'Stelle nachbesetzen';
-    body = `<div class="pf">${f('Bisherige Stelle', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${clusterKurzHtml(clusterOf(r))}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}<br><span class="note">${r.endType === 'Ruhestand' ? 'Ruhestand' : 'Vertragsende'} ${fmtD(r.ende)}</span>`)}
+    body = `<div class="pf">${f('Bisherige Stelle', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}<br><span class="note">${r.endType === 'Ruhestand' ? 'Ruhestand' : 'Vertragsende'} ${fmtD(r.ende)}</span>`)}
       ${f('Beginn der Nachfolge', dateIn('pfBeginn', it ? it.beginn : r.ende + 1), 'Lücke oder Überlappung ergibt sich aus dem Datum.')}
       ${f('Ende', dateIn('pfEnde', it ? it.ende : null), 'leer = unbefristet')}
       ${f('Umfang (VZÄ)', `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it ? it.vz : (r.vz || 1)}">`)}
@@ -43,7 +43,7 @@ export function openPlanForm(mode, ctx) {
   } else if (mode === 'ende') {
     const r = ctx.prev, it = ctx.item;
     title = 'Vertragsende ändern';
-    body = `<div class="pf">${f('Vertrag', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${clusterKurzHtml(clusterOf(r))}`)}
+    body = `<div class="pf">${f('Vertrag', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}`)}
       ${f('Bisheriges Ende', r.ende == null ? 'unbefristet' : `${fmtD(r.ende)} <span class="note">(${r.endType})</span>`)}
       ${f('Neues Ende', dateIn('pfEnde', it ? it.ende : r.ende), 'Später = Verlängerung, früher = Verkürzung')}
       ${f('', `<label class="ctl"><input type="checkbox" id="pfUnbef"${it && it.ende == null ? ' checked' : ''}> unbefristet (Entfristung)</label>`)}</div>`;

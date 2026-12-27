@@ -215,7 +215,7 @@ test('Blatt „Cluster“: Kürzel und voller Name in Personal und Studierende m
   assert.equal(befunde('Cluster ohne Personen', 'I').length, 1, 'Cluster Zwei');
 });
 
-test('Cluster: Auswahllisten mit vollem Namen, Detailansicht, Personen- und Einheitenfenster nur mit Kürzel', () => {
+test('Cluster: Auswahllisten mit vollem Namen, ebenso Überschriften, Summenzeilen und Personenfenster; Zeilen nur mit Kürzel', () => {
   const {elemente, get, PS} = lade({cluster: CLUSTER, studierende: STUD});
   get('$')('#dtCluster').options = [];
   for (const id of ['#pdClose', '#oeClose']) get('$')(id).focus = () => {};
@@ -225,14 +225,18 @@ test('Cluster: Auswahllisten mit vollem Namen, Detailansicht, Personen- und Einh
   assert.match(html('#dtLab'), />Cluster Eins › Bereich Nord</);
   for (const id of ['#dtLists', '#dtLabTable']) { assert.match(ohneTitel(html(id)), /\bC1\b/, id); assert.doesNotMatch(ohneTitel(html(id)), /Cluster Eins/, id); }
   elemente.get('#dtCluster').value = 'Cluster Eins'; get('renderDetail')();
-  assert.match(elemente.get('#dtRatioTitle').textContent, /Cluster C1$/);
+  assert.match(elemente.get('#dtRatioTitle').textContent, /Cluster Eins$/);
+  assert.match(elemente.get('#dtLabTitle').textContent, /Cluster Eins/);
+  assert.match(html('#dtLabTable'), /<td>Cluster Eins gesamt/);
+  elemente.get('#dtCluster').value = ''; get('DT').group = 'lab'; get('renderDetailList')();
+  assert.match(html('#dtLists'), /<summary>[^]*?>Cluster Eins › Bereich Nord</, 'Gruppenüberschrift');
   assert.match(html('#dtRatio'), /150 Studierende/, 'beide Schreibweisen der Studierenden zählen');
   get('showPerson')(PS.recs[0].row);
-  assert.match(html('#pdBody'), /<dt>Cluster<\/dt><dd><span title="Cluster Eins">C1<\/span>/);
+  assert.match(html('#pdBody'), /<dt>Cluster<\/dt><dd>Cluster Eins<\/dd>/);
   get('showCluster')('Cluster Eins', PS.today);
-  assert.match(html('#oeTitle'), /^<span title="Cluster Eins">C1<\/span>/);
+  assert.match(html('#oeTitle'), /^Cluster Eins /);
   get('showLab')('Cluster Eins', 'Bereich Nord', PS.today);
-  assert.doesNotMatch(ohneTitel(html('#oeTitle')), /Cluster Eins/);
+  assert.match(html('#oeTitle'), /Laborbereich · Cluster Eins</);
 });
 
 test('Lücken im Blatt „Cluster“ und unbekannte Kürzel sind Fehler, der Eintrag zählt trotzdem', () => {
@@ -242,6 +246,7 @@ test('Lücken im Blatt „Cluster“ und unbekannte Kürzel sind Fehler, der Ein
   assert.equal(befunde('Cluster: Abkürzung doppelt', 'E').length, 2);
   assert.equal(befunde('Cluster unbekannt', 'E').length, 2, 'Person und Studiengang');
   assert.deepEqual([rec('0001').cluster, rec('0003').cluster, rec('0004').cluster], ['C1', 'Cluster Zwei', 'C7 (unbekannt)']);
+  assert.deepEqual(plain(['Energie', 'Cluster Zwei'].map(get('clusterTitel'))), ['Cluster Energie', 'Cluster Zwei']);
   assert.equal(get('clusterKurz')('Cluster Zwei'), 'Cluster Zwei', 'ohne Kürzel der Name');
 });
 
