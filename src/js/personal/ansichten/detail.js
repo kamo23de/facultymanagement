@@ -5,7 +5,7 @@ import {EBENEN, zeigt} from '../../kern/ebenen.js';
 import {css, fmtD, nf1, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
+import {effDep, effVz, grpOf, isPartlyResting, laborKurz, restVz, used} from '../model.js';
 import {clusterLink, kreisLink, showElab, showLab, showOE, showProf} from './oe-fenster.js';
 import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
@@ -35,7 +35,7 @@ export const DT_COLS = [
   ['vorname', 'Vorname', r => r.vorname],
   ['kreis', 'Mitarbeiterkreis', r => PS.kreisOrder.indexOf(kreisOf(r))],
   ['cluster', 'Cluster', r => clusterOf(r)],
-  ['labor', 'Laborbereich', r => r.labor || '￿'],
+  ['labor', 'Laborbereich', r => laborKurz(r) || '￿'],
   ['elab', 'Labor', r => r.elab || '￿'],
   ['oe', 'SAP-OE', r => r.oe],
   ['prof', 'Professur', r => r.prof || '￿'],
@@ -255,7 +255,7 @@ export function renderDetailList() {
       case 'kw': return r.kw ? '<span class="pill" style="border-color:var(--s2)">kw</span>' : '';
       case 'status': return contractStatus(r).t;
       case 'cluster': return clusterLink(clusterOf(r), PS.today);
-      case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : '';
+      case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="${esc(r.labor)}: Personen des Laborbereichs anzeigen">${esc(laborKurz(r))}</a>` : '';
       case 'elab': return r.elab ? `<a href="#" data-dtelab="${encodeURIComponent(elabKey(r))}" title="Personen des Labors anzeigen">${esc(r.elab)}</a>` : '';
       case 'prof': return r.prof ? `<a href="#" data-dtprof="${encodeURIComponent(clusterOf(r) + '\u0000' + r.prof)}" title="Personen der Professur anzeigen">${esc(r.prof)}</a>` : '';
       case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der SAP-OE anzeigen">${esc(r.oe || '')}</a>`;

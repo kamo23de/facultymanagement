@@ -51,6 +51,8 @@ export const tot = o => o ? r2(o.b + o.v) : 0;
 /* Gruppenbildung: P = Professor/innen, L = LfbA, W = WiMi, O = sonstige Mitarbeitende */
 export const grpOf = r => { const c = PS.catMap[kreisOf(r)]; return c === 'Professor/in' ? 'P' : c === 'LfbA' ? 'L' : c === 'WiMi' ? 'W' : 'O'; };
 /** Leitung eines Labors (art 'labore') oder Sprecher*in eines Laborbereichs (art 'bereiche') laut Personaldatei, mit Stellvertretung; '' ohne Angabe */
+/** Kürzel des Laborbereichs für schmale Spalten; ohne Eintrag im Blatt „Laborbereiche“ die Angabe selbst */
+export const laborKurz = r => PS.raw?.einheiten?.bereiche?.liste.find(e => e.label === r.labor)?.kz || r.labor || '';
 export function leitungText(art, name) {
   const e = PS.raw?.einheiten?.[art]?.liste.find(x => x.label === name);
   if (!e) return '';

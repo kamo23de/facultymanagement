@@ -3253,6 +3253,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const c = PS.catMap[kreisOf(r)];
     return c === "Professor/in" ? "P" : c === "LfbA" ? "L" : c === "WiMi" ? "W" : "O";
   };
+  var laborKurz = (r) => PS.raw?.einheiten?.bereiche?.liste.find((e) => e.label === r.labor)?.kz || r.labor || "";
   function leitungText(art, name2) {
     const e = PS.raw?.einheiten?.[art]?.liste.find((x) => x.label === name2);
     if (!e) return "";
@@ -6912,7 +6913,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     ["vorname", "Vorname", (r) => r.vorname],
     ["kreis", "Mitarbeiterkreis", (r) => PS.kreisOrder.indexOf(kreisOf(r))],
     ["cluster", "Cluster", (r) => clusterOf(r)],
-    ["labor", "Laborbereich", (r) => r.labor || "￿"],
+    ["labor", "Laborbereich", (r) => laborKurz(r) || "￿"],
     ["elab", "Labor", (r) => r.elab || "￿"],
     ["oe", "SAP-OE", (r) => r.oe],
     ["prof", "Professur", (r) => r.prof || "￿"],
@@ -7168,7 +7169,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         case "cluster":
           return clusterLink(clusterOf(r), PS.today);
         case "labor":
-          return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : "";
+          return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="${esc(r.labor)}: Personen des Laborbereichs anzeigen">${esc(laborKurz(r))}</a>` : "";
         case "elab":
           return r.elab ? `<a href="#" data-dtelab="${encodeURIComponent(elabKey(r))}" title="Personen des Labors anzeigen">${esc(r.elab)}</a>` : "";
         case "prof":

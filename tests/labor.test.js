@@ -36,6 +36,11 @@ test('Kürzel werden in beiden Bereichen zum vollen Namen; Blattnamen und Spalte
   }
 });
 
+test('Kürzel des Laborbereichs für die Personalliste; ohne Kürzel im Blatt der Name', () => {
+  const {get, rec} = lade({bereiche: [...BEREICHE.slice(0, 2), [null, 'Bereich Süd/Mitte', '0002', null]], personen: [...GUT.slice(0, 1), person('0002', 'Buche', '', 'Bereich Süd/Mitte', 'ROB'), person('0003', 'Eibe', '', 'Bereich Nord', 'OPT'), person('0004', 'Erle', '', null, 'OPT')]});
+  assert.deepEqual(['0001', '0002', '0003', '0004'].map(p => get('laborKurz')(rec(p))), ['NO', 'Bereich Süd/Mitte', 'NO', '']);
+});
+
 test('Fehlende Zuordnung ist ein Fehler, bei ausgelaufenen Verträgen nicht', () => {
   const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', null, 'OPT'), person('0004', 'Erle', '', 'NO', null), person('0005', 'Esche', '', null, null, {ende: '31.12.2024'})]});
   assert.equal(befunde('Laborbereich fehlt', 'E').length, 1);
