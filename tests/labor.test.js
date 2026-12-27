@@ -235,6 +235,8 @@ test('Cluster: Auswahllisten mit vollem Namen, ebenso Überschriften, Summenzeil
   assert.match(html('#pdBody'), /<dt>Cluster<\/dt><dd>Cluster Eins<\/dd>/);
   get('showCluster')('Cluster Eins', PS.today);
   assert.match(html('#oeTitle'), /^Cluster Eins /);
+  assert.match(html('#oeBody'), /<td title="Bereich Nord">NO<\/td>/, 'Laborbereich in der Personenliste als Kürzel');
+  assert.doesNotMatch(ohneTitel(html('#oeBody')), /Bereich Nord/);
   get('showLab')('Cluster Eins', 'Bereich Nord', PS.today);
   assert.match(html('#oeTitle'), /Laborbereich · Cluster Eins</);
 });
