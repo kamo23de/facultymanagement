@@ -17,6 +17,7 @@ import {checkCsv} from './raeume/ansichten/check.js';
 import {forecastCsv} from './raeume/ansichten/forecast.js';
 import {freiCsv, renderFrei, renderFreiListe} from './raeume/ansichten/frei.js';
 import {zeigeGebPersonen, zeigeRaum, zeigeRaumPersonen} from './raeume/ansichten/gebaeude.js';
+import {zeigeNutzungGross} from './raeume/ansichten/nutzung.js';
 import {showPerson} from './personal/ansichten/person.js';
 import {renderPlan} from './raeume/ansichten/plan.js';
 import {PS} from './personal/state.js';
@@ -107,8 +108,15 @@ function ordneZu(id, key) {
   if (id && setzePerson(id, key)) S.plan.wahl = null;
   renderPlan();
 }
+/** Organisation: Einheit wählen; ihre Räume und Personen stehen unter der Tabelle */
+function waehleEinheit(name) {
+  S.nutz.wahl = name; renderAll();
+  if (!name) return;
+  $$('#nuTable a').find(a => a.dataset.nuwahl === name)?.focus({preventScroll: true});
+  $('#nuListeCard').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
 function klick(e) {
-  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nulab],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
+  const t = e.target.closest('[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nugross],[data-nuzeige],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]');
   if (!t) return;
   const d = t.dataset;
   if (d.sort) { sortKlick(d.sort); renderAll(); $$('[data-sort]').find(x => x.dataset.sort === d.sort && x.offsetParent)?.focus({preventScroll: true}); }
@@ -117,8 +125,9 @@ function klick(e) {
   else if (d.bilgruppe) { S.bil.gruppe = d.bilgruppe; renderAll(); }
   else if (d.bilziel) { S.bil[S.bil.gruppe] = S.bil[S.bil.gruppe] === d.bilziel ? '' : d.bilziel; renderAll(); }
   else if (d.nuebene) { S.nutz = {ebene: d.nuebene, wahl: ''}; renderAll(); }
-  else if (d.nulab) { e.preventDefault(); showLab(null, d.nulab, S.heute); }   // Raumorganisation: Laborbereich, alle Cluster
-  else if (d.nuwahl) { S.nutz.wahl = S.nutz.wahl === d.nuwahl ? '' : d.nuwahl; renderAll(); }
+  else if (d.nugross) zeigeNutzungGross(d.nugross);
+  else if (d.nuzeige) { $('#nuDlg').close(); waehleEinheit(d.nuzeige); }
+  else if (d.nuwahl) { e.preventDefault(); waehleEinheit(S.nutz.wahl === d.nuwahl ? '' : d.nuwahl); }
   else if ('plp' in d) waehlePerson(d.plp);
   else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
   else if (d.plraus) ordneZu(d.plraus, null);
@@ -208,5 +217,6 @@ export function init() {
   $('#plPdf').onclick = () => window.print();
   window.addEventListener('beforeunload', e => { if (S.raw && planDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('#dinClose').onclick = () => $('#dinDlg').close();
+  $('#nuGrossClose').onclick = () => $('#nuDlg').close();
   $('#rdClose').onclick = () => $('#raumDlg').close();
 }

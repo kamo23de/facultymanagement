@@ -32,6 +32,7 @@ export function renderGebaeude() {
   $('#gbKpis').innerHTML = [['Räume', nf0.format(k.raeume), ''], ['Fläche', k.ohneFlaeche === k.raeume ? '–' : qm(k.flaeche), k.ohneFlaeche ? `${nf0.format(k.ohneFlaeche)} Räume ohne Flächenangabe` : 'alle Räume mit Flächenangabe'],
     ['Büroarbeitsplätze', k.apRaeume ? nf0.format(k.soll) : '–', k.apRaeume ? `in ${nf0.format(k.apRaeume)} Räumen` : 'keine Angaben'], ['davon frei', k.apRaeume ? nf0.format(k.frei) : '–', k.ueber ? `${nf0.format(k.ueber)} überzählig belegt` : '']]
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
+  $('#gbHinweis').classList.toggle('hidden', !!S.geb);
   const vorh = NUTZUNG.filter(n => liste.some(r => r.nutzung === n.id));
   $('#gbLegend').innerHTML = nutzungLegende(liste);
 

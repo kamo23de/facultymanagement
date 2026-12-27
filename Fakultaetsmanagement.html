@@ -136,6 +136,13 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .bz.breit{grid-template-columns:minmax(120px,300px) minmax(0,1fr) 84px}
 .bz.breit b{font-weight:500}
 .bz.wahl{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.flzelle{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.flzelle span{min-width:64px}
+.flbalken{flex:0 1 220px;min-width:60px;padding:4px 0;border:0;background:none}
+.flbalken i{display:block;height:10px;min-width:2px;border-radius:0 3px 3px 0;background:var(--s1)}
+#nuTable a:not(.note){color:var(--accent)}
+.flbalken:hover i{background:var(--accent)}
+#nuListeCard{scroll-margin:130px 0 16px}
 .bz.sem{grid-template-columns:90px minmax(0,1fr) 40px}
 .bz.sem b{font-weight:500}
 .bz.spaeter{opacity:.45}
@@ -541,7 +548,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <div class="legend" id="cpLegend" data-inhalt></div>
       <div id="cpMap" data-inhalt></div>
     </div>
-    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
+    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude. Die Zahl hinter dem Gebäude nennt die Personen, die laut Raumtabelle dort einen Raum haben. Ein Klick darauf zeigt die Personenliste.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
   </div>
 </section>
 
@@ -549,6 +556,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label><button id="gbPers" class="hidden" title="Alle Personen, die laut Raumtabelle in einem Raum des Gebäudes sitzen">Personen im Gebäude</button></div>
   <div class="kpis" id="gbKpis" data-inhalt></div>
   <div class="card"><div class="row"><h2>Fläche nach Nutzungsart</h2><button data-din>DIN 277 erläutert</button></div>
+    <p class="sub" id="gbHinweis">Die Zahl hinter dem Gebäude nennt die Personen, die laut Raumtabelle dort einen Raum haben. Ein Klick darauf zeigt die Personenliste.</p>
     <div class="legend" id="gbLegend" data-inhalt></div>
     <div id="gbBars" class="mb" data-inhalt></div>
     <div class="scroll" id="gbNutz" data-inhalt></div></div>
@@ -578,8 +586,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div id="nuInhalt">
     <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
     <div class="kpis" id="nuKpis" data-inhalt></div>
-    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
-    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. In der Summe zählt jeder Raum einmal. Ein Klick auf eine Einheit zeigt darunter ihre Räume und Personen, ein Klick auf einen Balken die Grafik vergrößert.</p><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
     <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><p class="note">Gesamtfläche und Arbeitsplätze gelten für den ganzen Raum und stehen deshalb bei jeder Person des Raums. Der Flächenanteil ist die Gesamtfläche geteilt durch die Arbeitsplätze, bei Überbelegung durch die genutzten Plätze.</p><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
   </div>
 </section>
@@ -1051,6 +1058,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 </div>
 
 <dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
+<dialog id="nuDlg" class="breit" aria-labelledby="nuGrossTitel"><div class="dh"><h2 id="nuGrossTitel" data-inhalt></h2><button id="nuGrossClose" aria-label="Schließen">✕</button></div><p class="sub">Ein Klick auf eine Einheit zeigt ihre Räume und Personen.</p><div id="nuBars" data-inhalt></div></dialog>
 <dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
 <dialog id="fbDlg" class="fb" aria-labelledby="fbTitle"><div class="dh"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" aria-label="Schließen">✕</button></div>
   <div id="fbForm">
@@ -3530,6 +3538,7 @@ ${l.length} Räume`)}"></i>` : "";
       ["Büroarbeitsplätze", k.apRaeume ? nf0.format(k.soll) : "–", k.apRaeume ? `in ${nf0.format(k.apRaeume)} Räumen` : "keine Angaben"],
       ["davon frei", k.apRaeume ? nf0.format(k.frei) : "–", k.ueber ? `${nf0.format(k.ueber)} überzählig belegt` : ""]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    $("#gbHinweis").classList.toggle("hidden", !!S.geb);
     const vorh = NUTZUNG.filter((n) => liste2.some((r) => r.nutzung === n.id));
     $("#gbLegend").innerHTML = nutzungLegende(liste2);
     const max = Math.max(1, ...gs.map((g) => g.flaeche));
@@ -3713,9 +3722,10 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   // src/js/raeume/ansichten/nutzung.js
   var REST = { ohneDaten: "Person nicht in der Personalliste", ungenannt: "belegt, Person nicht genannt", frei: "freie Arbeitsplätze", leer: "Räume ohne Personen und Arbeitsplätze" };
   var einheitVon = (x, ebene) => x.art === "person" ? x.pl[ebene] || "ohne Angabe" : REST[x.art];
-  var nuLink = (ebene, name2, html = esc(name2)) => ebene === "cluster" ? fensterLink("cluster", name2, name2, S.heute, html, "Personen des Clusters anzeigen") : `<a href="#" data-nulab="${esc(name2)}" title="Personen des Laborbereichs anzeigen">${html}</a>`;
-  var NU_LINK = { laborbereich: "Personen des Laborbereichs", cluster: "Personen des Clusters" };
   var istGeteilt = (r) => r.flaecheGanz && r.flaeche && r.flaecheGanz - r.flaeche > 0.05;
+  var personenZahl = (l) => new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size;
+  var raeumeZahl = (l) => new Set(l.map((x) => x.r.key)).size;
+  var GROSS = [];
   function renderNutzung() {
     const N = S.nutz, ebenen = pebenen(S.personal);
     if (!ebenen.some((e) => e.id === N.ebene)) Object.assign(N, { ebene: "laborbereich", wahl: "" });
@@ -3732,8 +3742,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       name: name2,
       l,
       rest: istRest(name2),
-      personen: new Set(l.filter((x) => x.p).map((x) => x.pl?.id || vollName(x.p))).size,
-      raeume: new Set(l.map((x) => x.r.key)).size,
+      personen: personenZahl(l),
+      raeume: raeumeZahl(l),
       plaetze: l.filter((x) => x.art !== "leer").length,
       flaeche: sumBy(l, (x) => x.flaeche),
       frei: istRest(name2) ? null : ereignis.filter((e) => (e.pl[N.ebene] || "ohne Angabe") === name2).length
@@ -3746,21 +3756,23 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["Personen mit Raum und Einheit", new Set(mit.map((x) => x.pl.id)).size, `von ${nf0.format(S.personal.length)} in der Personalliste`],
       ["Personen nur in der Raumtabelle", S.abgleichP.fehlt.length + S.abgleichP.mehrdeutig.length, "ohne Einheit und Vertragsdauer"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join("") + `<div class="kpi"><div class="l">Fläche mit zugeordneter Einheit</div><div class="v">${qm(sumBy(mit, (x) => x.flaeche))}</div><div class="d">${pct(sumBy(mit, (x) => x.flaeche), gesamt)} % der Fläche mit Arbeitsplätzen oder Personen</div></div>`;
-    const mitLink = (name2) => N.ebene in NU_LINK && name2 !== "ohne Angabe";
-    const ziel = (g) => `data-nuwahl="${esc(g.name)}" tabindex="0"`, gross = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche), max = Math.max(1, ...gross.map((g) => g.flaeche));
-    $("#nuBars").innerHTML = gross.slice(0, 25).map((g) => `<div class="bz breit click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / max * 100}%" data-tip="${esc(`${g.name}
-${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("") + (gross.length > 25 ? `<p class="note">Gezeigt sind die 25 größten von ${gross.length}. Die Tabelle enthält alle.</p>` : "");
+    GROSS = gs.filter((g) => !g.rest && g.flaeche).sort((a, b) => b.flaeche - a.flaeche);
+    const balken2 = (g) => GROSS.includes(g) ? `<button class="flbalken" data-nugross="${esc(g.name)}" title="Grafik vergrößern" aria-label="Genutzte Fläche ${esc(g.name)}: Grafik vergrößern"><i style="width:${g.flaeche / GROSS[0].flaeche * 100}%"></i></button>` : "";
+    const alle = [...plaetze, ...rest];
     $("#nuTable").innerHTML = tabelleHtml("nutzung-" + N.ebene, [
-      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => g.rest ? `<span class="note">${esc(g.name)}</span>` : mitLink(g.name) ? nuLink(N.ebene, g.name) : esc(g.name) },
-      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen || "–" },
-      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume },
-      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze || "–" },
-      { id: "flaeche", t: "Fläche", n: true, w: (g) => g.flaeche, z: (g) => qm(g.flaeche) },
+      { id: "name", t: ebene.name, w: (g) => g.name, z: (g) => `<a href="#"${g.rest ? ' class="note"' : ""} data-nuwahl="${esc(g.name)}" title="Räume und Personen unten anzeigen">${esc(g.name)}</a>` },
+      { id: "personen", t: "Personen", n: true, w: (g) => g.personen, z: (g) => g.personen ? nf0.format(g.personen) : "–" },
+      { id: "raeume", t: "Räume", n: true, w: (g) => g.raeume, z: (g) => nf0.format(g.raeume) },
+      { id: "plaetze", t: "Plätze", n: true, w: (g) => g.plaetze, z: (g) => g.plaetze ? nf0.format(g.plaetze) : "–" },
+      { id: "flaeche", t: "Genutzte Fläche", n: true, w: (g) => g.flaeche, z: (g) => `<div class="flzelle">${balken2(g)}<span>${qm(g.flaeche)}</span></div>` },
       { id: "frei", t: `frei bis ${datumText(S.fc.ziel)}`, n: true, w: (g) => g.frei, z: (g) => g.frei ?? "–" }
-    ], gs, { zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" ${ziel(g)}` });
+    ], gs, {
+      zeile: (g) => `class="click${g.name === N.wahl ? " wahl" : ""}" data-nuwahl="${esc(g.name)}"`,
+      fuss: `<tr class="tot"><td>Summe</td>${[nf0.format(personenZahl(alle)), nf0.format(raeumeZahl(alle)), nf0.format(plaetze.length), qm(sumBy(alle, (x) => x.flaeche)), nf0.format(sumBy(gs, (g) => g.frei))].map((x) => `<td class="n">${x}</td>`).join("")}</tr>`
+    });
     $("#nuListeCard").classList.toggle("hidden", !N.wahl);
     if (!N.wahl) return;
-    $("#nuTitel").innerHTML = esc(N.wahl) + (mitLink(N.wahl) ? ` <span class="note">${nuLink(N.ebene, N.wahl, NU_LINK[N.ebene])}</span>` : "");
+    $("#nuTitel").textContent = N.wahl;
     $("#nuListe").innerHTML = tabelleHtml(
       "nutzungListe",
       [
@@ -3777,6 +3789,11 @@ ${qm(g.flaeche)}, ${g.personen} Personen, ${g.raeume} Räume`)}"><i style="flex:
       m.get(N.wahl),
       { zeile: (x) => `class="click" data-raum="${esc(x.r.key)}" tabindex="0"` }
     );
+  }
+  function zeigeNutzungGross(name2) {
+    $("#nuGrossTitel").textContent = `Genutzte Fläche je Einheit: ${pebenen(S.personal).find((e) => e.id === S.nutz.ebene).mehrzahl}`;
+    $("#nuBars").innerHTML = GROSS.map((g) => `<div class="bz breit click${g.name === name2 ? " wahl" : ""}" data-nuzeige="${esc(g.name)}" tabindex="0" title="${esc(`${g.personen} Personen, ${g.raeume} Räume`)}"><b>${esc(g.name)}</b><div class="bahn"><div class="stapel" style="width:${g.flaeche / GROSS[0].flaeche * 100}%"><i style="flex:1;background:var(--s1)"></i></div></div><span>${qm(g.flaeche)}</span></div>`).join("");
+    $("#nuDlg").showModal();
   }
 
   // src/js/raeume/ansichten/organisation.js
@@ -7708,8 +7725,15 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     if (id && setzePerson(id, key)) S.plan.wahl = null;
     renderPlan();
   }
+  function waehleEinheit(name2) {
+    S.nutz.wahl = name2;
+    renderAll();
+    if (!name2) return;
+    $$("#nuTable a").find((a) => a.dataset.nuwahl === name2)?.focus({ preventScroll: true });
+    $("#nuListeCard").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
   function klick(e) {
-    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nulab],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
+    const t = e.target.closest("[data-bereich],[data-sort],[data-abgl],[data-din],[data-bilgruppe],[data-bilziel],[data-nuebene],[data-nuwahl],[data-nugross],[data-nuzeige],[data-plp],[data-plziel],[data-plraus],[data-plundo],[data-fcoe],[data-fclab],[data-fcprof],[data-gebpers],[data-raumpers],[data-raumtab],[data-raum],[data-geb],[data-frgeb],[data-sev],[data-karte],[data-t]");
     if (!t) return;
     const d = t.dataset;
     if (d.sort) {
@@ -7730,12 +7754,13 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     } else if (d.nuebene) {
       S.nutz = { ebene: d.nuebene, wahl: "" };
       renderAll();
-    } else if (d.nulab) {
-      e.preventDefault();
-      showLab(null, d.nulab, S.heute);
+    } else if (d.nugross) zeigeNutzungGross(d.nugross);
+    else if (d.nuzeige) {
+      $("#nuDlg").close();
+      waehleEinheit(d.nuzeige);
     } else if (d.nuwahl) {
-      S.nutz.wahl = S.nutz.wahl === d.nuwahl ? "" : d.nuwahl;
-      renderAll();
+      e.preventDefault();
+      waehleEinheit(S.nutz.wahl === d.nuwahl ? "" : d.nuwahl);
     } else if ("plp" in d) waehlePerson(d.plp);
     else if (d.plziel) ordneZu(S.plan.wahl, d.plziel);
     else if (d.plraus) ordneZu(d.plraus, null);
@@ -7942,6 +7967,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       }
     });
     $("#dinClose").onclick = () => $("#dinDlg").close();
+    $("#nuGrossClose").onclick = () => $("#nuDlg").close();
     $("#rdClose").onclick = () => $("#raumDlg").close();
   }
 
