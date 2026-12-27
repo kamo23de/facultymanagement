@@ -4,7 +4,7 @@ import {inContract, isVertretung} from '../../kern/vertrag.js';
 import {css, fmtD, nf1, semEnd, semIdx, semLabel, semStart, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {clusterList, fmtV, snapshot, unit, used, valAt} from '../model.js';
+import {clusterKurzHtml, clusterList, fmtV, snapshot, unit, used, valAt} from '../model.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
 export function fillClusterSelect(sel) {
@@ -51,7 +51,7 @@ export function renderSemester() {
 export function personTable(list, extraCol, sub) {
   if (!list.length) return '<p class="note">Keine.</p>';
   return `<table><tr><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>${extraCol[0]}</th><th>Stelle</th></tr>` +
-    list.map(r => `<tr><td>${esc([r.name, r.vorname].filter(Boolean).join(', '))}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td><td>${esc(clusterOf(r))}</td><td class="n">${nf2.format(r.vz || 0)}</td><td class="n">${fmtD(extraCol[1](r))}${sub ? `<div class="note">${sub(r)}</div>` : ''}</td><td>${extraCol[2](r)}</td></tr>`).join('') + '</table>';
+    list.map(r => `<tr><td>${esc([r.name, r.vorname].filter(Boolean).join(', '))}</td><td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td><td>${clusterKurzHtml(clusterOf(r))}</td><td class="n">${nf2.format(r.vz || 0)}</td><td class="n">${fmtD(extraCol[1](r))}${sub ? `<div class="note">${sub(r)}</div>` : ''}</td><td>${extraCol[2](r)}</td></tr>`).join('') + '</table>';
 }
 export const stelleTxt = r => isVertretung(r) ? `<span class="pill vt-end" title="Die Stelle fällt an die vertretene Person zurück">Vertretung endet – keine Nachbesetzung</span>` +
   (r.vertretene ? ` <span class="note">Stelle von ${esc([r.vertretene.vorname, r.vertretene.name].filter(Boolean).join(' '))}${r.vertretene.ruht != null ? (r.vertretene.ruht < r.ende ? ` (zurück ab ${fmtD(r.vertretene.ruht + 1)})` : r.vertretene.ruht > r.ende ? ` (ruht noch bis ${fmtD(r.vertretene.ruht)})` : ' (kehrt zurück)') : ''}</span>` : '') :

@@ -24,10 +24,10 @@ export function runChecks() {
   for (const sh of PS.raw.sheetInfo || []) {
     if (sh.kind) continue;
     const ref = {row: null, pnr: '', name: '', vorname: '', sheet: sh.sn}, seen = sh.headers.length ? ` Gelesene Überschriften: ${sh.headers.map(h => `„${h}“`).join(', ')}.` : ' Es wurden keine Überschriften gefunden.';
-    if (sh.hint === 'labore' || sh.hint === 'bereiche') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
+    if (sh.hint in EINHEITEN_SPALTEN) add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
     else if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
-    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
+    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
   }
   // Formeln ohne Ergebnis: Die Zellen zählen als leer, die Ursache wäre sonst nicht zu erkennen
   for (const f of PS.raw.fehlerwerte || []) {
@@ -148,7 +148,8 @@ export function runChecks() {
   recs.forEach(r => { const k = (r.name + '|' + r.vorname).toLowerCase(); if (byN[k] && byN[k].size > 1) add('W', 'Gleicher Name, verschiedene Personalnummern', r, 'Name', `${r.vorname} ${r.name} kommt mit ${byN[k].size} Personalnummern vor – Namensgleichheit oder Doppelerfassung?`); });
 
   // ähnliche Cluster-/Kreisnamen (Tippfehler)
-  for (const field of ['cluster', 'kreis']) {
+  // mit Blatt „Cluster“ steht die gültige Schreibweise fest, Abweichungen meldet pruefeEinheiten
+  for (const field of PS.raw.einheiten?.cluster ? ['kreis'] : ['cluster', 'kreis']) {
     const cnt = {}; recs.forEach(r => { if (r[field]) cnt[r[field]] = (cnt[r[field]] || 0) + 1; });
     if (field === 'cluster') PS.students.forEach(s => { if (s.cluster && !cnt[s.cluster]) cnt[s.cluster] = 0; });
     const vals = Object.keys(cnt);

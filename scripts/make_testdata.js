@@ -78,7 +78,9 @@ vl.find(r => r[2] === 'SI0180')[6] += 0.4;                                     /
 const tag = (j, m, t) => Math.round(Date.UTC(j, m - 1, t) / 864e5) + 25569;   // Excel-Datumszahl
 const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'SAP-OE', 'Laborbereich', 'TrfGr', 'Deputat', 'Professur'];
 const TARIF = {WiMi: 'E13', Professur: 'W2', MTV: 'E9', LfbA: 'E13'}, DEPUTAT = {WiMi: 4, Professur: 18, LfbA: 20};
-const CLUSTER = {'Musterbereich Nord': 'Cluster A', 'Musterbereich Süd': 'Cluster B', 'Musterbereich West': 'Cluster B', Dekanat: 'Zentral'};
+// Personal und Studierende nennen die Kürzel des Blatts „Cluster“
+const L_CLUSTER = [['Abkürzung', 'Name'], ['CLA', 'Cluster A'], ['CLB', 'Cluster B'], ['ZEN', 'Zentral']];
+const CLUSTER = {'Musterbereich Nord': 'CLA', 'Musterbereich Süd': 'CLB', 'Musterbereich West': 'CLB', Dekanat: 'ZEN'};
 const pl = [KOPF_PL], gesehen = new Set(), profRaum = new Map();   // profRaum: erste Professur der Personen je Büro
 const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => ({TrfGr: TARIF[o.Mitarbeiterkreis], Deputat: DEPUTAT[o.Mitarbeiterkreis], ...o})[k] ?? null));
 const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, 'SAP-OE': bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
@@ -146,10 +148,11 @@ const wbP = XLSX.utils.book_new();
 const blattP = XLSX.utils.aoa_to_sheet(pl);
 blattP['!cols'] = KOPF_PL.map((_, i) => i === S_ALT ? {hidden: true, wch: 20} : {wch: 14});
 XLSX.utils.book_append_sheet(wbP, blattP, 'Personal');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(L_CLUSTER), 'Cluster');
 XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(L_BEREICHE), 'Laborbereiche');
 XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet(L_LABORE), 'Labore');
-XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Cluster', 'Art', 'CNW', 'Studienplätze', 'Studierende'], ['Musterstudiengang Nord', 'Cluster A', 'Bachelor', 5.5, 40, 130],
-  ['Musterstudiengang Süd', 'Cluster B', 'Bachelor', 5.2, 60, 190], ['Musterstudiengang West', 'Cluster B', 'Master', 2.8, 20, 35]]), 'Studierende');
+XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Cluster', 'Art', 'CNW', 'Studienplätze', 'Studierende'], ['Musterstudiengang Nord', 'CLA', 'Bachelor', 5.5, 40, 130],
+  ['Musterstudiengang Süd', 'CLB', 'Bachelor', 5.2, 60, 190], ['Musterstudiengang West', 'CLB', 'Master', 2.8, 20, 35]]), 'Studierende');
 wbP.Props = wb.Props;
 XLSX.writeFile(wbP, path.join(__dirname, '..', 'testdaten', 'Testdaten_Personalliste.xlsx'), {compression: true});
 console.log('Personalliste geschrieben:', pl.length - 1, 'Zeilen');

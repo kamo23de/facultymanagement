@@ -1,4 +1,4 @@
-// Datenprüfung: Laborbereiche und Labore (Blätter der Personaldatei) und ihre Zuordnung zu den Personen
+// Datenprüfung: Cluster, Laborbereiche und Labore (Blätter der Personaldatei) und ihre Zuordnung zu den Personen
 import {pnrKey} from '../kern/vertrag.js';
 import {EINHEITEN_BLATT, EINHEITEN_SPALTEN, einheitKey, findeEinheit} from '../kern/labor.js';
 import {zeigt} from '../kern/ebenen.js';
@@ -6,16 +6,16 @@ import {fmtD, lev} from './util.js';
 import {PS} from './state.js';
 import {nameMatches} from './parse.js';
 
-const ART = {bereiche: 'Laborbereich', labore: 'Labor'};
+const ART = {bereiche: 'Laborbereich', labore: 'Labor', cluster: 'Cluster'}, FELD_KZ = {bereiche: 'laborKz', labore: 'elabKz', cluster: 'clusterKz'};
 const nm = r => [r.vorname, r.name].filter(Boolean).join(' ') || 'Person';
 const gruppiere = (l, key) => { const m = new Map(); for (const x of l) { const k = key(x); if (k) (m.get(k) || m.set(k, []).get(k)).push(x); } return m; };
 const haeufigste = l => { const m = gruppiere(l, x => x); return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'de')).map(([w, x]) => [w, x.length]); };
 /** Eintrag mit Kürzel und Name für die Meldungen */
 const mitKz = e => e.kz && e.name ? `${e.kz} (${e.name})` : e.label;
 
-/** Einträge eines der beiden Blätter prüfen. Lücken sind Fehler, der Eintrag zählt trotzdem. */
+/** Einträge eines der Blätter prüfen. Lücken sind Fehler, der Eintrag zählt trotzdem. */
 function pruefeBlatt(art, blatt, bereiche, recs, add) {
-  const T = PS.today, was = ART[art], ref = e => ({row: e.zeile, pnr: e.leitung, pk: e.pk, name: e.label, vorname: '', sheet: blatt.blatt});
+  const T = PS.today, was = ART[art], ref = e => ({row: e.zeile, pnr: e.leitung || '', pk: e.pk, name: e.label, vorname: '', sheet: blatt.blatt});
   const kopf = {row: blatt.kopfzeile + 1, pnr: '', name: '', vorname: '', sheet: blatt.blatt}, leitung = art === 'labore' ? 'Leitung' : 'Sprecher*in';
   for (const [feld, titel] of EINHEITEN_SPALTEN[art]) {
     if (feld in blatt.map || feld === 'bereich' && !zeigt('labor')) continue;
@@ -33,7 +33,7 @@ function pruefeBlatt(art, blatt, bereiche, recs, add) {
         const v = [...new Map(recs.filter(r => nameMatches(e.leitung, r)).map(r => [r.pk, r])).values()];
         add('E', `${was}: ${leitung} nicht gefunden`, ref(e), 'Personalnummer', `Personalnummer „${e.leitung}“ (${leitung} von „${e.label}“) kommt im Personalblatt nicht vor.` + (v.length ? ` Der Name passt zu ${v.slice(0, 3).map(r => `${nm(r)} (Pers.-Nr. ${r.pnr})`).join(', ')}.` : ''));
       } else {
-        const da = l.filter(r => r.ende == null || r.ende >= T), feld = art === 'labore' ? 'elabKz' : 'laborKz';
+        const da = l.filter(r => r.ende == null || r.ende >= T), feld = FELD_KZ[art];
         if (!da.length) add('W', `${was}: ${leitung} nicht mehr beschäftigt`, ref(e), 'Personalnummer', `${nm(l[0])} ist als ${leitung} von „${e.label}“ eingetragen, die Beschäftigung endete am ${fmtD(Math.max(...l.map(r => r.ende)))}.`);
         else if (da.some(r => r[feld]) && !da.some(r => findeEinheit(blatt, r[feld]) === e)) add('W', `${was}: ${leitung} aus anderer Einheit`, ref(e), 'Personalnummer', `${nm(da[0])} ist ${leitung} von „${e.label}“, im Personalblatt aber „${da.find(r => r[feld])[feld.slice(0, -2)]}“ zugeordnet.`);
       }
@@ -43,7 +43,7 @@ function pruefeBlatt(art, blatt, bereiche, recs, add) {
       if (t.length !== 1) add('W', `${was}: Stellvertretung unklar`, ref(e), 'Stellvertretung', t.length ? `„${e.stellv}“ passt zu mehreren Personen: ${t.slice(0, 4).map(r => `${nm(r)} (Pers.-Nr. ${r.pnr})`).join(', ')}${t.length > 4 ? ' …' : ''}.` : `„${e.stellv}“ kommt im Personalblatt nicht vor.`);
     }
     if (art === 'labore' && zeigt('labor') && e.bereich && bereiche && !findeEinheit(bereiche, e.bereich)) add('E', 'Labor: Laborbereich unbekannt', ref(e), 'Laborbereich', `Laborbereich „${e.bereich}“ von „${e.label}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, e.bereich)}`);
-    const feld = art === 'labore' ? 'elabKz' : 'laborKz';
+    const feld = FELD_KZ[art];
     if (feld.slice(0, -2) in PS.colMap && !recs.some(r => findeEinheit(blatt, r[feld]) === e)) add('I', `${was} ohne Personen`, ref(e), was, `„${e.label}“ ist keiner Person zugeordnet.`);
   }
   for (const [feld, titel] of [['kz', 'Abkürzung'], ['name', 'Name']]) for (const l of gruppiere(blatt.liste, e => einheitKey(e[feld])).values())
@@ -67,6 +67,14 @@ function pruefePersonen({bereiche, labore}, recs, add) {
     if (mitElab && r.elabKz && labore && !lab) add('E', 'Labor unbekannt', r, 'Labor', `„${r.elabKz}“ steht nicht im Blatt „${labore.blatt}“.${aehnlich(labore, r.elabKz)}`);
     if (mitLab && mitElab && heimat && ber && heimat !== ber) add('E', 'Labor passt nicht zum Laborbereich', r, 'Labor', `Das Labor „${lab.label}“ gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
   }
+}
+
+/** Blatt „Cluster“ und die Angaben im Personalblatt und im Blatt der Studierenden */
+function pruefeClusterblatt({cluster}, recs, add) {
+  pruefeBlatt('cluster', cluster, null, recs, add);
+  const fremd = r => r.clusterKz && !findeEinheit(cluster, r.clusterKz), text = r => `„${r.clusterKz}“ steht nicht im Blatt „${cluster.blatt}“.${aehnlich(cluster, r.clusterKz)}`;
+  recs.filter(fremd).forEach(r => add('E', 'Cluster unbekannt', r, 'Cluster', text(r)));
+  PS.students.filter(fremd).forEach(s => add('E', 'Cluster unbekannt', {row: s.row, pnr: '', name: s.sg, vorname: '', sg: s.sg}, 'Cluster', text(s)));
 }
 
 /** Ein Labor gehört zu genau einem Cluster. Die Blätter nennen ihn nicht, deshalb gilt der häufigste Cluster seiner Personen als richtig;
@@ -97,9 +105,10 @@ function pruefeUebertragung({bereiche}, recs, add) {
   }
 }
 
-/** Alle Prüfungen zu Laborbereichen und Laboren. Dateien ohne die neuen Blätter und ohne Spalte „Labor“ bleiben unberührt. */
+/** Alle Prüfungen zu Clustern, Laborbereichen und Laboren. Dateien ohne die neuen Blätter und ohne Spalte „Labor“ bleiben unberührt. */
 export function pruefeEinheiten(recs, add) {
   const E = PS.raw.einheiten || {}, {bereiche, labore} = E;
+  if (E.cluster) pruefeClusterblatt(E, recs, add);
   if (!bereiche && !labore && !('elab' in PS.colMap)) return;
   const mitLab = zeigt('labor'), mitElab = zeigt('elab');   // abgewählte Ebenen werden nicht geprüft
   for (const art of ['bereiche', 'labore'].filter(a => a === 'bereiche' ? mitLab : mitElab)) {

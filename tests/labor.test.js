@@ -1,4 +1,4 @@
-// Labor: Blätter „Laborbereiche“ und „Labore“, Kürzel → Name, Prüfungen, ausgeblendete Spalten, Ebene in den Ansichten
+// Einheiten: Blätter „Cluster“, „Laborbereiche“ und „Labore“, Kürzel → Name, Prüfungen, ausgeblendete Spalten, Ebene in den Ansichten
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,11 +14,13 @@ const person = (nr, name, alt, lb, lab, o = {}) => [nr, name, 'Kim', 'WiMi', 1, 
 const GUT = [person('0001', 'Ahorn', 'Bereich Nord', 'NO', 'OPT'), person('0002', 'Buche', 'Bereich Süd und Mitte', 'SU', 'ROB')];
 
 /** App mit einer Personaldatei laden. versteckt: Überschriften der ausgeblendeten Spalten im Blatt Personal */
-function lade({personen = GUT, bereiche = BEREICHE, labore = LABORE, kopf = KOPF, namen = ['Laborbereiche', 'Labore'], versteckt = [], blaetterVersteckt = {}, format, zellen = {}} = {}) {
+function lade({personen = GUT, bereiche = BEREICHE, labore = LABORE, kopf = KOPF, namen = ['Laborbereiche', 'Labore'], cluster, studierende, versteckt = [], blaetterVersteckt = {}, format, zellen = {}} = {}) {
   const wb = XLSX.utils.book_new(), dazu = (rows, name, weg) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map(h => weg.includes(h) ? {hidden: true, wch: 10} : {wch: 10}); if (format) for (const k in ws) if (k[0] !== '!') ws[k].z = format; if (name === 'Personal') Object.assign(ws, zellen); XLSX.utils.book_append_sheet(wb, ws, name); };
   dazu([kopf, ...personen], 'Personal', versteckt);
   if (bereiche) dazu(bereiche, namen[0], blaetterVersteckt.bereiche || []);
   if (labore) dazu(labore, namen[1], blaetterVersteckt.labore || []);
+  if (cluster) dazu(cluster.rows || cluster, cluster.name || 'Cluster', []);
+  if (studierende) dazu(studierende, 'Studierende', []);
   const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente});
   get('uebernehme')([{name: 'p.xlsx', data: new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}))}]);
   const PS = get('PS'), S = get('S');
@@ -198,4 +200,61 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
   assert.deepEqual(plain(get('planRecords')().filter(r => r.plan).map(r => r.elab)), ['Labor Robotik', 'Labor Netze']);
   // absichtliche Fehler der Demodaten
   for (const c of ['Labor fehlt', 'Labor unbekannt', 'Labor passt nicht zum Laborbereich', 'Laborbereich weicht von Laborbereich_alt ab', 'Labor: Angabe fehlt', 'Labor: Leitung nicht gefunden']) assert.ok(PS.issues.some(i => i.sev === 'E' && i.check === c), c);
+});
+
+const CLUSTER = [['Abkürzung', 'Name'], ['C1', 'Cluster Eins'], ['C2', 'Cluster Zwei']];
+const STUD = [['Studiengang', 'Cluster', 'Art', 'CNW', 'Studienplätze', 'Studierende'], ['Alpha', 'Cluster Eins', 'Bachelor', 5, 40, 100], ['Beta', 'c1', 'Master', 3, 20, 50]];
+
+test('Blatt „Cluster“: Kürzel und voller Name in Personal und Studierende meinen denselben Cluster, in beiden Bereichen', () => {
+  const voll = person('0003', 'Eibe', '', 'NO', 'OPT').map((v, i) => i === 8 ? 'cluster eins' : v);
+  const {PS, S, rec, befunde} = lade({cluster: CLUSTER, studierende: STUD, personen: [...GUT, voll]});
+  assert.deepEqual([rec('0001').cluster, rec('0001').clusterKz, rec('0003').cluster], ['Cluster Eins', 'C1', 'Cluster Eins']);
+  assert.deepEqual(plain(PS.students.map(s => s.cluster)), ['Cluster Eins', 'Cluster Eins']);
+  assert.deepEqual(plain(S.personal.map(p => p.cluster)), ['Cluster Eins', 'Cluster Eins', 'Cluster Eins']);
+  for (const c of ['Cluster ohne Personal', 'Cluster unbekannt', 'Blatt nicht erkannt', 'Blatt nicht ausgewertet', 'Labor in mehreren Clustern']) assert.deepEqual(befunde(c), [], c);
+  assert.equal(befunde('Cluster ohne Personen', 'I').length, 1, 'Cluster Zwei');
+});
+
+test('Cluster: Auswahllisten mit vollem Namen, Detailansicht, Personen- und Einheitenfenster nur mit Kürzel', () => {
+  const {elemente, get, PS} = lade({cluster: CLUSTER, studierende: STUD});
+  get('$')('#dtCluster').options = [];
+  for (const id of ['#pdClose', '#oeClose']) get('$')(id).focus = () => {};
+  get('renderDetail')();
+  const html = id => elemente.get(id).innerHTML, ohneTitel = t => t.replace(/ title="[^"]*"/g, '').replace(/ data-[a-z]+="[^"]*"/g, '');
+  assert.match(html('#dtCluster'), /<option>Cluster Eins<\/option>/);
+  assert.match(html('#dtLab'), />Cluster Eins › Bereich Nord</);
+  for (const id of ['#dtLists', '#dtLabTable']) { assert.match(ohneTitel(html(id)), /\bC1\b/, id); assert.doesNotMatch(ohneTitel(html(id)), /Cluster Eins/, id); }
+  elemente.get('#dtCluster').value = 'Cluster Eins'; get('renderDetail')();
+  assert.match(elemente.get('#dtRatioTitle').textContent, /Cluster C1$/);
+  assert.match(html('#dtRatio'), /150 Studierende/, 'beide Schreibweisen der Studierenden zählen');
+  get('showPerson')(PS.recs[0].row);
+  assert.match(html('#pdBody'), /<dt>Cluster<\/dt><dd><span title="Cluster Eins">C1<\/span>/);
+  get('showCluster')('Cluster Eins', PS.today);
+  assert.match(html('#oeTitle'), /^<span title="Cluster Eins">C1<\/span>/);
+  get('showLab')('Cluster Eins', 'Bereich Nord', PS.today);
+  assert.doesNotMatch(ohneTitel(html('#oeTitle')), /Cluster Eins/);
+});
+
+test('Lücken im Blatt „Cluster“ und unbekannte Kürzel sind Fehler, der Eintrag zählt trotzdem', () => {
+  const p = (nr, cl) => person(nr, 'Eibe', '', 'NO', 'OPT').map((v, i) => i === 8 ? cl : v);
+  const {befunde, rec, get} = lade({cluster: [CLUSTER[0], ['C1', null], [null, 'Cluster Zwei'], ['CX', 'Cluster X'], ['CX', 'Cluster Y']], studierende: [STUD[0], ['Alpha', 'C9', 'Bachelor', 5, 40, 100]], personen: [...GUT, p('0003', 'Cluster Zwei'), p('0004', 'C7')]});
+  assert.equal(befunde('Cluster: Angabe fehlt', 'E').length, 2);
+  assert.equal(befunde('Cluster: Abkürzung doppelt', 'E').length, 2);
+  assert.equal(befunde('Cluster unbekannt', 'E').length, 2, 'Person und Studiengang');
+  assert.deepEqual([rec('0001').cluster, rec('0003').cluster, rec('0004').cluster], ['C1', 'Cluster Zwei', 'C7 (unbekannt)']);
+  assert.equal(get('clusterKurz')('Cluster Zwei'), 'Cluster Zwei', 'ohne Kürzel der Name');
+});
+
+test('Ohne Blatt „Cluster“ bleibt die Angabe, ohne neue Befunde; ein Blatt der Studiengänge ist kein Clusterblatt', () => {
+  const ohne = lade({studierende: STUD});
+  assert.equal(ohne.rec('0001').cluster, 'C1');
+  assert.deepEqual(plain(ohne.PS.issues.filter(i => /^Cluster( unbekannt|:)|Blatt/.test(i.check)).map(i => i.msg)), []);
+  const {PS} = lade({cluster: {name: 'Studiengänge je Cluster', rows: [['Abkürzung', 'Studiengang', 'Cluster', 'Studierende'], ['ALP', 'Alpha', 'C1', 10]]}});
+  assert.equal(PS.raw.einheiten.cluster, undefined);
+  assert.equal(PS.students.length, 1);
+});
+
+test('Gespeicherte Planung: neue Stelle findet ihren Cluster über Kürzel und vollen Namen', () => {
+  const {get} = lade({cluster: CLUSTER}), neu = cluster => ({type: 'neu', kreis: 'WiMi', cluster, beginn: '2027-04-01', ende: null, vz: 1});
+  assert.deepEqual(plain(get('planFromJson')({items: ['C1', 'Cluster Eins', 'Fremd'].map(neu)}).items.map(i => i.cluster)), ['Cluster Eins', 'Cluster Eins', 'Fremd']);
 });
