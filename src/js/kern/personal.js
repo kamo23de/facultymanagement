@@ -1,5 +1,5 @@
 // Personalliste: Verträge je Person, Abgleich mit den Personen der Raumtabelle, daraus Nutzung der Räume durch Einheiten
-import {text} from './util.js';
+import {esc, text} from './util.js';
 import {inContract, isResting, nieAktiv, stelleEntfaellt, vereinheitliche, vertragAus} from './vertrag.js';
 import {setzeEinheiten} from './labor.js';
 import {zeigt} from './ebenen.js';
@@ -11,6 +11,12 @@ export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {
 export const gezeigteEbenen = () => PEBENEN.filter(e => zeigt(e.id));
 /** Ebenen, zu denen die Personalliste Angaben hat: Labor und Professur sind optionale Spalten und entfallen ohne Einträge */
 export const pebenen = personal => gezeigteEbenen().filter(e => !['elab', 'professur'].includes(e.id) || (personal || []).some(p => p[e.id]));
+
+/** Übergeordnete Einheiten klein unter dem Namen einer Einheit: je Ebene eine Menge von Namen, von oben nach unten */
+export const pfadNote = mengen => {
+  const t = mengen.map(m => [...m].sort((a, b) => a.localeCompare(b, 'de'))).filter(l => l.length).map(l => l.slice(0, 3).join(', ') + (l.length > 3 ? ' …' : '')).join(' › ');
+  return t ? `<br><span class="note">${esc(t)}</span>` : '';
+};
 
 const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc', 'mult', 'jur', 'oec', 'pol']);
 /** Namensteile ohne Titel; Schreibweisen von Umlauten („ü“, „ue“), Akzente, Groß- und Kleinschreibung zählen nicht */

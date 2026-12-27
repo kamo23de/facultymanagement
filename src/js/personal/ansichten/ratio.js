@@ -1,13 +1,17 @@
 // Ansicht Betreuung & WiMi
 import {$, $$, esc, nf0, r2} from '../../kern/util.js';
+import {pfadNote} from '../../kern/personal.js';
 import {isActive} from '../../kern/vertrag.js';
 import {css, fmtD, nf1, pctR, semIdx, semLabel, semStart, sumR} from '../util.js';
 import {CATS, PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf, orderKreise} from '../parse.js';
 import {clusterList, fmtV, used, valAt} from '../model.js';
-import {clusterLink, feinsteEinheit, kreisLink} from './oe-fenster.js';
+import {clusterLink, einheitenUnterCluster, kreisLink} from './oe-fenster.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 import {renderAll} from '../../render.js';
+
+/** Gewählte Gliederung der Tabelle „WiMi-Ausstattung“: 'cluster', 'labor', 'elab' oder 'oe'; null = noch nicht gewählt */
+let wmEbene = null;
 
 export function renderRatio() {
   const cur = semIdx(PS.today), sel = $('#raWhen'), prev = sel.value;
@@ -19,14 +23,18 @@ export function renderRatio() {
   const stud = {}; PS.students.forEach(s => { if (s.cluster && s.n > 0) stud[s.cluster] = (stud[s.cluster] || 0) + s.n; });
   const unitLbl = PS.measure === 'vzae' ? 'VZÄ' : 'Köpfe';
   // Personal je Cluster: P = Professor/innen ohne LfbA, L = LfbA, PL = Professor/innen inkl. LfbA, W = WiMi
-  const staff = {}, oeStaff = {}, E = feinsteEinheit();   // E: Einheit unter dem Cluster, null = nur Cluster
+  const staff = {}, oeStaff = {}, ebenen = einheitenUnterCluster();
+  // E: Einheit unter dem Cluster, null = nur Cluster. Ohne Wahl oder nach dem Abwählen der Ebene auf der Startseite gilt die feinste
+  const E = wmEbene === 'cluster' ? null : ebenen.find(e => e.id === wmEbene) || ebenen.at(-1) || null;
+  const drueber = E ? ebenen.slice(0, ebenen.indexOf(E)) : [];   // übergeordnete Einheiten, stehen klein unter dem Namen
   const addS = (o, k, w) => { o[k] = r2((o[k] || 0) + w); };
   for (const r of used()) {
     if (!isActive(r, D)) continue;
     const c = clusterOf(r), cat = PS.catMap[kreisOf(r)], w = valAt(r, D);
     const o = staff[c] = staff[c] || {P: 0, L: 0, PL: 0, W: 0};
     const oe = E ? E.von(r) : '', oeKey = c + '\u0000' + oe;
-    const q = oeStaff[oeKey] = oeStaff[oeKey] || {c, oe, P: 0, W: 0};
+    const q = oeStaff[oeKey] = oeStaff[oeKey] || {c, oe, P: 0, W: 0, drueber: drueber.map(() => new Set())};
+    drueber.forEach((e, i) => { if (r[e.id]) q.drueber[i].add(r[e.id]); });
     if (cat === 'Professor/in') { addS(o, 'P', w); addS(o, 'PL', w); addS(q, 'P', w); }
     else if (cat === 'LfbA') { addS(o, 'L', w); addS(o, 'PL', w); }
     else if (cat === 'WiMi') { addS(o, 'W', w); addS(q, 'W', w); }
@@ -81,6 +89,9 @@ export function renderRatio() {
       plugins: {endLabels: {enabled: true, fmt: v => nf1.format(v) + ' %'}, tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${nf1.format(c.raw)} %`}}}}});
   // Tabelle je Cluster mit den Einheiten darunter
   $('#wmTitel').textContent = 'WiMi-Ausstattung je Cluster' + (E ? ' und ' + E.name : '');
+  $('#wmEbene').classList.toggle('hidden', !ebenen.length);
+  $('#wmEbene').innerHTML = [{id: 'cluster', name: 'Cluster'}, ...ebenen].map(e => `<button data-v="${e.id}" class="${e.id === (E?.id || 'cluster') ? 'on' : ''}">${e.name}</button>`).join('');
+  $$('#wmEbene button').forEach(b => b.onclick = () => { wmEbene = b.dataset.v; renderRatio(); $(`#wmEbene [data-v="${wmEbene}"]`)?.focus(); });
   const oes = Object.values(oeStaff).filter(o => o.P || o.W);
   const flag = (P, W) => !P && W ? ' <span class="pill sev-W">WiMi ohne Professur</span>' : (P && !W ? ' <span class="pill sev-I">keine WiMi</span>' : '');
   const devCell = v => { if (v == null || avg == null) return '<td class="n"><span class="note">–</span></td>'; const d = r2(v - avg);
@@ -88,10 +99,10 @@ export function renderRatio() {
   $('#wmTable').innerHTML = `<table><tr><th>Cluster${E ? ' / ' + E.name : ''}</th><th class="n">Professuren (${unitLbl})</th><th class="n">WiMi (${unitLbl})</th><th class="n">WiMi je Professur</th><th class="n">Abweichung vom Fakultätsschnitt</th><th class="n">Anteil Professuren</th><th class="n">Anteil WiMi</th></tr>` +
     wcl.map((c, i) => { const o = staff[c], v = ratio(o.W, o.P);
       return `<tr class="tot"><td>${clusterLink(c, D)}${flag(o.P, o.W)}</td><td class="n">${fmtV(o.P)}</td><td class="n">${fmtV(o.W)}</td><td class="n">${rc(v)}</td>${devCell(v)}<td class="n">${nf1.format(shP[i])} %</td><td class="n">${nf1.format(shW[i])} %</td></tr>` +
-        (E ? oes.filter(q => q.c === c).sort((x, y) => x.oe.localeCompare(y.oe, 'de')).map(q => { const qv = ratio(q.W, q.P);
-          return `<tr class="click" data-wmoe="${encodeURIComponent(c + '\u0000' + q.oe)}" tabindex="0" title="Personen ${E.genitiv} anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`; }).join('') : ''); }).join('') +
+        (E ? oes.filter(q => q.c === c).sort((x, y) => x.oe.startsWith('(ohne') - y.oe.startsWith('(ohne') || x.oe.localeCompare(y.oe, 'de')).map(q => { const qv = ratio(q.W, q.P);
+          return `<tr class="click" data-wmoe="${encodeURIComponent(c + '\u0000' + q.oe)}" tabindex="0" title="Personen ${E.genitiv} anzeigen"><td style="padding-left:20px">${esc(q.oe)}${flag(q.P, q.W)}${pfadNote(q.drueber)}</td><td class="n">${fmtV(q.P)}</td><td class="n">${fmtV(q.W)}</td><td class="n">${rc(qv)}</td>${devCell(qv)}<td class="n">${nf1.format(pctR(q.P, WG.P))} %</td><td class="n">${nf1.format(pctR(q.W, WG.W))} %</td></tr>`; }).join('') : ''); }).join('') +
     `<tr class="tot"><td>${FAK}</td><td class="n">${fmtV(WG.P)}</td><td class="n">${fmtV(WG.W)}</td><td class="n">${rc(avg)}</td><td></td><td class="n">100,00 %</td><td class="n">100,00 %</td></tr></table>`;
-  // Klick auf eine SAP-OE: Personen als Overlay
+  // Klick auf eine Einheit: Personen als Overlay
   $$('#wmTable [data-wmoe]').forEach(el => {
     const [c, oe] = decodeURIComponent(el.dataset.wmoe).split('\u0000'), auf = () => E.zeige(c, oe, D);
     el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };

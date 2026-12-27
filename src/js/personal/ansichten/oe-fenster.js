@@ -55,10 +55,13 @@ export const showOE = (c, oe, D) => showEinheit('oe', c, oe, D);
 export const showLab = (c, lab, D) => showEinheit('labor', c, lab, D);
 export const showElab = (c, elab, D) => showEinheit('elab', c, elab, D);
 export const showProf = (c, prof, D) => showEinheit('prof', c, prof, D);
-/** Feinste eingeschaltete Einheit für Tabellen unterhalb des Clusters: SAP-OE, sonst Labor, sonst Laborbereich, sonst null.
+/** Eingeschaltete Einheiten unterhalb des Clusters, von oben nach unten.
  *  von: Name der Einheit eines Vertrags, zeige: Fenster mit ihren Personen, genitiv für „Personen …“ */
-export const feinsteEinheit = () => [{id: 'oe', name: 'SAP-OE', mehrzahl: 'SAP-OE', genitiv: 'der SAP-OE', keine: 'Keine SAP-OE', von: oeOf, zeige: showOE}, {id: 'elab', name: 'Labor', mehrzahl: 'Labore', genitiv: 'des Labors', keine: 'Kein Labor', von: elabOf, zeige: showElab},
-  {id: 'labor', name: 'Laborbereich', mehrzahl: 'Laborbereiche', genitiv: 'des Laborbereichs', keine: 'Kein Laborbereich', von: labOf, zeige: showLab}].find(e => zeigt(e.id) && e.id in PS.colMap) || null;
+export const einheitenUnterCluster = () => [{id: 'labor', name: 'Laborbereich', mehrzahl: 'Laborbereiche', genitiv: 'des Laborbereichs', keine: 'Kein Laborbereich', von: labOf, zeige: showLab},
+  {id: 'elab', name: 'Labor', mehrzahl: 'Labore', genitiv: 'des Labors', keine: 'Kein Labor', von: elabOf, zeige: showElab},
+  {id: 'oe', name: 'SAP-OE', mehrzahl: 'SAP-OE', genitiv: 'der SAP-OE', keine: 'Keine SAP-OE', von: oeOf, zeige: showOE}].filter(e => zeigt(e.id) && e.id in PS.colMap);
+/** Feinste davon: SAP-OE, sonst Labor, sonst Laborbereich, sonst null */
+export const feinsteEinheit = () => einheitenUnterCluster().at(-1) || null;
 export const showCluster = (c, D) => showEinheit('cluster', c, c, D);
 export const showKreis = (c, kreis, D) => showEinheit('kreis', c, kreis, D);
 /** Link auf das Fenster einer Einheit am Stichtag D (Klick: bedienung.js, in der Einfangphase, damit Zeilen und Überschriften darum nicht zusätzlich reagieren).

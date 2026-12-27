@@ -61,6 +61,10 @@ test('Tabellen unter dem Cluster folgen der feinsten eingeschalteten Ebene', () 
   const {get} = lade(), fein = () => get('feinsteEinheit')()?.name ?? null, namen = [fein()];
   for (const id of ['oe', 'elab', 'labor']) { get('wechsleEbene')(id, false); namen.push(fein()); }
   assert.deepEqual(namen, ['SAP-OE', 'Labor', 'Laborbereich', null]);
+  const unter = () => plain(get('einheitenUnterCluster')().map(e => e.id));
+  assert.deepEqual(unter(), []);
+  for (const id of ['oe', 'labor']) get('wechsleEbene')(id, true);
+  assert.deepEqual(unter(), ['labor', 'oe'], 'Gliederungen der WiMi-Ausstattung ohne das abgewählte Labor');
 });
 
 test('Auswahl der Ebenen: alle an, der Cluster bleibt an, die Wahl übersteht einen Neustart', () => {

@@ -168,7 +168,10 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
     if (tab) zeichne(tab);
     assert.match(von(id), /Labor Robotik/, tab); assert.doesNotMatch(von(id), />ROB</, tab);
   }
+  S.nutz = {ebene: 'laborbereich', wahl: 'Musterbereich Süd'}; zeichne('org');
+  assert.match(von('#nuListe'), />Labor<[^]*Labor Robotik/, 'Personen eines Laborbereichs mit ihrem Labor');
   S.nutz = {ebene: 'elab', wahl: ''}; zeichne('org');
+  assert.match(von('#nuTable'), /Labor Netze<\/a><br><span class="note">Cluster B › Musterbereich West</, 'Labor mit Cluster und Laborbereich');
   assert.match(von('#nuTable'), /Labor Regelungstechnik/, 'auch das Labor ohne Abkürzung zählt');
   assert.match(get('freiCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
   assert.match(get('forecastCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
