@@ -5,15 +5,15 @@ import {zeigt} from '../../kern/ebenen.js';
 import {fmtD} from '../util.js';
 import {CATS, PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {clusterKurz, fmtV, leitungText, unit, used, valAt} from '../model.js';
+import {clusterKurz, fmtV, laborKurz, leitungText, unit, used, valAt} from '../model.js';
 import {elabOf, labOf, oeOf, profOf} from './detail.js';
 import {showPerson} from './person.js';
 
 /** Zuletzt gezeigte Einheit (für „In Detailliste zeigen“): type 'oe', 'labor' (Laborbereich), 'elab' (Labor), 'prof', 'cluster' oder 'kreis', Cluster c (null = ganze Fakultät), Name */
 export const OEF = {type: 'oe', c: null, oe: null};
 const fensterSchluessel = type => ({labor: labOf, elab: elabOf, prof: profOf, cluster: clusterOf, kreis: kreisOf})[type] || oeOf;   // erst beim Aufruf: detail.js importiert dieses Modul
-/** Spalten des Fensters: die jeweils anderen Einheiten, soweit eine Person sie hat */
-const FENSTER_SPALTEN = [['labor', 'Laborbereich', r => r.labor], ['elab', 'Labor', r => r.elab], ['oe', 'SAP-OE', r => r.oe], ['prof', 'Professur', r => r.prof]];
+/** Spalten des Fensters: die jeweils anderen Einheiten, soweit eine Person sie hat; der Laborbereich als Kürzel mit dem Namen als Tooltip */
+const FENSTER_SPALTEN = [['labor', 'Laborbereich', laborKurz, r => r.labor], ['elab', 'Labor', r => r.elab], ['oe', 'SAP-OE', r => r.oe], ['prof', 'Professur', r => r.prof]];
 const FENSTER_ART = {oe: '', labor: 'Laborbereich · ', elab: 'Labor · ', prof: 'Professur · '};
 const oeName = r => [r.name, r.vorname].filter(Boolean).join(', ');
 /** Personen mit aktivem Vertrag am Stichtag D in der Einheit name (SAP-OE, Laborbereich oder Professur) des Clusters c (c null: ganze Fakultät).
@@ -40,7 +40,7 @@ function showEinheit(type, c, name, D) {
     (rs.length ? ' · ' + CATS.filter(g => je[g]).map(g => `${g}: ${fmtV(je[g])}`).join(' · ') + (vz ? ' ' + unit() : '') : '') + (leitung ? ' · ' + leitung : '');
   $('#oeBody').innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join('')}<th class="n">${vz ? 'VZÄ' : 'Kopf'}</th><th>bis</th></tr>` +
     rs.map(r => `<tr class="click" data-oerow="${r.row}" tabindex="0"><td>${esc(oeName(r) || '(ohne Namen)')}${r.plan ? ' <span class="pill plan-pill">Planung</span>' : ''}</td>` +
-      `<td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w]) => `<td>${esc(w(r) || '')}</td>`).join('')}` +
+      `<td><span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}</td>${sp.map(([, , w, titel]) => `<td${titel && titel(r) !== w(r) ? ` title="${esc(titel(r))}"` : ''}>${esc(w(r) || '')}</td>`).join('')}` +
       `<td class="n">${fmtV(valAt(r, D))}</td><td>${r.ende == null ? '<span class="note">unbefristet</span>' : fmtD(r.ende)}</td></tr>`).join('') + '</table>'
     : '<p class="note">Keine Person mit aktivem Vertrag.</p>';
   $$('#oeBody [data-oerow]').forEach(el => {
