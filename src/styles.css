@@ -112,6 +112,13 @@ tr.click:hover td,.bz.click:hover{background:var(--neutral-mid)}
 .bz.breit{grid-template-columns:minmax(120px,300px) minmax(0,1fr) 84px}
 .bz.breit b{font-weight:500}
 .bz.wahl{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.flzelle{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.flzelle span{min-width:64px}
+.flbalken{flex:0 1 220px;min-width:60px;padding:4px 0;border:0;background:none}
+.flbalken i{display:block;height:10px;min-width:2px;border-radius:0 3px 3px 0;background:var(--s1)}
+#nuTable a:not(.note){color:var(--accent)}
+.flbalken:hover i{background:var(--accent)}
+#nuListeCard{scroll-margin:130px 0 16px}
 .bz.sem{grid-template-columns:90px minmax(0,1fr) 40px}
 .bz.sem b{font-weight:500}
 .bz.spaeter{opacity:.45}

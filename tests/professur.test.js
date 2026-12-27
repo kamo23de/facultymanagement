@@ -395,17 +395,20 @@ test('Raumfenster: Personen der Personalliste sind Links, „Als Tabelle“ zeig
   assert.doesNotMatch(elemente.get('#oeBody').innerHTML, /<th>Raum<\/th>/);
 });
 
-test('Raumorganisation: Laborbereiche und Cluster sind Links auf das Personenfenster, andere Ebenen nicht', () => {
-  const {S, html, elemente} = lade();
-  S.nutz = {ebene: 'laborbereich', wahl: 'B1'};
-  const t = html('org');
-  assert.match(t, /<a href="#" data-nulab="B1" title="Personen des Laborbereichs anzeigen">B1<\/a>/);
-  assert.match(t, /data-nulab="B1"[^>]*>Personen des Laborbereichs</);
-  assert.doesNotMatch(t, /data-nulab="ohne Angabe"/);
-  S.nutz = {ebene: 'cluster', wahl: 'C1'};
-  const c = html('org');
-  assert.match(elemente.get('#nuTable').innerHTML, /<a href="#" data-fenster="cluster" data-fcl="C1"[^>]*>C1<\/a>/);
-  assert.match(c, /data-fenster="cluster"[^>]*>Personen des Clusters</);
-  S.nutz = {ebene: 'oe', wahl: ''}; html('org');
-  assert.doesNotMatch(elemente.get('#nuTable').innerHTML, /data-nulab|data-fenster/);
+test('Raumorganisation: Name wählt die Einheit statt das Personenfenster zu öffnen, Summenzeile, Balken und vergrößerte Grafik', () => {
+  const {get, S, html, elemente} = lade();
+  for (const [ebene, wahl] of [['laborbereich', 'B1'], ['cluster', 'C1']]) {
+    S.nutz = {ebene, wahl};
+    const t = html('org'), tab = elemente.get('#nuTable').innerHTML;
+    assert.match(tab, new RegExp(`<a href="#" data-nuwahl="${wahl}"[^>]*>${wahl}</a>`));
+    assert.doesNotMatch(t, /data-nulab|data-fenster|Personen des (Laborbereichs|Clusters)/);
+    assert.equal(elemente.get('#nuTitel').textContent, wahl);
+    // Summe: jeder Raum einmal, Fläche des ganzen Bestands
+    const summe = [...tab.match(/<tfoot>(.*?)<\/tfoot>/s)[1].matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(m => m[1]);
+    assert.deepEqual([summe[0], summe[2], summe[4]], ['Summe', String(S.raeume.length), get('qm')(S.raeume.reduce((s, r) => s + (r.flaeche || 0), 0))]);
+    assert.match(tab, new RegExp(`data-nugross="${wahl}"`));
+    elemente.set('#nuDlg', {showModal() {}});
+    get('zeigeNutzungGross')(wahl);
+    assert.match(elemente.get('#nuBars').innerHTML, new RegExp(`class="bz breit click wahl" data-nuzeige="${wahl}"`));
+  }
 });

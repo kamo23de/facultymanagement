@@ -165,7 +165,7 @@
       <div class="legend" id="cpLegend" data-inhalt></div>
       <div id="cpMap" data-inhalt></div>
     </div>
-    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
+    <div class="card"><h2>Gebäude</h2><p class="sub">Ein Klick öffnet das Gebäude. Die Zahl hinter dem Gebäude nennt die Personen, die laut Raumtabelle dort einen Raum haben. Ein Klick darauf zeigt die Personenliste.</p><div id="cpTable" class="scroll frei-hoch" data-inhalt></div></div>
   </div>
 </section>
 
@@ -173,6 +173,7 @@
   <div class="row"><label class="ctl">Gebäude <select id="gbSel" data-inhalt></select></label><button id="gbPers" class="hidden" title="Alle Personen, die laut Raumtabelle in einem Raum des Gebäudes sitzen">Personen im Gebäude</button></div>
   <div class="kpis" id="gbKpis" data-inhalt></div>
   <div class="card"><div class="row"><h2>Fläche nach Nutzungsart</h2><button data-din>DIN 277 erläutert</button></div>
+    <p class="sub" id="gbHinweis">Die Zahl hinter dem Gebäude nennt die Personen, die laut Raumtabelle dort einen Raum haben. Ein Klick darauf zeigt die Personenliste.</p>
     <div class="legend" id="gbLegend" data-inhalt></div>
     <div id="gbBars" class="mb" data-inhalt></div>
     <div class="scroll" id="gbNutz" data-inhalt></div></div>
@@ -202,8 +203,7 @@
   <div id="nuInhalt">
     <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
     <div class="kpis" id="nuKpis" data-inhalt></div>
-    <div class="card"><h2>Genutzte Fläche je Einheit</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. Ein Klick wählt die Einheit.</p><div id="nuBars" data-inhalt></div></div>
-    <div class="card"><h2>Einheiten</h2><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
+    <div class="card"><h2>Einheiten</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. In der Summe zählt jeder Raum einmal. Ein Klick auf eine Einheit zeigt darunter ihre Räume und Personen, ein Klick auf einen Balken die Grafik vergrößert.</p><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
     <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><p class="note">Gesamtfläche und Arbeitsplätze gelten für den ganzen Raum und stehen deshalb bei jeder Person des Raums. Der Flächenanteil ist die Gesamtfläche geteilt durch die Arbeitsplätze, bei Überbelegung durch die genutzten Plätze.</p><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
   </div>
 </section>
@@ -675,6 +675,7 @@
 </div>
 
 <dialog id="raumDlg" aria-labelledby="rdTitle"><div class="dh"><h2 id="rdTitle" data-inhalt></h2><button id="rdClose" aria-label="Schließen">✕</button></div><div id="rdBody" data-inhalt></div></dialog>
+<dialog id="nuDlg" class="breit" aria-labelledby="nuGrossTitel"><div class="dh"><h2 id="nuGrossTitel" data-inhalt></h2><button id="nuGrossClose" aria-label="Schließen">✕</button></div><p class="sub">Ein Klick auf eine Einheit zeigt ihre Räume und Personen.</p><div id="nuBars" data-inhalt></div></dialog>
 <dialog id="dinDlg" class="breit" aria-labelledby="dinTitle"><div class="dh"><h2 id="dinTitle">Flächengliederung nach DIN 277</h2><button id="dinClose" aria-label="Schließen">✕</button></div><div id="dinBody"></div></dialog>
 <dialog id="fbDlg" class="fb" aria-labelledby="fbTitle"><div class="dh"><h2 id="fbTitle">Feedback geben</h2><button id="fbClose" aria-label="Schließen">✕</button></div>
   <div id="fbForm">
