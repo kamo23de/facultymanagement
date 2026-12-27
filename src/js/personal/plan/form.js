@@ -1,5 +1,6 @@
 // Planung: Formular für Planmaßnahmen
 import {$, esc, r2} from '../../kern/util.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {fmtD, isoD, parseIso, semIdx, semStart} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisOf} from '../parse.js';
@@ -10,13 +11,14 @@ import {renderAll} from '../../render.js';
 export let PF = null;
 export function openPlanForm(mode, ctx) {
   PF = {mode, ctx};
-  const f = (lbl, html, hint) => `<label>${lbl}</label><div>${html}</div>${hint ? `<div class="hint">${hint}</div>` : ''}`;
+  // ebene: Feld einer Organisationsebene. Ist sie abgewählt, bleibt es verborgen im Formular, damit eine schon eingetragene Einheit erhalten bleibt
+  const f = (lbl, html, hint, ebene) => { const a = ebene ? ` data-ebene="${ebene}"` : ''; return `<label${a}>${lbl}</label><div${a}>${html}</div>${hint ? `<div class="hint"${a}>${hint}</div>` : ''}`; };
   const dateIn = (id, d) => `<input type="date" id="${id}" value="${d == null ? '' : isoD(d)}">`;
   let title = '', body = '';
   if (mode === 'nach') {
     const r = ctx.prev, it = ctx.item;
     title = it ? 'Nachbesetzung bearbeiten' : 'Stelle nachbesetzen';
-    body = `<div class="pf">${f('Bisherige Stelle', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe ? ' · ' + esc(r.oe) : ''}<br><span class="note">${r.endType === 'Ruhestand' ? 'Ruhestand' : 'Vertragsende'} ${fmtD(r.ende)}</span>`)}
+    body = `<div class="pf">${f('Bisherige Stelle', `<b>${esc([r.vorname, r.name].filter(Boolean).join(' '))}</b> · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}<br><span class="note">${r.endType === 'Ruhestand' ? 'Ruhestand' : 'Vertragsende'} ${fmtD(r.ende)}</span>`)}
       ${f('Beginn der Nachfolge', dateIn('pfBeginn', it ? it.beginn : r.ende + 1), 'Lücke oder Überlappung ergibt sich aus dem Datum.')}
       ${f('Ende', dateIn('pfEnde', it ? it.ende : null), 'leer = unbefristet')}
       ${f('Umfang (VZÄ)', `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it ? it.vz : (r.vz || 1)}">`)}
@@ -29,10 +31,10 @@ export function openPlanForm(mode, ctx) {
     body = `<div class="pf">${f('Bezeichnung', `<input type="text" id="pfLabel" value="${esc(it.label || pre.label || 'Neue Stelle')}">`)}
       ${f('Mitarbeiterkreis', `<select id="pfKreis">${kreisOpts}</select>`)}
       ${f('Cluster', `<select id="pfCluster">${clOpts}</select>`)}
-      ${f('Laborbereich', `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, 'Auswahl aus dem gewählten Cluster')}
-      ${mitLabor() ? f('Labor', `<select id="pfElab"></select><input type="text" id="pfElabNeu" class="hidden" placeholder="Name des Labors">`, 'Auswahl aus dem gewählten Cluster') : ''}
-      ${f('Organisationseinheit', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der Organisationseinheit">`, 'Auswahl aus dem gewählten Cluster')}
-      ${mitProfessur() ? f('Professur', `<select id="pfProf"></select><input type="text" id="pfProfNeu" class="hidden" placeholder="Name der Professur">`, 'Auswahl aus dem gewählten Cluster') : ''}
+      ${f('Laborbereich', `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, 'Auswahl aus dem gewählten Cluster', 'labor')}
+      ${mitLabor() ? f('Labor', `<select id="pfElab"></select><input type="text" id="pfElabNeu" class="hidden" placeholder="Name des Labors">`, 'Auswahl aus dem gewählten Cluster', 'elab') : ''}
+      ${f('SAP-OE', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der SAP-OE">`, 'Auswahl aus dem gewählten Cluster', 'oe')}
+      ${mitProfessur() ? f('Professur', `<select id="pfProf"></select><input type="text" id="pfProfNeu" class="hidden" placeholder="Name der Professur">`, 'Auswahl aus dem gewählten Cluster', 'prof') : ''}
       ${f('Beginn', dateIn('pfBeginn', it.beginn ?? pre.beginn ?? semStart(semIdx(PS.today) + 1)))}
       ${f('Ende', dateIn('pfEnde', it.ende ?? pre.ende ?? null), 'leer = unbefristet')}
       ${f('Umfang (VZÄ)', `<input type="number" id="pfVz" min="0.05" max="1" step="0.05" value="${it.vz ?? pre.vz ?? 1}">`, pre.hint || '')}
@@ -68,7 +70,7 @@ export function openPlanForm(mode, ctx) {
 /** Vorbelegung aus dem Stellenplan-Filter „Laborbereich“, wenn er zum Cluster der Stelle passt */
 const tlLabor = cl => { const v = $('#tlLab').value ? decodeURIComponent($('#tlLab').value) : ''; const [c, l] = v.split('\u0000');
   return v && c === cl && l !== '(ohne Laborbereich)' ? l : ''; };
-/** Vorbelegung aus dem Stellenplan-Filter „Organisationseinheit“, wenn es sie im Cluster der Stelle gibt */
+/** Vorbelegung aus dem Stellenplan-Filter „SAP-OE“, wenn es sie im Cluster der Stelle gibt */
 const tlOE = cl => { const v = $('#tlOE').value ? decodeURIComponent($('#tlOE').value) : '';
   return v && usedBase().some(r => clusterOf(r) === cl && r.oe === v) ? v : ''; };
 /** Vorbelegung aus dem Stellenplan-Filter „Labor“, wenn es das Labor im Cluster der Stelle gibt */
@@ -76,7 +78,7 @@ const tlElab = cl => { const v = $('#tlElab').value ? decodeURIComponent($('#tlE
 /** Labor und Professur im Formular nur, wenn die Personalliste sie ausdrücklich nennt */
 const mitLabor = () => usedBase().some(r => r.elab);
 const mitProfessur = () => usedBase().some(r => r.prof);
-/** Organisationseinheiten, Laborbereiche, Labore bzw. Professuren (field = 'oe' | 'labor' | 'elab' | 'prof') der Ist-Verträge im Cluster, alphabetisch. */
+/** SAP-OE, Laborbereiche, Labore bzw. Professuren (field = 'oe' | 'labor' | 'elab' | 'prof') der Ist-Verträge im Cluster, alphabetisch. */
 export const unitsInCluster = (cluster, field) => [...new Set(usedBase().filter(r => clusterOf(r) === cluster).map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
 /* Auswahlliste füllen: (keine Angabe), Einträge des Clusters, „andere …“ mit Eingabefeld für einen neuen Namen.
    keep = gewünschter Wert; gibt es ihn im Cluster nicht (z. B. geladene Planung), steht er unter „andere / neu …“. */

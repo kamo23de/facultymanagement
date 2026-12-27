@@ -1,6 +1,7 @@
 // Ansicht „Planung“: links Personen, rechts Räume mit Arbeitsplätzen, darunter die Änderungen; dazu der Druckbericht
 import {$, datumText, esc, isoText, nf0, nf2, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {einheitenText} from '../../kern/personal.js';
 import {nutzungById} from '../raum.js';
@@ -25,6 +26,7 @@ export function renderPlan() {
   $('#plTag').value = isoText(tag); $('#plTag').min = isoText(S.heute);
   $('#plHeute').disabled = !spaeter;
   $('#plStandInfo').textContent = S.personal ? spaeter ? `Belegung am ${datumText(tag)}: Beendete Verträge sind ausgezogen, geplante Stellen bis dahin eingezogen.` : 'Belegung heute. Mit einem späteren Datum zählen Vertragsenden und geplante Stellen mit.' : '';
+  for (const [f, e] of [['lab', 'labor'], ['elab', 'elab'], ['prof', 'prof']]) if (!zeigt(e)) P[f] = '';
   const gebs = [...new Set(bel.map(b => b.raum.geb))];
   if (P.geb && !gebs.includes(P.geb)) P.geb = '';
   // Cluster, Laborbereiche, Labore und Professuren nur mit mindestens einem Raum in der Raumliste (Gebäude,
@@ -36,21 +38,21 @@ export function renderPlan() {
   $('#plClCtl').classList.toggle('hidden', !zu.some(z => z.pl?.cluster));
   $('#plCl').innerHTML = '<option value="">Alle Cluster</option>' + cls.map(c => `<option${c === P.cl ? ' selected' : ''}>${esc(c)}</option>`).join('');
   // Laborbereiche des gewählten Clusters
-  const labs = [...new Set(zu.filter(z => z.pl?.laborbereich && (!P.cl || z.pl.cluster === P.cl)).map(z => z.pl.laborbereich))]
+  const labs = [...new Set(zu.filter(z => zeigt('labor') && z.pl?.laborbereich && (!P.cl || z.pl.cluster === P.cl)).map(z => z.pl.laborbereich))]
     .filter(lab => mitRaum({cl: P.cl, lab})).sort((a, b) => a.localeCompare(b, 'de'));
   if (P.lab && !labs.includes(P.lab)) P.lab = '';
-  $('#plLabCtl').classList.toggle('hidden', !zu.some(z => z.pl?.laborbereich));
+  $('#plLabCtl').classList.toggle('hidden', !zeigt('labor') || !zu.some(z => z.pl?.laborbereich));
   $('#plLab').innerHTML = '<option value="">Alle Laborbereiche</option>' + labs.map(c => `<option${c === P.lab ? ' selected' : ''}>${esc(c)}</option>`).join('');
   // Labore des gewählten Clusters und Laborbereichs, nur, wenn die Personalliste sie nennt
   const imBereich = pl => (!P.cl || pl.cluster === P.cl) && (!P.lab || pl.laborbereich === P.lab);
-  const elabs = [...new Set(zu.filter(z => z.pl?.elab && imBereich(z.pl)).map(z => z.pl.elab))]
+  const elabs = [...new Set(zu.filter(z => zeigt('elab') && z.pl?.elab && imBereich(z.pl)).map(z => z.pl.elab))]
     .filter(elab => mitRaum({cl: P.cl, lab: P.lab, elab})).sort((a, b) => a.localeCompare(b, 'de'));
   if (P.elab && !elabs.includes(P.elab)) P.elab = '';
-  $('#plElabCtl').classList.toggle('hidden', !zu.some(z => z.pl?.elab));
+  $('#plElabCtl').classList.toggle('hidden', !zeigt('elab') || !zu.some(z => z.pl?.elab));
   $('#plElab').innerHTML = '<option value="">Alle Labore</option>' + elabs.map(c => `<option${c === P.elab ? ' selected' : ''}>${esc(c)}</option>`).join('');
   // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die der darüber gewählten Einheiten
-  const mitProf = zu.some(z => z.pl?.professur);
-  const profs = [...new Set(zu.filter(z => z.pl?.professur && imBereich(z.pl) && (!P.elab || z.pl.elab === P.elab)).map(z => z.pl.professur))]
+  const mitProf = zeigt('prof') && zu.some(z => z.pl?.professur);
+  const profs = [...new Set(zu.filter(z => mitProf && z.pl?.professur && imBereich(z.pl) && (!P.elab || z.pl.elab === P.elab)).map(z => z.pl.professur))]
     .filter(prof => mitRaum({cl: P.cl, lab: P.lab, elab: P.elab, prof})).sort((a, b) => a.localeCompare(b, 'de'));
   if (mitRaum({cl: P.cl, lab: P.lab, elab: P.elab, prof: OHNE_PROF})) profs.push(OHNE_PROF);
   if (P.prof && (!mitProf || !profs.includes(P.prof))) P.prof = '';
@@ -62,7 +64,7 @@ export function renderPlan() {
     .map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${nf0.format(v)}</div><div class="d">${d}</div></div>`).join('');
 
   // Personen: ohne Raum zuerst
-  const pl = sortiere('personen', PERSONEN, zu.filter(z => imFilter(P, z) && passt(P.person, name(z), label(z.nach), z.oe)).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), 'de')));
+  const pl = sortiere('personen', PERSONEN, zu.filter(z => imFilter(P, z) && passt(P.person, name(z), label(z.nach), zeigt('oe') ? z.oe : '')).sort((a, b) => (a.nach != null) - (b.nach != null) || name(a).localeCompare(name(b), 'de')));
   $('#plPersKopf').innerHTML = PERSONEN.map(c => `<span ${sortAttr('personen', c.id)} role="button" title="Nach ${c.t} sortieren">${c.t}</span>`).join('');
   const box = $('#plPersonen'), oben = box.scrollTop;
   box.innerHTML = pl.length ? pl.map(z => `<button class="plp${z.id === P.wahl ? ' on' : ''}" draggable="true" data-plp="${esc(z.id)}" aria-pressed="${z.id === P.wahl}"><span>${esc(name(z))}${z.stelle ? ` <small>ab ${datumText(z.ab)}</small>` : ''}</span><span class="${z.nach == null ? 'sev-W' : 'note'}">${esc(label(z.nach))}${!z.stelle && z.nach !== z.von || z.stelle?.raum !== undefined ? ' ●' : ''}</span></button>`).join('') : '<p class="note">Keine Person gefunden.</p>';
@@ -98,12 +100,12 @@ export function renderPlan() {
     betroffen().map(b => `<tr><td class="nw">${esc(b.raum.label)}</td><td class="n">${b.raum.soll}</td><td class="n">${b.raum.belegt}</td><td class="n">${b.belegt}${b.ueber ? ` (${b.ueber} über Soll)` : ''}</td><td class="n">${b.frei}</td><td>${esc(b.personen.map(name).join('; '))}</td></tr>`).join('') + '</tbody></table>';
 }
 const tabelle = (ch, mitKnopf) => tabelleHtml('aenderungen', [
-  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})},
+  {id: 'art', t: 'Art', w: z => z.art}, {id: 'name', t: 'Person', w: name}, ...(zeigt('oe') ? [{id: 'oe', t: 'SAP-OE', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})}] : []),
   {id: 'von', t: 'von', nw: true, w: z => rangVon(z.von), z: z => z.von == null ? '–' : esc(label(z.von))}, {id: 'nach', t: 'nach', nw: true, w: z => rangVon(z.nach), z: z => esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plundo="${esc(z.id)}">Zurücknehmen</button>`}] : [])
 ], ch);
 const stellenTabelle = (st, mitKnopf) => tabelleHtml('planstellen', [
-  {id: 'name', t: 'Stelle', w: name}, {id: 'kreis', t: 'Mitarbeiterkreis', w: z => z.pl.kreis, ...(mitKnopf ? {z: z => kreisZelle(z.pl)} : {})}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})},
+  {id: 'name', t: 'Stelle', w: name}, {id: 'kreis', t: 'Mitarbeiterkreis', w: z => z.pl.kreis, ...(mitKnopf ? {z: z => kreisZelle(z.pl)} : {})}, ...(zeigt('oe') ? [{id: 'oe', t: 'SAP-OE', w: z => z.oe, ...(mitKnopf ? {z: oeLink} : {})}] : []),
   {id: 'ab', t: 'Beginn', nw: true, w: z => z.ab, z: z => datumText(z.ab)}, {id: 'bis', t: 'Ende', nw: true, w: z => z.pl.bis ?? Infinity, z: z => z.pl.bis == null ? 'unbefristet' : datumText(z.pl.bis)},
   {id: 'raum', t: 'Raum', nw: true, w: z => rangVon(z.nach), z: z => z.nach == null ? '<span class="sev-W">ohne Raum</span>' : esc(label(z.nach))},
   ...(mitKnopf ? [{id: 'weg', t: '', n: true, z: z => `<button data-plp="${esc(z.id)}">Raum wählen</button>${z.stelle.raum !== undefined ? ` <button data-plundo="${esc(z.id)}">Zurücksetzen</button>` : ''}`}] : [])

@@ -76,12 +76,12 @@ vl.find(r => r[2] === 'SI0180')[6] += 0.4;                                     /
 
 // --- Personalliste (testdaten/Testdaten_Personalliste.xlsx) zu denselben erfundenen Personen, Stand 1.11.2026 ---
 const tag = (j, m, t) => Math.round(Date.UTC(j, m - 1, t) / 864e5) + 25569;   // Excel-Datumszahl
-const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'TrfGr', 'Deputat', 'Professur'];
+const KOPF_PL = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'ArbAnteil', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'ruht bis', 'Ruheanteil', 'Vertretung für', 'Vertretung für 2.', 'kw', 'Cluster', 'SAP-OE', 'Laborbereich', 'TrfGr', 'Deputat', 'Professur'];
 const TARIF = {WiMi: 'E13', Professur: 'W2', MTV: 'E9', LfbA: 'E13'}, DEPUTAT = {WiMi: 4, Professur: 18, LfbA: 20};
 const CLUSTER = {'Musterbereich Nord': 'Cluster A', 'Musterbereich Süd': 'Cluster B', 'Musterbereich West': 'Cluster B', Dekanat: 'Zentral'};
 const pl = [KOPF_PL], gesehen = new Set(), profRaum = new Map();   // profRaum: erste Professur der Personen je Büro
 const plZeile = (o = {}) => pl.push(KOPF_PL.map(k => ({TrfGr: TARIF[o.Mitarbeiterkreis], Deputat: DEPUTAT[o.Mitarbeiterkreis], ...o})[k] ?? null));
-const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, Organisationseinheit: bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
+const einheit = bereich => ({Cluster: CLUSTER[bereich], Laborbereich: bereich, 'SAP-OE': bereich === 'Dekanat' ? 'Dekanat' : `Fachgebiet ${'ABCDEF'[rnd(6)]} (${bereich})`});
 for (const z of pe.slice(1)) {
   const [, geb, , , , nachname, vorname] = z, name = nachname + '|' + vorname, n = gesehen.size;
   if (gesehen.has(name)) continue;
@@ -116,7 +116,7 @@ const L_BEREICHE = [['Abkürzung', 'Name', 'Sprecher', 'Stellvertretung'], ['MBN
 const L_LABORE = [['Abkürzung', 'Name', 'Leitung/Sprecher*In', 'Laborbereich'], ['MES', 'Labor Messtechnik', '00100017', 'MBN'], ['OPT', 'Labor Optik', '00100005', 'MBN'], ['WST', 'Labor Werkstoffe', '00100014', 'MBN'],
   ['ROB', 'Labor Robotik', '00200001', 'MBS'], ['ANT', 'Labor Antriebstechnik', '00100068', 'MBS'], [null, 'Labor Regelungstechnik', '00100050', 'MBS'],   // ohne Abkürzung
   ['DAT', 'Labor Datenbanken', '00100086', 'MBW'], ['NET', 'Labor Netze', '00999999', 'MBW'], ['MED', 'Labor Medien', null, 'MBW'], ['DEK', 'Dekanat', '00100125', 'DEK']];   // NET: unbekannte Nummer, MED: ohne Leitung
-const S_ALT = KOPF_PL.indexOf('Laborbereich'), S_OE = KOPF_PL.indexOf('Organisationseinheit'), S_LB = KOPF_PL.length, S_LAB = S_LB + 1;
+const S_ALT = KOPF_PL.indexOf('Laborbereich'), S_OE = KOPF_PL.indexOf('SAP-OE'), S_LB = KOPF_PL.length, S_LAB = S_LB + 1;
 for (const r of pl.slice(1)) {
   const oe = r[S_OE], kz = L_BEREICHE.find(b => b[1] === 'Dekanat' ? oe === b[1] : oe.includes(b[1]))[0];
   const lab = L_LABORE.filter(l => l[3] === kz)[kz === 'DEK' ? 0 : Math.floor('ABCDEF'.indexOf(oe.split(' ')[1]) / 2)];

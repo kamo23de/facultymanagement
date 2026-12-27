@@ -1,6 +1,7 @@
-// Globale Suche: Personen, Laborbereiche, Labore, Organisationseinheiten, Professuren
+// Globale Suche: Personen, Laborbereiche, Labore, SAP-OE, Professuren
 import {$, $$, esc} from '../kern/util.js';
 import {inContract, isActive} from '../kern/vertrag.js';
+import {EBENEN, zeigt} from '../kern/ebenen.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
 import {used} from './model.js';
@@ -10,14 +11,14 @@ import {closePerson, showPerson} from './ansichten/person.js';
 import {fillClusterSelect} from './ansichten/semester.js';
 import {showTab} from '../main.js';
 
-/* Treffer in Gruppen, in dieser Reihenfolge: Personen, Laborbereiche, Labore, Organisationseinheiten, Professuren
+/* Treffer in Gruppen, in dieser Reihenfolge: Personen, Laborbereiche, Labore, SAP-OE, Professuren
    (Labore und Professuren nur, wenn die Personalliste sie nennt).
    Personen: Anfang von Nachname, Vorname, „Vorname Name“, „Name, Vorname“ oder Personalnummer.
    Einheiten: Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“).
    Immer ohne Rücksicht auf Groß-/Kleinschreibung und Akzente („muller“ findet „Müller“). Tab vervollständigt wie in der
    Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer; ist nichts mehr zu ergänzen, springt Tab durch die Liste. */
 export const GS = {items: [], sel: -1, completion: ''};
-export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Laborbereiche', 5], ['elab', 'Labore', 5], ['oe', 'Organisationseinheiten', 5], ['prof', 'Professuren', 5]];
+export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Laborbereiche', 5], ['elab', 'Labore', 5], ['oe', 'SAP-OE', 5], ['prof', 'Professuren', 5]];
 export const gsNorm = t => [...String(t ?? '')].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()[0] || c.toLowerCase()).join('');
 export function gsKeys(r) {
   const nv = [r.name, r.vorname].filter(Boolean).join(', '), vn = [r.vorname, r.name].filter(Boolean).join(' ');
@@ -34,13 +35,13 @@ function wordMatch(name, nq) {
   }
   return null;
 }
-const UNIT_PILL = {labor: 'Laborbereich', elab: 'Labor', oe: 'OE', prof: 'Professur'};
-/** Laborbereiche, Labore, Organisationseinheiten und Professuren der Daten, je Cluster einmal, mit Zahl der aktiven Personen. */
+const UNIT_PILL = {labor: 'Laborbereich', elab: 'Labor', oe: 'SAP-OE', prof: 'Professur'};
+/** Laborbereiche, Labore, SAP-OE und Professuren der Daten, je Cluster einmal, mit Zahl der aktiven Personen. */
 export function gsUnits() {
   const out = {};
   for (const type of ['labor', 'elab', 'oe', 'prof']) {
     const m = new Map();
-    for (const r of used()) {
+    for (const r of zeigt(type) ? used() : []) {
       if (!r[type]) continue;
       const cluster = clusterOf(r), k = cluster + '\u0000' + r[type], o = m.get(k) || m.set(k, {type, name: r[type], cluster, n: 0}).get(k);
       if (isActive(r, PS.today)) o.n++;
@@ -88,19 +89,19 @@ export function gsRender() {
     if (x.type === 'person') { const r = x.r, st = contractStatus(r);
       return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
         <span class="gs-n">${hl([r.name, r.vorname].filter(Boolean).join(', ') || '(ohne Namen)')}</span><span class="gs-s">${st.t}</span>
-        <span class="gs-m">${esc(r.pnr || '–')} · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe ? ' · ' + esc(r.oe) : ''}${r.vertretungFuer ? ' · Vertretung' : ''}</span></div>`; }
+        <span class="gs-m">${esc(r.pnr || '–')} · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}${r.vertretungFuer ? ' · Vertretung' : ''}</span></div>`; }
     const u = x.u;
     return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
       <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
       <span class="gs-m">Cluster ${esc(u.cluster)} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · zeigt die Personen</span></div>`; };
   const shownGroups = groups.filter(g => g.all.length);
   list.innerHTML = (shownGroups.length ? shownGroups.map(g => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ''}</div>` + g.shown.map(item).join('')).join('')
-    : `<div class="gs-foot" style="border:0">Keine Person, kein Laborbereich${used().some(r => r.elab) ? ', kein Labor' : ''}${used().some(r => r.prof) ? ', keine Organisationseinheit und keine Professur' : ' und keine Organisationseinheit'} gefunden.</div>`) +
+    : `<div class="gs-foot" style="border:0">Keine Person${EBENEN.some(e => !e.fest && zeigt(e.id)) ? ' und keine Einheit' : ''} gefunden.</div>`) +
     (m.length ? `<div class="gs-foot">${m.length} Treffer${m.length > GS.items.length ? ' – weiter tippen oder Tab drücken' : ''} · ↑/↓ wählen · Enter öffnet · Esc schließt</div>` : '');
   list.classList.remove('hidden'); $('#gsInput').setAttribute('aria-expanded', 'true');
   $$('#gsList .gs-item').forEach(el => el.onmousedown = e => { e.preventDefault(); gsOpen(GS.items[+el.dataset.i]); });
 }
-/** Treffer öffnen: Person im Personenfenster, Laborbereich, Labor, Organisationseinheit oder Professur im Fenster ihrer Personen (von dort „In Detailliste zeigen“). */
+/** Treffer öffnen: Person im Personenfenster, Laborbereich, Labor, SAP-OE oder Professur im Fenster ihrer Personen (von dort „In Detailliste zeigen“). */
 export function gsOpen(it) {
   if (!it) return;
   gsClose(); $('#gsInput').blur();
@@ -134,7 +135,7 @@ export function showInDetail(rowNo) {
   const tr = $(`#dtLists tr.prow[data-row="${r.row}"]`);
   if (tr) { const d = tr.closest('details'); if (d) d.open = true; tr.scrollIntoView({block: 'center'}); tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash'); }
 }
-/* Laborbereich, Labor, Organisationseinheit oder Professur in der Detailansicht zeigen: Cluster und passenden Filter setzen.
+/* Laborbereich, Labor, SAP-OE oder Professur in der Detailansicht zeigen: Cluster und passenden Filter setzen.
 */
 export function showUnitInDetail(u) {
   closePerson(); showTab('detail');

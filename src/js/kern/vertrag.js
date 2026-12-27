@@ -18,7 +18,7 @@ export const VERTRAG_SPALTEN = [
   ['ende', 'Vertragsende', ['vertragsende', 'ende', 'befristungsende', 'befristetbis', 'austritt']],
   ['kw', 'kw', ['kw', 'kannwegfallen']],
   ['cluster', 'Cluster', ['cluster']],
-  ['oe', 'Organisationseinheit', ['organisationseinheit', 'orgeinheit', 'oe']],
+  ['oe', 'SAP-OE', ['sapoe', 'organisationseinheit', 'orgeinheit', 'oe']],
   ['labor', 'Laborbereich', ['laborbereich', 'laborbereiche']],
   ['elab', 'Labor', ['labor', 'labore', 'laborkürzel', 'laborkuerzel', 'laborabkürzung'], {genau: true}],
   ['laborAlt', 'Laborbereich_alt', ['laborbereichalt', 'laborbereichealt'], {genau: true, gelesen: false}],

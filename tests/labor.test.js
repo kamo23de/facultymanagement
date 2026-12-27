@@ -139,8 +139,8 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
   }
   S.nutz = {ebene: 'elab', wahl: ''}; zeichne('org');
   assert.match(von('#nuTable'), /Labor Regelungstechnik/, 'auch das Labor ohne Abkürzung zählt');
-  assert.match(get('freiCsv')().split('\n')[0], /Laborbereich;Labor;Organisationseinheit/);
-  assert.match(get('forecastCsv')().split('\n')[0], /Laborbereich;Labor;Organisationseinheit/);
+  assert.match(get('freiCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
+  assert.match(get('forecastCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
   // Filter
   elemente.get('#dtElab').value = encodeURIComponent('Labor Robotik'); get('fillElabSelect')();
   const gefiltert = get('detailRows')();

@@ -1,6 +1,7 @@
 // Ansicht „Forecast“: frei werdende Arbeitsplätze und Räume bis zu einem Zieldatum
 import {$, datumText, esc, isoText, nf0, qm, semesterBeginn, semesterEnde, semesterName, semesterNr, sumBy, toCsv} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {sortiere, tabelleHtml} from '../../kern/liste.js';
 import {pebenen, vollName} from '../../kern/personal.js';
 import {raumRang} from '../model.js';
@@ -11,8 +12,8 @@ import {planAktiv, SPLAN} from '../../personal/plan/scenario.js';
 
 const SEMESTER = 20;
 const raumZelle = r => `<b>${esc(r.label)}</b>`;
-/** Organisationseinheit als Link: ein Klick zeigt alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi) */
-export const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der Organisationseinheit anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
+/** SAP-OE als Link: ein Klick zeigt alle Personen der SAP-OE im Fenster (wie in Betreuung & WiMi) */
+export const oeZelle = pl => pl?.oe ? `<a href="#" data-fcoe="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.oe)}" title="Personen der SAP-OE anzeigen">${esc(pl.oe)}</a>` : esc(pl?.oe || '');
 /** Laborbereich als Link: ein Klick zeigt alle Personen des Laborbereichs im Fenster */
 const labZelle = pl => pl?.laborbereich ? `<a href="#" data-fclab="${encodeURIComponent((pl.cluster || '(ohne Cluster)') + '\u0000' + pl.laborbereich)}" title="Personen des Laborbereichs anzeigen">${esc(pl.laborbereich)}</a>` : esc(pl?.laborbereich || '');
 /** Labor als Link: ein Klick zeigt alle Personen des Labors im Fenster */
@@ -28,7 +29,7 @@ const stelleText = e => e.pl.nachAb != null ? `Nachbesetzung geplant ab ${datumT
 const FC_SPALTEN = [
   {id: 'ab', t: 'frei ab', nw: true, w: e => e.ab, z: e => datumText(e.ab) + (e.schon ? ' <span class="pill sev-W">abgelaufen</span>' : '')},
   {id: 'raum', t: 'Raum', nw: true, w: e => raumRang(e.r), z: e => raumZelle(e.r)}, {id: 'person', t: 'Person', w: e => vollName(e.p)}, {id: 'kreis', t: 'Mitarbeiterkreis', w: e => e.pl.kreis, z: e => kreisZelle(e.pl)},
-  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich, z: e => labZelle(e.pl)}, {id: 'elab', t: 'Labor', w: e => e.pl.elab, z: e => elabZelle(e.pl)}, {id: 'oe', t: 'Organisationseinheit', w: e => e.pl.oe, z: e => oeZelle(e.pl)}, {id: 'prof', t: 'Professur', w: e => e.pl.professur, z: e => profZelle(e.pl)}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
+  {id: 'lab', t: 'Laborbereich', w: e => e.pl.laborbereich, z: e => labZelle(e.pl)}, {id: 'elab', t: 'Labor', w: e => e.pl.elab, z: e => elabZelle(e.pl)}, {id: 'oe', t: 'SAP-OE', w: e => e.pl.oe, z: e => oeZelle(e.pl)}, {id: 'prof', t: 'Professur', w: e => e.pl.professur, z: e => profZelle(e.pl)}, {id: 'grund', t: 'Grund', w: e => e.pl.grund}, {id: 'stelle', t: 'Stelle', w: stelleText},
   {id: 'danach', t: 'dann frei im Raum', n: true, w: e => e.danach, z: e => e.danach == null ? '–' : `${e.danach} von ${e.r.soll}${e.leer ? ' <span class="pill">Raum leer</span>' : ''}`}
 ];
 /** Labor und Professur nur, wenn die Personalliste sie ausdrücklich nennt */
@@ -37,7 +38,8 @@ const mitProf = () => pebenen(S.personal).some(e => e.id === 'professur');
 /* Filter „Professur“: leer = alle, OHNE_PROF = Personen und Stellen ohne Professur */
 export const OHNE_PROF = '(ohne Professur)';
 export const passtProf = (wahl, v) => !wahl || (wahl === OHNE_PROF ? !v : v === wahl);
-const fcSpalten = () => FC_SPALTEN.filter(c => (c.id !== 'prof' || mitProf()) && (c.id !== 'elab' || mitElab()));
+const mitLab = () => zeigt('labor'), mitOe = () => zeigt('oe');
+const fcSpalten = () => FC_SPALTEN.filter(c => ({prof: mitProf, elab: mitElab, lab: mitLab, oe: mitOe})[c.id]?.() ?? true);
 const passtFc = (e, f) => (!f.geb || e.r.geb === f.geb) && (!f.cl || e.pl.cluster === f.cl) && (!f.lab || e.pl.laborbereich === f.lab) && (!f.elab || e.pl.elab === f.elab) && passtProf(f.prof, e.pl.professur) && (!f.grund || e.pl.grund === f.grund) && (!f.stelle || String(e.pl.entfaellt) === f.stelle);
 export const forecastListe = () => freiwerdend(raeumeMitPlan(), S.heute).filter(e => passtFc(e, S.fc));
 
@@ -51,6 +53,8 @@ export function renderForecast() {
   $('#fcLeer').classList.toggle('hidden', da);
   if (!da) return;
   if (!mitProf()) S.fc.prof = '';
+  if (!mitElab()) S.fc.elab = '';
+  if (!mitLab()) S.fc.lab = '';
   // Laborbereiche und Professuren richten sich nach dem gewählten Cluster; eine nicht mehr passende Wahl entfällt
   // Cluster nur mit mindestens einem Raum mit Arbeitsplatzangabe (im gewählten Gebäude), den er heute oder geplant nutzt –
   // nur solche Räume zählen die Kennzahlen, sonst bliebe die Auswahl leer
@@ -82,7 +86,7 @@ export function renderForecast() {
   const sem = Array.from({length: SEMESTER}, (_, i) => jetzt + i);
   $('#fcFilter').innerHTML = `<label class="ctl">bis Ende <select data-fcsem>${sem.some(i => semesterEnde(i) === F.ziel) ? '' : '<option value="">eigenes Datum</option>'}${sem.map(i => `<option value="${semesterEnde(i)}"${semesterEnde(i) === F.ziel ? ' selected' : ''}>${semesterName(i)}</option>`).join('')}</select></label>` +
     `<label class="ctl">oder Datum <input type="date" data-fcziel value="${isoText(F.ziel)}" min="${isoText(S.heute)}"></label>` +
-    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(clusterMitRaum)) + wahl('lab', 'Laborbereich', 'Alle', eindeutig(labMitRaum)) + (mitElab() ? wahl('elab', 'Labor', 'Alle', eindeutig(elabMitRaum)) : '') +
+    wahl('geb', 'Gebäude', 'Alle', eindeutig(S.raeume.filter(r => r.personen.length).map(r => r.geb))) + wahl('cl', 'Cluster', 'Alle', eindeutig(clusterMitRaum)) + (mitLab() ? wahl('lab', 'Laborbereich', 'Alle', eindeutig(labMitRaum)) : '') + (mitElab() ? wahl('elab', 'Labor', 'Alle', eindeutig(elabMitRaum)) : '') +
     (mitProf() ? wahl('prof', 'Professur', 'Alle', [...eindeutig(profMitRaum.filter(v => v !== OHNE_PROF)), ...(profMitRaum.includes(OHNE_PROF) ? [[OHNE_PROF, OHNE_PROF]] : [])]) : '') +
     wahl('grund', 'Grund', 'Alle', [['Vertragsende', 'Vertragsende'], ['Ruhestand', 'Ruhestand']]) + wahl('stelle', 'Stelle', 'Alle', [['true', STELLE.true], ['false', STELLE.false]]);
 
@@ -114,16 +118,16 @@ export function renderForecast() {
 
   $('#fcZugangKarte').classList.toggle('hidden', !zugaenge.length);
   $('#fcZugang').innerHTML = zugaenge.length ? tabelleHtml('fcZugang', [{id: 'ab', t: 'ab', nw: true, w: z => z.ab ?? 0, z: z => z.ab == null ? 'ohne Datum' : datumText(z.ab)}, {id: 'raum', t: 'Raum', nw: true, w: z => raumRang(raum(z.nach)), z: z => raumZelle(raum(z.nach))},
-    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, {id: 'oe', t: 'Organisationseinheit', w: z => z.oe, z: oeLink},
+    {id: 'person', t: 'Person oder Stelle', w: vollName}, {id: 'art', t: 'Art', w: z => z.stelle ? z.stelle.type === 'nach' ? 'Nachbesetzung' : 'Neue Stelle' : z.neu ? 'Neue Person' : `Umzug aus ${raum(z.von)?.label}`}, ...(mitOe() ? [{id: 'oe', t: 'SAP-OE', w: z => z.oe, z: oeLink}] : []),
     {id: 'bis', t: 'bis', nw: true, w: z => (z.stelle ? z.pl : planPerson(z.pl))?.bis, z: z => z.stelle && z.pl.bis == null ? 'unbefristet' : datumText((z.stelle ? z.pl : planPerson(z.pl))?.bis)}], zugaenge, {zeile: z => `class="click" data-raum="${esc(z.nach)}" tabindex="0"`}) : '';
 
   const ausgezogen = plan ? S.personal.filter(p => p.raeume.length && planRaeume(p) === 0) : [];
   const bedarf = [...planStellen().filter(z => z.nach == null).map(z => ({...z.pl, nachname: z.nachname, vorname: ''})), ...[...ohneRaum(S.personal, S.heute), ...ausgezogen].map(planPerson)].filter(p => (!F.cl || p.cluster === F.cl) && (!F.lab || p.laborbereich === F.lab) && (!F.elab || p.elab === F.elab) && passtProf(F.prof, p.professur));
-  $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis, z: kreisZelle}, {id: 'lab', t: 'Laborbereich', w: p => p.laborbereich, z: labZelle}, ...(mitElab() ? [{id: 'elab', t: 'Labor', w: p => p.elab, z: elabZelle}] : []), {id: 'oe', t: 'Organisationseinheit', w: p => p.oe, z: oeZelle},
+  $('#fcBedarf').innerHTML = bedarf.length ? tabelleHtml('fcBedarf', [{id: 'person', t: 'Person', w: vollName}, {id: 'kreis', t: 'Mitarbeiterkreis', w: p => p.kreis, z: kreisZelle}, ...(mitLab() ? [{id: 'lab', t: 'Laborbereich', w: p => p.laborbereich, z: labZelle}] : []), ...(mitElab() ? [{id: 'elab', t: 'Labor', w: p => p.elab, z: elabZelle}] : []), ...(mitOe() ? [{id: 'oe', t: 'SAP-OE', w: p => p.oe, z: oeZelle}] : []),
     ...(mitProf() ? [{id: 'prof', t: 'Professur', w: p => p.professur, z: profZelle}] : []),
     {id: 'beginn', t: 'beschäftigt ab', nw: true, w: p => p.beginn > S.heute ? p.beginn : 0, z: p => p.beginn > S.heute ? datumText(p.beginn) : 'bereits beschäftigt'}, {id: 'bis', t: 'bis', nw: true, w: p => p.bis, z: p => datumText(p.bis)}], bedarf)
     : '<p class="note">Alle Personen der Personalliste haben einen Raum.</p>';
 }
-export const forecastCsv = () => { const p = mitProf() ? e => [e.pl.professur] : () => [], l = mitElab() ? e => [e.pl.elab] : () => [];
-  return toCsv([['Frei ab', 'Raum', 'Gebäude', 'Nachname', 'Vorname', 'Mitarbeiterkreis', 'Laborbereich', ...(mitElab() ? ['Labor'] : []), 'Organisationseinheit', ...(mitProf() ? ['Professur'] : []), 'Grund', 'Stelle', 'Arbeitsplätze im Raum', 'Dann frei', 'Raum leer'],
-  ...sortiere('fcListe', FC_SPALTEN, forecastListe().filter(e => e.ab <= S.fc.ziel)).map(e => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, e.pl.laborbereich, ...l(e), e.pl.oe, ...p(e), e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? 'ja' : 'nein'])]); };
+export const forecastCsv = () => { const p = mitProf() ? e => [e.pl.professur] : () => [], l = mitElab() ? e => [e.pl.elab] : () => [], b = mitLab() ? e => [e.pl.laborbereich] : () => [], o = mitOe() ? e => [e.pl.oe] : () => [];
+  return toCsv([['Frei ab', 'Raum', 'Gebäude', 'Nachname', 'Vorname', 'Mitarbeiterkreis', ...(mitLab() ? ['Laborbereich'] : []), ...(mitElab() ? ['Labor'] : []), ...(mitOe() ? ['SAP-OE'] : []), ...(mitProf() ? ['Professur'] : []), 'Grund', 'Stelle', 'Arbeitsplätze im Raum', 'Dann frei', 'Raum leer'],
+  ...sortiere('fcListe', FC_SPALTEN, forecastListe().filter(e => e.ab <= S.fc.ziel)).map(e => [datumText(e.ab), e.r.label, e.r.geb, e.p.nachname, e.p.vorname, e.pl.kreis, ...b(e), ...l(e), ...o(e), ...p(e), e.pl.grund, stelleText(e), e.r.soll, e.danach, e.leer ? 'ja' : 'nein'])]); };

@@ -9,11 +9,11 @@ export const BLAETTER = {
   vl: {name: 'IuI_Vorlesungsraeume', inhalt: 'Hörsäle, Seminarräume und Labore', pflicht: ['raum', 'typ'], soll: ['geb', 'plaetze', 'flaeche'], felder: {
     raum: /^roomname$/, geb: /^buildingname$/, typ: /^roomtypename$/, lehre: /^roomforlecture$/, plaetze: /^roomnumberofseats$/, flaeche: /^roombasearea$/}},
   pe: {name: 'IuI_Personal', inhalt: 'Zuordnung von Personen zu Räumen', pflicht: ['raum', 'nachname'], soll: ['geb', 'vorname', 'oe'], felder: {
-    raum: /^raum(nr|nummer)?$/, geb: /^gebaeude$/, bez: /^bezeichnung$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, oe: /^orgeinheit|^organisationseinheit/}},
+    raum: /^raum(nr|nummer)?$/, geb: /^gebaeude$/, bez: /^bezeichnung$/, nachname: /^(nach)?name$/, vorname: /^vorname$/, oe: /^sapoe|^orgeinheit|^organisationseinheit/}},
   fp: {name: 'IuI_freiePlätze', inhalt: 'Arbeitsplätze in Büroräumen', pflicht: ['raum', 'soll'], soll: ['bez', 'belegt', 'frei'], felder: {
     raum: /^raum(nr|nummer)?$/, bez: /^raumbez/, org: /orgzuordnung/, soll: /^soll.*arbeitsplaetze/, belegt: /^belegt/, frei: /^freie?/}},
   // Personalliste: Spalten erkennt vertrag.js mit den Schreibweisen der Personalplanung
-  pl: {name: 'Personal', datei: 'Personalliste', inhalt: 'Personalliste: Verträge und Organisationseinheiten', optional: true, kopf: vertragsKopf,
+  pl: {name: 'Personal', datei: 'Personalliste', inhalt: 'Personalliste: Verträge und Organisationsebenen', optional: true, kopf: vertragsKopf,
     soll: ['pnr', 'vorname', 'kreis', 'vart', 'beginn', 'ende', 'ruhestand', 'kw', 'oe', 'labor']},
   fb: {name: 'IuI_Flaechen', inhalt: 'Flächen mit Rechtsverhältnis und Nutzung', optional: true, pflicht: ['raum', 'flaeche', 'orgzu'], soll: ['bez', 'din', 'nutzart', 'recht', 'forschung', 'summe'], felder: {
     raum: /^raum(nr|nummer)?$/, geb: /^geb(aeude)?$/, lieg: /^lieg/, bez: /^raumbez/, nutzart: /^nutzungsart$/, dinId: /^din277.*id$/, din: /^din277.*gliederung$/, recht: /^rechtsverhaeltnis/,

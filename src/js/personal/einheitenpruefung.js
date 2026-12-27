@@ -1,6 +1,7 @@
 // Datenprüfung: Laborbereiche und Labore (Blätter der Personaldatei) und ihre Zuordnung zu den Personen
 import {pnrKey} from '../kern/vertrag.js';
 import {EINHEITEN_BLATT, EINHEITEN_SPALTEN, einheitKey, findeEinheit} from '../kern/labor.js';
+import {zeigt} from '../kern/ebenen.js';
 import {fmtD, lev} from './util.js';
 import {PS} from './state.js';
 import {nameMatches} from './parse.js';
@@ -17,13 +18,13 @@ function pruefeBlatt(art, blatt, bereiche, recs, add) {
   const T = PS.today, was = ART[art], ref = e => ({row: e.zeile, pnr: e.leitung, pk: e.pk, name: e.label, vorname: '', sheet: blatt.blatt});
   const kopf = {row: blatt.kopfzeile + 1, pnr: '', name: '', vorname: '', sheet: blatt.blatt}, leitung = art === 'labore' ? 'Leitung' : 'Sprecher*in';
   for (const [feld, titel] of EINHEITEN_SPALTEN[art]) {
-    if (feld in blatt.map) continue;
+    if (feld in blatt.map || feld === 'bereich' && !zeigt('labor')) continue;
     add(feld === 'stellv' ? 'I' : 'E', 'Spalte fehlt', kopf, titel, `Spalte „${titel}“ wurde im Blatt „${blatt.blatt}“ nicht gefunden.`);
   }
   if (!blatt.liste.length) add('E', `${was}: Blatt ist leer`, kopf, 'Blatt', `Das Blatt „${blatt.blatt}“ enthält keine Einträge.`);
   for (const e of blatt.liste) {
     for (const [feld, titel] of EINHEITEN_SPALTEN[art]) {
-      if (e[feld] || !(feld in blatt.map) || feld === 'stellv') continue;
+      if (e[feld] || !(feld in blatt.map) || feld === 'stellv' || feld === 'bereich' && !zeigt('labor')) continue;
       add('E', `${was}: Angabe fehlt`, ref(e), titel, `${titel} fehlt bei „${e.label}“. Der Eintrag wird trotzdem berücksichtigt.` + (feld === 'kz' ? ' Personen lassen sich ihm nur mit dem vollen Namen zuordnen.' : ''));
     }
     if (e.leitung) {
@@ -41,7 +42,7 @@ function pruefeBlatt(art, blatt, bereiche, recs, add) {
       const t = [...new Map(recs.filter(r => r.pk && (r.pk === pnrKey(e.stellv) || nameMatches(e.stellv, r))).map(r => [r.pk, r])).values()];
       if (t.length !== 1) add('W', `${was}: Stellvertretung unklar`, ref(e), 'Stellvertretung', t.length ? `„${e.stellv}“ passt zu mehreren Personen: ${t.slice(0, 4).map(r => `${nm(r)} (Pers.-Nr. ${r.pnr})`).join(', ')}${t.length > 4 ? ' …' : ''}.` : `„${e.stellv}“ kommt im Personalblatt nicht vor.`);
     }
-    if (art === 'labore' && e.bereich && bereiche && !findeEinheit(bereiche, e.bereich)) add('E', 'Labor: Laborbereich unbekannt', ref(e), 'Laborbereich', `Laborbereich „${e.bereich}“ von „${e.label}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, e.bereich)}`);
+    if (art === 'labore' && zeigt('labor') && e.bereich && bereiche && !findeEinheit(bereiche, e.bereich)) add('E', 'Labor: Laborbereich unbekannt', ref(e), 'Laborbereich', `Laborbereich „${e.bereich}“ von „${e.label}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, e.bereich)}`);
     const feld = art === 'labore' ? 'elabKz' : 'laborKz';
     if (feld.slice(0, -2) in PS.colMap && !recs.some(r => findeEinheit(blatt, r[feld]) === e)) add('I', `${was} ohne Personen`, ref(e), was, `„${e.label}“ ist keiner Person zugeordnet.`);
   }
@@ -56,15 +57,15 @@ function aehnlich(blatt, wert) {
 
 /** Jede Person braucht einen Laborbereich und ein Labor; beide müssen in den Blättern stehen und zusammenpassen */
 function pruefePersonen({bereiche, labore}, recs, add) {
-  const T = PS.today;
+  const T = PS.today, mitLab = zeigt('labor'), mitElab = zeigt('elab');
   for (const r of recs) {
     const laeuft = r.ende == null || r.ende >= T, lab = findeEinheit(labore, r.elabKz), ber = findeEinheit(bereiche, r.laborKz);
     const heimat = lab?.bereich ? findeEinheit(bereiche, lab.bereich) : null;
-    if (laeuft && !r.laborKz && 'labor' in PS.colMap) add('E', 'Laborbereich fehlt', r, 'Laborbereich', 'Die Person ist keinem Laborbereich zugeordnet.' + (heimat ? ` Zum Labor „${lab.label}“ gehört ${mitKz(heimat)}.` : ''));
-    if (laeuft && !r.elabKz && 'elab' in PS.colMap) add('E', 'Labor fehlt', r, 'Labor', 'Die Person ist keinem Labor zugeordnet.');
-    if (r.laborKz && bereiche && !ber) add('E', 'Laborbereich unbekannt', r, 'Laborbereich', `„${r.laborKz}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, r.laborKz)}`);
-    if (r.elabKz && labore && !lab) add('E', 'Labor unbekannt', r, 'Labor', `„${r.elabKz}“ steht nicht im Blatt „${labore.blatt}“.${aehnlich(labore, r.elabKz)}`);
-    if (heimat && ber && heimat !== ber) add('E', 'Labor passt nicht zum Laborbereich', r, 'Labor', `Das Labor „${lab.label}“ gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
+    if (mitLab && laeuft && !r.laborKz && 'labor' in PS.colMap) add('E', 'Laborbereich fehlt', r, 'Laborbereich', 'Die Person ist keinem Laborbereich zugeordnet.' + (heimat && mitElab ? ` Zum Labor „${lab.label}“ gehört ${mitKz(heimat)}.` : ''));
+    if (mitElab && laeuft && !r.elabKz && 'elab' in PS.colMap) add('E', 'Labor fehlt', r, 'Labor', 'Die Person ist keinem Labor zugeordnet.');
+    if (mitLab && r.laborKz && bereiche && !ber) add('E', 'Laborbereich unbekannt', r, 'Laborbereich', `„${r.laborKz}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, r.laborKz)}`);
+    if (mitElab && r.elabKz && labore && !lab) add('E', 'Labor unbekannt', r, 'Labor', `„${r.elabKz}“ steht nicht im Blatt „${labore.blatt}“.${aehnlich(labore, r.elabKz)}`);
+    if (mitLab && mitElab && heimat && ber && heimat !== ber) add('E', 'Labor passt nicht zum Laborbereich', r, 'Labor', `Das Labor „${lab.label}“ gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
   }
 }
 
@@ -88,18 +89,19 @@ function pruefeUebertragung({bereiche}, recs, add) {
 export function pruefeEinheiten(recs, add) {
   const E = PS.raw.einheiten || {}, {bereiche, labore} = E;
   if (!bereiche && !labore && !('elab' in PS.colMap)) return;
-  for (const art of ['bereiche', 'labore']) {
+  const mitLab = zeigt('labor'), mitElab = zeigt('elab');   // abgewählte Ebenen werden nicht geprüft
+  for (const art of ['bereiche', 'labore'].filter(a => a === 'bereiche' ? mitLab : mitElab)) {
     if (E[art]) pruefeBlatt(art, E[art], bereiche, recs, add);
     else add('E', 'Blatt fehlt', null, 'Blatt', `Blatt „${EINHEITEN_BLATT[art]}“ wurde nicht gefunden. Die Kürzel lassen sich nicht in Namen auflösen.`);
   }
-  if (labore && !('elab' in PS.colMap)) add('E', 'Spalte fehlt', null, 'Labor', 'Spalte „Labore“ wurde im Personalblatt nicht gefunden. Die Personen lassen sich keinem Labor zuordnen.');
+  if (mitElab && labore && !('elab' in PS.colMap)) add('E', 'Spalte fehlt', null, 'Labor', 'Spalte „Labore“ wurde im Personalblatt nicht gefunden. Die Personen lassen sich keinem Labor zuordnen.');
   pruefePersonen(E, recs, add);
-  if (bereiche && 'labor' in PS.colMap) {
+  if (mitLab && bereiche && 'labor' in PS.colMap) {
     if ('laborAlt' in PS.colMap) pruefeUebertragung(E, recs, add);
     else add('I', 'Übertragung Laborbereich: nicht geprüft', null, 'Laborbereich_alt', 'Ohne Spalte „Laborbereich_alt“ lässt sich nicht prüfen, ob die Laborbereiche richtig übertragen wurden.');
   }
-  if ('elab' in PS.colMap) for (const [oe, l] of gruppiere(recs.filter(r => r.elabKz && (r.ende == null || r.ende >= PS.today)), r => r.oe)) {
+  if (mitElab && zeigt('oe') && 'elab' in PS.colMap) for (const [oe, l] of gruppiere(recs.filter(r => r.elabKz && (r.ende == null || r.ende >= PS.today)), r => r.oe)) {
     const labs = haeufigste(l.map(r => r.elab));
-    if (labs.length > 1) add('I', 'Organisationseinheit in mehreren Laboren', null, 'Labor', `Personen der Organisationseinheit „${oe}“ gehören zu ${labs.length} Laboren: ${labs.map(([n, z]) => `${n} (${z})`).join(', ')}.`);
+    if (labs.length > 1) add('I', 'SAP-OE in mehreren Laboren', null, 'Labor', `Personen der SAP-OE „${oe}“ gehören zu ${labs.length} Laboren: ${labs.map(([n, z]) => `${n} (${z})`).join(', ')}.`);
   }
 }

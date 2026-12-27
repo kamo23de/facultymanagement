@@ -33,7 +33,7 @@ test('Professur aus der Personalliste ist eine Ebene der Raumnutzung: Organisati
   const seite = html('org');
   for (const t of ['Professur Optik', 'Professur Physik', 'ohne Angabe']) assert.ok(seite.includes(t), t);
   assert.match(html('geb'), /<th[^>]*>Professur/);
-  assert.match(get('freiCsv')().split('\n')[0], /Organisationseinheit;Professur/);
+  assert.match(get('freiCsv')().split('\n')[0], /SAP-OE;Professur/);
 });
 
 test('Ohne Spalte „Professur“ in der Personalliste entfällt die Ebene, der Abgleich wird als Hinweis gemeldet', () => {
@@ -112,7 +112,7 @@ test('Raum-Forecast: Spalte, Filter und CSV-Spalte „Professur“, nur wenn die
   html('fc');
   assert.match(elemente.get('#fcFilter').innerHTML, /data-fcwahl="prof"/);
   assert.match(elemente.get('#fcListe').innerHTML, /data-sort="fcListe:prof"/);
-  assert.match(get('forecastCsv')().split('\n')[0], /Organisationseinheit;Professur;Grund/);
+  assert.match(get('forecastCsv')().split('\n')[0], /SAP-OE;Professur;Grund/);
   const alle = get('forecastListe')().length, prof = get('forecastListe')().find(e => e.pl.professur).pl.professur;
   S.fc.prof = prof;
   const gefiltert = plain(get('forecastListe')().map(e => e.pl.professur));

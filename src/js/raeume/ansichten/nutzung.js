@@ -17,7 +17,7 @@ let GROSS = [];
 
 export function renderNutzung() {
   const N = S.nutz, ebenen = pebenen(S.personal);
-  if (!ebenen.some(e => e.id === N.ebene)) Object.assign(N, {ebene: 'laborbereich', wahl: ''});   // Labor oder Professur ohne Angaben in der Personalliste
+  if (!ebenen.some(e => e.id === N.ebene)) Object.assign(N, {ebene: (ebenen[1] || ebenen[0]).id, wahl: ''});   // abgewählt oder ohne Angaben in der Personalliste
   const ebene = ebenen.find(e => e.id === N.ebene), plaetze = platzNutzung(S.raeume), ereignis = freiwerdend(S.raeume, S.heute).filter(e => e.ab <= S.fc.ziel);
   $('#nuSeg').innerHTML = ebenen.map(e => `<button data-nuebene="${e.id}" class="${e.id === N.ebene ? 'on' : ''}">${e.mehrzahl}</button>`).join('');
   // Räume ohne Personen und Arbeitsplätze haben keine Einheit. Sie stehen als eigene Zeile da, damit die Summe den ganzen Bestand ergibt

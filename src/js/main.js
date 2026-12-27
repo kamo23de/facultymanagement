@@ -2,6 +2,7 @@
 import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './kern/util.js';
 import {S} from './kern/state.js';
 import {leseDateien} from './kern/parse.js';
+import {ausgeblendeteEbenen, EBENEN, ladeEbenen, schalteEbene, zeigt} from './kern/ebenen.js';
 import {sortKlick} from './kern/liste.js';
 import {lesePersonal, verknuepfe} from './kern/personal.js';
 import {BEREICHE, bereicheFuer, bereichVon, reiterFuer} from './kern/bereiche.js';
@@ -23,6 +24,7 @@ import {PS} from './personal/state.js';
 import {showElab, showLab, showOE, showProf} from './personal/ansichten/oe-fenster.js';
 import {showPerson} from './personal/ansichten/person.js';
 import {entladePersonal, initPersonal, PERSONAL_REITER, uebernehmePersonal} from './personal/bedienung.js';
+import {runChecks} from './personal/checks.js';
 import {loadPlan, savePlan} from './personal/plan/file.js';
 import {planDirty} from './personal/plan/scenario.js';
 import {renderAll} from './render.js';
@@ -53,12 +55,18 @@ export function ergaenze(alt, neu) {
   const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
   return da.length ? [...neu, ...alt.filter(d => !neu.some(n => n.name === d.name) && !arten([d]).some(a => da.includes(a)))] : null;
 }
+/** Datenprüfung und Blattabgleich der geladenen Tabellen */
+function pruefeRaumdaten() {
+  const {raw, raeume, personal, abgleichP: abgl, heute} = S;
+  Object.assign(S, {issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
+}
 export function uebernehme(dateien, demo = false) {
   const raw = leseDateien(dateien);
   if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
   const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
   uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
-  Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, issues: pruefe(raw, raeume, personal && {personal, abgl, heute}), bilanz: bilanzZeilen(raw), abgleich: [...gleicheAb(raw, raeume).paare, ...personalPaare(raw, raeume, personal, abgl, heute)]});
+  Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, bilanz: bilanzZeilen(raw)});
+  pruefeRaumdaten();
   planLeeren();
   Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', elab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', cl: '', lab: '', elab: '', prof: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
@@ -68,6 +76,20 @@ export function uebernehme(dateien, demo = false) {
   $('#start').classList.add('hidden');
   $$('[data-loaded]').forEach(e => e.classList.remove('hidden'));
   showTab('home');
+}
+/** Abgewählte Organisationsebenen ausblenden (styles.css) und in der Datenprüfung nennen */
+function zeigeEbenenwahl() {
+  const aus = ausgeblendeteEbenen();
+  EBENEN.forEach(e => document.body.classList.toggle('ohne-' + e.id, !zeigt(e.id)));
+  $$('.ebenen-hinweis').forEach(p => { p.classList.toggle('hidden', !aus.length); p.textContent = `Auf der Startseite abgewählt und deshalb nicht geprüft: ${aus.map(e => e.name).join(', ')}.`; });
+}
+/** Ebene umschalten: Die Prüfung läuft ohne abgewählte Ebenen neu, die Planung bleibt erhalten */
+export function wechsleEbene(id, an) {
+  schalteEbene(id, an); zeigeEbenenwahl();
+  if (!S.raw) return;
+  pruefeRaumdaten();
+  if (PS.raw) runChecks();
+  zeichneBereiche(); renderAll();
 }
 /** Vor dem Verwerfen einer Planung nachfragen (sie liegt nur im Arbeitsspeicher) */
 const planVerwerfen = () => !planDirty() || confirm('Die Planung wurde nicht gespeichert und geht verloren. Trotzdem fortfahren?');
@@ -159,6 +181,8 @@ function tooltip(e) {
 export function init() {
   initFeedback();
   initPersonal();
+  ladeEbenen(); zeigeEbenenwahl();
+  $('#stEbenenListe').onchange = e => { const id = e.target.dataset.ebenenwahl; wechsleEbene(id, e.target.checked); $(`[data-ebenenwahl="${id}"]`)?.focus(); };
   $('#file').onchange = e => ladeDateien(e.target.files);
   $('#fileErg').onchange = e => ladeDateien(e.target.files);
   $('#ergaenzen').onclick = () => $('#fileErg').click();

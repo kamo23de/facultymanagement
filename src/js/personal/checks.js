@@ -2,6 +2,7 @@
 import {nf2, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, pnrKey, restShare} from '../kern/vertrag.js';
 import {EINHEITEN_SPALTEN} from '../kern/labor.js';
+import {ausgeblendeteEbenen} from '../kern/ebenen.js';
 import {fmtD, fromDay, lev, semEnd, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
@@ -14,7 +15,7 @@ export function runChecks() {
   const I = [], T = PS.today;
   const add = (sev, check, r, field, msg) => I.push({sev, check, row: r ? r.row : null, pnr: r ? r.pnr : '', pk: r ? (r.pk ?? pnrKey(r.pnr)) : '', person: r ? [r.name, r.vorname].filter(Boolean).join(', ') : '', field, msg, sheet: r && r.sheet ? r.sheet : r && r.sg != null ? 'Studierende' : 'Personal'});
 
-  PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c)).forEach(c => add(c === 'Laborbereich' || c === 'Organisationseinheit' ? 'W' : 'E', 'Spalte fehlt', null, c, `Spalte „${c}“ wurde im Personalblatt nicht gefunden.`));
+  PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).forEach(c => add(c === 'Laborbereich' || c === 'SAP-OE' ? 'W' : 'E', 'Spalte fehlt', null, c, `Spalte „${c}“ wurde im Personalblatt nicht gefunden.`));
   if (!('deputat' in PS.colMap)) add('I', 'Spalte Deputat fehlt', null, 'Deputat', 'Ohne Spalte „Deputat“ zählt die Lehre der WiMi und des sonstigen Personals mit 0 LVS. Professuren und LfbA werden nach der LVVO gerechnet; für sie wird das Deputat nicht gebraucht.');
   if (PS.raw.stud) STUD_FIELDS.filter(f => !(f[0] in PS.raw.stud.map)).forEach(f => add(['cnw', 'pl'].includes(f[0]) ? 'W' : f[0] === 'art' ? 'I' : 'E', 'Spalte fehlt', null, f[1], `Spalte „${f[1]}“ wurde im Studierendenblatt nicht gefunden.` + (['cnw', 'pl'].includes(f[0]) ? ' Die erforderliche Kapazität ist nicht berechenbar.' : '')));
   if (!PS.raw.stud) add('E', 'Studierendenblatt fehlt', null, '', 'Kein Tabellenblatt mit Studiengang/Cluster/Studierende gefunden – Betreuungsverhältnis nicht berechenbar.');

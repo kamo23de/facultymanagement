@@ -2,12 +2,15 @@
 import {text} from './util.js';
 import {inContract, isResting, nieAktiv, stelleEntfaellt, vereinheitliche, vertragAus} from './vertrag.js';
 import {setzeEinheiten} from './labor.js';
+import {zeigt} from './ebenen.js';
 
 /** Einheiten der Personalliste von oben nach unten (elab = Labor, siehe labor.js) */
 export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'elab', name: 'Labor', mehrzahl: 'Labore'},
-  {id: 'oe', name: 'Organisationseinheit', mehrzahl: 'Organisationseinheiten'}, {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
+  {id: 'oe', name: 'SAP-OE', mehrzahl: 'SAP-OE'}, {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
+/** Ohne die auf der Startseite abgewählten Ebenen */
+export const gezeigteEbenen = () => PEBENEN.filter(e => zeigt(e.id));
 /** Ebenen, zu denen die Personalliste Angaben hat: Labor und Professur sind optionale Spalten und entfallen ohne Einträge */
-export const pebenen = personal => PEBENEN.filter(e => !['elab', 'professur'].includes(e.id) || (personal || []).some(p => p[e.id]));
+export const pebenen = personal => gezeigteEbenen().filter(e => !['elab', 'professur'].includes(e.id) || (personal || []).some(p => p[e.id]));
 
 const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc', 'mult', 'jur', 'oec', 'pol']);
 /** Namensteile ohne Titel; Schreibweisen von Umlauten („ü“, „ue“), Akzente, Groß- und Kleinschreibung zählen nicht */
@@ -71,7 +74,7 @@ export function verknuepfe(raeume, personal) {
 /** Einheiten eines Raums auf einer Ebene: Sie folgen allein aus den Personen, die dort laut Personalliste zugeordnet sind.
  *  Nutzen mehrere Einheiten den Raum, sind es mehrere. Ohne solche Person bleibt der Raum ohne Einheit. */
 export const raumEinheiten = (r, ebene) => [...new Set(r.personen.map(p => p.pl?.[ebene]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
-export const einheitenText = r => PEBENEN.flatMap(e => raumEinheiten(r, e.id)).join(' ');
+export const einheitenText = r => gezeigteEbenen().flatMap(e => raumEinheiten(r, e.id)).join(' ');
 
 /** Fläche je Arbeitsplatz aufteilen: Jede Person nutzt einen Platz, unbesetzte Plätze bleiben frei.
  *  Ergebnis je Platz: {r, p, pl, art: 'person' | 'ohneDaten' | 'ungenannt' | 'frei', flaeche, genutzt: genutzte Plätze des Raums}. Räume ohne Arbeitsplatz und ohne Person entfallen. */

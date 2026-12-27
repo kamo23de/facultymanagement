@@ -1,6 +1,7 @@
 // Planung: Szenario aus Planmaßnahmen über den Ist-Daten
 import {$, $$, r2} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {PLAN, raumDerStelle, raumText} from '../../raeume/plan.js';
 import {fmtD, nf1} from '../util.js';
 import {PS} from '../state.js';
@@ -72,5 +73,5 @@ function planText(it) {
   const p = it.type !== 'neu' ? usedBase().find(r => r.row === it.row) : null, nm = p ? [p.name, p.vorname].filter(Boolean).join(', ') : '';
   if (it.type === 'nach') return `Nachbesetzung für ${nm}: ${nf1.format(it.vz)} VZÄ ab ${fmtD(it.beginn)}${it.ende ? ' bis ' + fmtD(it.ende) : ', unbefristet'}`;
   if (it.type === 'ende') return `${nm}: Vertragsende ${p ? fmtD(p.ende) : ''} → ${it.ende == null ? 'unbefristet (Entfristung)' : fmtD(it.ende)}`;
-  return `${it.label || 'Neue Stelle'} (${it.kreis}, ${it.cluster}${it.oe ? ', ' + it.oe : ''}): ${nf1.format(it.vz)} VZÄ ab ${fmtD(it.beginn)}${it.ende ? ' bis ' + fmtD(it.ende) : ', unbefristet'}`;
+  return `${it.label || 'Neue Stelle'} (${it.kreis}, ${it.cluster}${it.oe && zeigt('oe') ? ', ' + it.oe : ''}): ${nf1.format(it.vz)} VZÄ ab ${fmtD(it.beginn)}${it.ende ? ' bis ' + fmtD(it.ende) : ', unbefristet'}`;
 }

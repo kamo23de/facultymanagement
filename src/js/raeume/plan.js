@@ -144,10 +144,10 @@ export function planBlaetter() {
     out.push([BLAETTER.fp.name, rows]);
   }
   for (const art of ['fb', 'fl']) if (B[art]) out.push([BLAETTER[art].name, kopie(art)]);
-  out.push(['Planung', [[PLAN_TITEL + ' Änderungen'], ['Art', 'Nachname', 'Vorname', 'Org-Einheit', 'Von Raum', 'Nach Raum'],
+  out.push(['Planung', [[PLAN_TITEL + ' Änderungen'], ['Art', 'Nachname', 'Vorname', 'SAP-OE', 'Von Raum', 'Nach Raum'],
     ...ch.map(z => [z.art, z.nachname, z.vorname, z.oe, raumLabel(z.von), raumLabel(z.nach)])]]);
   const st = planStellen();
-  if (st.length) out.push(['Geplante Stellen', [[PLAN_TITEL + ' Geplante Stellen'], ['Stelle', 'Org-Einheit', 'Beginn', 'Ende', 'Raum'],
+  if (st.length) out.push(['Geplante Stellen', [[PLAN_TITEL + ' Geplante Stellen'], ['Stelle', 'SAP-OE', 'Beginn', 'Ende', 'Raum'],
     ...st.map(z => [z.nachname, z.oe, datumText(z.ab), z.pl.bis == null ? 'unbefristet' : datumText(z.pl.bis), raumLabel(z.nach)])]]);
   out.push(['Betroffene Räume', [[PLAN_TITEL + ' Betroffene Räume'], ['Raum', 'Bezeichnung', 'Soll', 'Belegt bisher', 'Belegt geplant', 'Frei geplant', 'Überbelegt geplant'],
     ...betroffen().map(b => [b.raum.label, b.raum.name, b.raum.soll, b.raum.belegt, b.belegt, b.frei, b.ueber])]]);

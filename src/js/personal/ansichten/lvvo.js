@@ -7,7 +7,7 @@ import {lvvoFassung} from '../lvvo.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterList, used} from '../model.js';
 import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
-import {clusterLink, showOE} from './oe-fenster.js';
+import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
@@ -20,7 +20,7 @@ export function renderLvvo() {
   sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'today';
   const D = sel.value === 'today' ? PS.today : semStart(+sel.value);
   fillClusterSelect($('#lvCluster'));
-  // Laborbereiche und Organisationseinheiten nur mit Vertrag am Stichtag (sonst bliebe die Auswahl leer); jede Auswahl richtet sich
+  // Laborbereiche und SAP-OE nur mit Vertrag am Stichtag (sonst bliebe die Auswahl leer); jede Auswahl richtet sich
   // nach den davor
   const cf = $('#lvCluster').value || null, lf = fillLabAuswahl('lvLab', cf, r => (!cf || clusterOf(r) === cf) && inContract(r, D));
   const ef = fillElabAuswahl('lvElab', 'lvElabCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && inContract(r, D));
@@ -176,9 +176,10 @@ export function saveDoku() {
 // Spalten: Schlüssel, Überschrift, Sortierwert (null = leer, steht immer am Ende), Zahl?
 // Abweichung wie angezeigt: Professuren/LfbA Deputat − Soll; WiMi nur über der Höchstlehrverpflichtung
 const lvDiff = x => x.deputat == null ? null : x.gruppe.art === 'regel' ? r2(x.deputat - x.soll) : x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005 ? r2(x.deputat - x.basis) : null;
-const LV_COLS = [
+// Die Einheit ist die feinste eingeschaltete Ebene (SAP-OE, sonst Labor oder Laborbereich)
+const lvCols = () => { const E = feinsteEinheit(); return [
   ['name', 'Name', o => [o.r.name, o.r.vorname].filter(Boolean).join(', ')],
-  ['oe', 'Organisationseinheit', o => oeOf(o.r)],
+  ...(E ? [['oe', E.name, o => E.von(o.r)]] : []),
   ['gruppe', 'LVVO-Gruppe', o => o.x.gruppe.label],
   ['vz', 'VZÄ', o => o.x.anteil, true],
   ['basis', 'Regel / Höchst', o => o.x.basis, true],
@@ -186,7 +187,7 @@ const LV_COLS = [
   ['soll', 'Soll', o => o.x.soll, true],
   ['deputat', 'Deputat', o => o.x.deputat, true],
   ['abw', 'Abweichung', o => lvDiff(o.x), true],
-];
+]; };
 let LV_LIST = {people: [], F: null, cf: null, D: null};
 /** Lehrverpflichtung vor Ermäßigungen: Professuren/LfbA Regellehrverpflichtung (anteilig), WiMi und Sonstige das Deputat. */
 export const lvPflicht = x => x.gruppe.art === 'regel' ? x.basis : x.gruppe.art === 'keine' ? 0 : (x.deputat ?? 0);
@@ -213,10 +214,10 @@ const sortHead = (cols, state) => `<tr>${cols.map(([k, l, , num]) => `<th class=
 export function sortLvPeople(people, F, key = LV_SORT.key, dir = LV_SORT.dir) {
   const ord = Object.keys(F.gruppen);
   const base = (a, b) => clusterOf(a.r).localeCompare(clusterOf(b.r), 'de') || ord.indexOf(a.x.key) - ord.indexOf(b.x.key) || a.r.name.localeCompare(b.r.name, 'de') || a.r.vorname.localeCompare(b.r.vorname, 'de');
-  return sortByCols(people, LV_COLS, key, dir, base);
+  return sortByCols(people, lvCols(), key, dir, base);
 }
 function drawLvPersons() {
-  const {people, F, cf, D} = LV_LIST, nf = v => nf1.format(v);
+  const {people, F, cf, D} = LV_LIST, E = feinsteEinheit(), nf = v => nf1.format(v);
   if (!people.length) { $('#lvPersons').innerHTML = '<p class="note">Keine Personen mit Lehrverpflichtung am Stichtag.</p>'; return; }
   const abw = x => { if (x.deputat == null || x.gruppe.art !== 'regel') return x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005; return Math.abs(x.deputat - x.soll) >= 0.005; };
   const diffTxt = x => {
@@ -226,9 +227,9 @@ function drawLvPersons() {
     return Math.abs(d) < 0.005 ? '<span class="note">✓</span>' : `<span class="pill sev-W">${d > 0 ? '+' : '−'}${nf(Math.abs(d))}</span>`;
   };
   const arrow = k => LV_SORT.key === k ? (LV_SORT.dir > 0 ? ' ▲' : ' ▼') : '';
-  const head = `<tr>${LV_COLS.map(([k, l, , num]) => `<th class="sortable${num ? ' n' : ''}" data-k="${k}" title="Sortieren – erneuter Klick kehrt die Richtung um">${l}${arrow(k)}</th>`).join('')}</tr>`;
+  const head = `<tr>${lvCols().map(([k, l, , num]) => `<th class="sortable${num ? ' n' : ''}" data-k="${k}" title="Sortieren – erneuter Klick kehrt die Richtung um">${l}${arrow(k)}</th>`).join('')}</tr>`;
   const zeile = ({r, x}) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(', '))}</a></td>` +
-    `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(oeOf(r))}</a></td>` +
+    (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + '\u0000' + E.von(r))}" title="Personen ${E.genitiv} anzeigen">${esc(E.von(r))}</a></td>` : '') +
     `<td>${esc(x.gruppe.label)}${x.quelle === 'Spalte' ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ''}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ''}</td>` +
     `<td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === 'hoechst' ? ' <span class="note">max.</span>' : ''}</td>` +
     `<td>${x.erm.map(e => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(' – '))}">${esc((F.gruende.find(g => g.key === e.grund) || {kurz: e.e.grundRaw || 'unbekannt'}).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ''}`).join('<br>')}</td>` +
@@ -250,8 +251,8 @@ function drawLvPersons() {
   $$('#lvPersons button[data-lv-all]').forEach(btn => btn.onclick = () => { const on = btn.dataset.lvAll === '1'; cls.forEach(c => LV_OPEN.set(c, on)); drawLvPersons(); });
   $$('#lvPersons th.sortable').forEach(th => th.onclick = () => { setLvSort(th.dataset.k); drawLvPersons(); });
   $$('#lvPersons a[data-row]').forEach(a => a.onclick = e => { e.preventDefault(); showPerson(+a.dataset.row); });
-  // Klick auf die Organisationseinheit: alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi)
-  $$('#lvPersons a[data-lvoe]').forEach(a => a.onclick = e => { e.preventDefault(); const [c, oe] = decodeURIComponent(a.dataset.lvoe).split('\u0000'); showOE(c, oe, D); });
+  // Klick auf die Einheit: alle ihre Personen im Fenster (wie in Betreuung & WiMi)
+  $$('#lvPersons a[data-lvoe]').forEach(a => a.onclick = e => { e.preventDefault(); const [c, oe] = decodeURIComponent(a.dataset.lvoe).split('\u0000'); E.zeige(c, oe, D); });
 }
 
 /* ---------- Gehaltene Lehre und Zeitkonto: sortierbare Tabelle ---------- */

@@ -380,3 +380,9 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   [data-sort]::after{content:none}
   tr{break-inside:avoid}
 }
+/* Organisationsebenen: Auswahl auf der Startseite; abgewählte Ebenen (body.ohne-…) sind überall verborgen */
+#stEbenen{max-width:1100px;margin:20px auto}
+.ebenen{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ebenen label{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.ebenen label.fest{cursor:default}.ebenen .pfeil{color:var(--muted)}
+.ohne-labor [data-ebene=labor],.ohne-elab [data-ebene=elab],.ohne-oe [data-ebene=oe],.ohne-prof [data-ebene=prof]{display:none!important}

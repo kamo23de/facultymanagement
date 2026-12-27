@@ -80,7 +80,7 @@ test('Prüfung der Personendaten', () => {
   const d = lade({raeume: [['AA 0001', 4, 4]], flaechen: [['AA 0001', 40, 'B9']], personen: ['Ahorn', 'Buche', 'Eiche', 'Linde'].map(n => ['AA 0001', n, 'Kim']), liste: [
     person('01', 'Ahorn', 'Kim', {Vertragsende: '30.11.2026'}), person('2', 'Buche', 'Kim', {Beginn: '01.03.2027', Vertragsende: '28.02.2029'}), person('3', 'Eiche', 'Kim', {Vertragsende: 'bald', Laborbereich: 'b1'}),
     person('1', 'Fichte', 'Kim', {Vertragsende: '01.01.2026', 'Vertretung für': '99', Organisationseinheit: ''}), person(null, 'Ulme', 'Kim', {Vertragsende: '28.02.2029'}), person('5', 'Linde', 'Kim', {Vertragsende: '28.02.2029', 'ruht bis': '31.08.2027'})]});
-  for (const [s, re] of [['W', /Ahorn, Kim belegt den Raum, die Beschäftigung endete am 30\.11\.2026/], ['I', /Buche.*beginnt erst am 01\.03\.2027/], ['W', /Fichte.*Organisationseinheit/], ['W', /Ulme, Kim \(WiMi\) hat keinen Raum/],
+  for (const [s, re] of [['W', /Ahorn, Kim belegt den Raum, die Beschäftigung endete am 30\.11\.2026/], ['I', /Buche.*beginnt erst am 01\.03\.2027/], ['W', /Fichte.*SAP-OE/], ['W', /Ulme, Kim \(WiMi\) hat keinen Raum/],
     ['W', /„b1“ ist anderswo „B1“/], ['I', /Linde.*ruht bis 31\.08\.2027/]]) assert.ok(d.hat(s, re), String(re));
   assert.ok(!d.issues.some(i => i.msg.includes('B9')), 'der Laborbereich der Flächenliste zählt nicht');
   assert.ok(!d.issues.some(i => i.sev === 'E' && i.thema === 'Personalliste'), 'Fehler der Liste selbst meldet nur die Prüfung im Bereich Personal');

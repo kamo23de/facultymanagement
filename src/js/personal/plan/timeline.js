@@ -1,6 +1,7 @@
 // Planung: Stellenplan-Zeitstrahl
 import {$, $$, esc, r2} from '../../kern/util.js';
 import {isVertretung, restShare} from '../../kern/vertrag.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {css, fmtD, nf1, pad, semEnd, semIdx, semLabel, semStart} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
@@ -29,13 +30,11 @@ export function renderTimeline() {
   const ef = withPlan(true, () => fillElabAuswahl('tlElab', 'tlElabCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf)));
   const oef = withPlan(true, () => fillOEAuswahl('tlOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef)));
   const pf = withPlan(true, () => fillProfAuswahl('tlProf', 'tlProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef)));
-  // Gliederung nach Labor und Professur nur, wenn die Personalliste sie nennt (Einträge nach „Laborbereich“)
-  const gs = $('#tlGroup');
-  for (const [v, titel] of [['prof', 'Professur'], ['elab', 'Labor']]) {
-    const opt = gs.querySelector(`option[value="${v}"]`), da = recs.some(r => r[v]);
-    if (da && !opt) gs.querySelector('option[value="labor"]').insertAdjacentHTML('afterend', `<option value="${v}">${titel}</option>`);
-    if (!da && opt) { if (gs.value === v) gs.value = 'oe'; opt.remove(); }
-  }
+  // Gliederung nur nach eingeschalteten Ebenen, nach Labor und Professur nur, wenn die Personalliste sie nennt
+  const gs = $('#tlGroup'), g0 = gs.value;
+  const gl = [['oe', 'SAP-OE'], ['labor', 'Laborbereich'], ['elab', 'Labor'], ['prof', 'Professur'], ['kreis', 'Mitarbeiterkreis']].filter(([v]) => zeigt(v) && (!['elab', 'prof'].includes(v) || recs.some(r => r[v])));
+  gs.innerHTML = gl.map(([v, titel]) => `<option value="${v}">${titel}</option>`).join('');
+  gs.value = gl.some(([v]) => v === g0) ? g0 : (gl.find(([v]) => v === 'elab') || gl[0])[0];
   const inRange = r => (r.beginn == null || r.beginn <= B) && (r.ende == null || r.ende >= A);
   // Handlungsbedarf: Stelle endet im Zeitraum, ohne kw, keine Vertretung, noch keine Nachbesetzung geplant
   const openEnd = r => !r.plan && r.ende != null && r.ende >= PS.today && r.ende <= B && !r.kw && !isVertretung(r) && !nachFor(r).length;
@@ -45,7 +44,7 @@ export function renderTimeline() {
   const top = rows.filter(r => !isChildRow(r));
   const kids = r => rows.filter(x => (x.vertretene === r) || (x.plan && x.plan.type === 'nach' && x.planOf && x.planOf.row === r.row)).sort((a, b) => (a.beginn ?? 0) - (b.beginn ?? 0));
   const grp = gs.value;
-  const gKey = r => grp === 'prof' ? (r.prof || '(ohne Professur)') : grp === 'oe' ? (r.oe || '(ohne Organisationseinheit)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : grp === 'elab' ? elabOf(r) : kreisOf(r);
+  const gKey = r => grp === 'prof' ? (r.prof || '(ohne Professur)') : grp === 'oe' ? (r.oe || '(ohne SAP-OE)') : grp === 'labor' ? (r.labor || '(ohne Laborbereich)') : grp === 'elab' ? elabOf(r) : kreisOf(r);
   const gk = [...new Set(top.map(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r)))].sort((a, b) => (a.includes('(ohne') - b.includes('(ohne')) || a.localeCompare(b, 'de'));
   const sems = []; for (let i = s0; i <= s1; i++) sems.push(i);
   const head = `<div class="tl-head"><div class="tl-lbl"><b>${rows.length} Verträge/Stellen</b></div><div class="tl-track">${sems.map(i => `<div class="tl-sem${i === cur ? ' cur' : ''}" style="left:${X(semStart(i))}%;width:${X(semEnd(i) + 1) - X(semStart(i))}%" title="${semLabel(i)}: ${fmtD(semStart(i))} – ${fmtD(semEnd(i))}">${(i % 2 ? 'WS ' : 'SS ') + pad(Math.floor(i / 2) % 100)}</div>`).join('')}<div class="tl-today" style="left:${X(PS.today)}%" title="heute"></div></div></div>`;
@@ -82,11 +81,11 @@ export function renderTimeline() {
     return h;
   };
   const lbl = r => `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${r.plan ? '<b>PLAN</b> ' : ''}${esc([r.name, r.vorname].filter(Boolean).join(', '))} <span class="note">${nf1.format(r.vz || 0)}</span>`;
-  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + (r.oe ? ' · ' + r.oe : '') + (r.prof ? ' · ' + r.prof : '') + (r.labor ? ' · ' + r.labor : '') + (r.elab ? ' · ' + r.elab : ''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
+  const rowHtml = (r, child) => `<div class="tl-row${child ? ' child' : ''}"><div class="tl-lbl${r.plan ? '' : ' click'}" data-person="${r.plan ? '' : r.row}" title="${esc(kreisOf(r) + ' · ' + clusterOf(r) + ['oe', 'prof', 'labor', 'elab'].filter(e => r[e] && zeigt(e)).map(e => ' · ' + r[e]).join(''))}">${child ? '↳ ' : ''}${lbl(r)}</div><div class="tl-track">${gridLines}${bar(r)}</div></div>`;
   $('#tlBox').innerHTML = `<div class="tl">${head}` + (gk.length ? gk.map(g => {
     const list = top.filter(r => (cf ? '' : clusterOf(r) + ' › ') + gKey(r) === g).sort((a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
-    // Gliederung nach Organisationseinheit, Laborbereich, Labor oder Professur: Klick auf die Überschrift zeigt alle Personen der Einheit im Fenster
-    const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der Organisationseinheit anzeigen"`
+    // Gliederung nach SAP-OE, Laborbereich, Labor oder Professur: Klick auf die Überschrift zeigt alle Personen der Einheit im Fenster
+    const oeAttr = grp === 'oe' ? ` class="tl-lbl click" data-tloe="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + oeOf(list[0]))}" tabindex="0" title="Personen der SAP-OE anzeigen"`
       : grp === 'prof' ? ` class="tl-lbl click" data-tlprof="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + profOf(list[0]))}" tabindex="0" title="Personen der Professur anzeigen"`
       : grp === 'labor' ? ` class="tl-lbl click" data-tllab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + labOf(list[0]))}" tabindex="0" title="Personen des Laborbereichs anzeigen"`
       : grp === 'elab' ? ` class="tl-lbl click" data-tlelab="${encodeURIComponent(clusterOf(list[0]) + '\u0000' + elabOf(list[0]))}" tabindex="0" title="Personen des Labors anzeigen"` : ' class="tl-lbl"';
