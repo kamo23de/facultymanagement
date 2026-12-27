@@ -2,7 +2,7 @@
 //
 // Namen im Code: „labor“ steht seit jeher für den Laborbereich, „elab“ (einzelnes Labor) für das Labor darunter.
 import {norm, text} from './util.js';
-import {istAlt, normH, pnrKey} from './vertrag.js';
+import {angabe, istAlt, normH, pnrKey} from './vertrag.js';
 
 /** Einheiten vergleichbar machen: „Messen/Prüfen“ = „Messen und Prüfen“ */
 export const einheitKey = v => norm(text(v).replace(/[/&+]/g, ' und '));
@@ -34,7 +34,7 @@ export function leseEinheitenblatt(blattname, rows) {
     const liste = [];
     for (let i = z + 1; i < rows.length; i++) {
       const e = {zeile: i + 1};
-      for (const [feld] of EINHEITEN_SPALTEN[art]) e[feld] = feld in map ? text(rows[i]?.[map[feld]]).replace(feld === 'leitung' ? /\.0+$/ : /$^/, '') : '';
+      for (const [feld] of EINHEITEN_SPALTEN[art]) e[feld] = feld in map ? angabe(rows[i]?.[map[feld]]).replace(feld === 'leitung' ? /\.0+$/ : /$^/, '') : '';
       if (EINHEITEN_SPALTEN[art].every(([f]) => !e[f])) continue;
       e.pk = pnrKey(e.leitung);
       e.label = e.name || e.kz || `Zeile ${e.zeile} ohne Namen`;   // Anzeige: voller Name

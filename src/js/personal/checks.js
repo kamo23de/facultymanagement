@@ -29,6 +29,12 @@ export function runChecks() {
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
     else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
   }
+  // Formeln ohne Ergebnis: Die Zellen zählen als leer, die Ursache wäre sonst nicht zu erkennen
+  for (const f of PS.raw.fehlerwerte || []) {
+    if (f.kind === 'pers' && ausgeblendeteEbenen().some(e => e.id === f.feld)) continue;
+    const werte = [...new Set(f.zellen.map(z => z.wert))].join(', '), n = f.zellen.length;
+    add('E', 'Formel ohne Ergebnis', {row: null, pnr: '', name: '', vorname: '', sheet: f.sn}, `Spalte ${f.spalte}`, `Blatt „${f.sn}“, Spalte ${f.spalte}: ${n === 1 ? 'Eine Formel liefert' : `${n} Formeln liefern`} keinen Wert (${werte}): ${f.zellen.slice(0, 8).map(z => z.zelle).join(', ')}${n > 8 ? ' …' : ''}. Diese Zellen zählen als leer.`);
+  }
   for (const a of PS.raw.ausgeblendet || []) add('I', 'Ausgeblendete Spalten', {row: null, pnr: '', name: '', vorname: '', sheet: a.sn}, 'Spalte', `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(', ')}.`);
   if (PS.raw.erm) {
     const m = PS.raw.erm.map, ref = {row: PS.raw.erm.headerRow + 1, pnr: '', name: '', vorname: '', sheet: PS.raw.erm.sn};

@@ -1,6 +1,6 @@
 // Einlesen der Personaldatei: Verträge (Regeln in kern/vertrag.js), Studierende, Ermäßigungen und Lehre
 import {parseDate, parseNum, r2} from '../kern/util.js';
-import {mapHeaders, normH, pnrKey, VERTRAG_SPALTEN, vertragAus, VERTRAGSANGABEN} from '../kern/vertrag.js';
+import {angabe, mapHeaders, normH, pnrKey, VERTRAG_SPALTEN, vertragAus, VERTRAGSANGABEN} from '../kern/vertrag.js';
 import {blattZeilen, LESEN} from '../kern/blatt.js';
 import {einheitenHinweis, leseEinheitenblatt, setzeEinheiten} from '../kern/labor.js';
 import {css, parseSemester} from './util.js';
@@ -172,10 +172,19 @@ export function readWorkbook(buf, fileName) {
     }
   }
   const ausgeblendet = sheets.filter(s => s.ausgeblendet.length).map(s => ({sn: s.sn, spalten: s.ausgeblendet}));
+  // Formeln mit Fehlerwert, nur in den gelesenen Spalten: je Blatt und Spalte die Zellen
+  const fehlerwerte = [];
+  for (const s of sheets.filter(x => x.kind && x.fehlerwerte.length)) {
+    const map = {pers, stud, erm, lehre, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
+    for (const [feld, nr] of Object.entries(map)) {
+      const zellen = s.fehlerwerte.filter(f => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
+      if (zellen.length) fehlerwerte.push({sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen});
+    }
+  }
   if (!pers) throw new Error('Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …' +
     (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap(a => a.spalten).join(', ')}.` : ''));
   const sheetInfo = sheets.map(s => ({sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows)}));
-  PS.raw = {fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, sheetNames: wb.SheetNames, sheetInfo};
+  PS.raw = {fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo};
   buildRecords();
 }
 
@@ -195,7 +204,7 @@ export function buildRecords() {
     r.tarif = str(z.tarif).toUpperCase().replace(/\s/g, '');
     const dp = parseNum(z.deputat); r.deputat = dp.v == null ? null : r2(dp.v); r.deputatErr = dp.err;
     r.lvvoRaw = str(get(row, 'lvvo')); r.lvvoSpalte = parseLvvoGruppe(r.lvvoRaw);   // LVVO-Gruppe aus der Tabelle (überschreibt die Ableitung)
-    r.laborAlt = str(z.laborAlt);   // frühere Angabe des Laborbereichs, nur für die Prüfung der Übertragung
+    r.laborAlt = angabe(z.laborAlt);   // frühere Angabe des Laborbereichs, nur für die Prüfung der Übertragung
     PS.recs.push(r);
   }
   setzeEinheiten(PS.recs, PS.raw.einheiten);

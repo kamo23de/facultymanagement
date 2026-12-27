@@ -12,9 +12,13 @@ Funktionen und Rechenregeln, übernommen aus der Personalplanung. Das Rahmenwerk
 
 Zu diesen Blättern und Spalten meldet die Datenprüfung (`src/js/personal/einheitenpruefung.js`):
 
-- **Fehler:** Person mit laufendem oder künftigem Vertrag ohne Laborbereich oder ohne Labor, unbekannte Abkürzung, Labor gehört zu einem anderen Laborbereich, Laborbereich passt nicht zu „Laborbereich_alt“, fehlende Angaben in den beiden Blättern (der Eintrag zählt trotzdem), doppelte Abkürzungen oder Namen, Personalnummer der Leitung oder der Sprecher*in nicht gefunden, eines der beiden Blätter fehlt.
+- **Fehler:** Person mit laufendem oder künftigem Vertrag ohne Laborbereich oder ohne Labor, unbekannte Abkürzung, Labor gehört zu einem anderen Laborbereich, Personen eines Labors in verschiedenen Clustern (gemeldet werden die, die vom häufigsten Cluster abweichen), Laborbereich passt nicht zu „Laborbereich_alt“, fehlende Angaben in den beiden Blättern (der Eintrag zählt trotzdem), doppelte Abkürzungen oder Namen, Personalnummer der Leitung oder der Sprecher*in nicht gefunden, eines der beiden Blätter fehlt.
 - **Warnungen:** Leitung oder Sprecher*in nicht mehr beschäftigt oder einer anderen Einheit zugeordnet, Stellvertretung nicht eindeutig.
 - **Hinweise:** je altem Namen, welche Abkürzungen daraus wurden und wie oft, Einheiten ohne Personen, SAP-OE in mehreren Laboren, ausgeblendete Spalten.
+
+Ein Labor gehört zu genau einem Laborbereich und genau einem Cluster. Ein Cluster kann Labore aus mehreren Laborbereichen haben; das ist kein Befund.
+
+Zellen dürfen Formeln enthalten, es zählt das zuletzt gespeicherte Ergebnis. Eine 0 bei einer Einheit (Verweis auf eine leere Zelle) gilt als leer. Fehlerwerte wie #NV gelten ebenfalls als leer und werden mit Spalte und Zelle als Fehler gemeldet. Das Zahlenformat einer Textzelle spielt keine Rolle.
 
 Steht ein alter Name nicht mehr im Blatt Laborbereiche, gilt die häufigste neue Abkürzung seiner Personen als richtig.
 

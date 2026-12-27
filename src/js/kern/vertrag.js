@@ -60,10 +60,12 @@ export function vertragsKopf(row) {
 export const pnrKey = v => { const t = String(v ?? '').replace(/\s+/g, '').replace(/\.0+$/, ''); return /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, '') : t.toLowerCase(); };
 const ohneKomma = v => text(v).replace(/\.0+$/, '');
 
+/** Angabe zu einer Einheit. Eine Formel, die auf eine leere Zelle zeigt, ergibt in Excel die Zahl 0: Das gilt als leer */
+export const angabe = v => v === 0 ? '' : text(v);
 /** Vertrag aus einer Zeile. Maßgebliches Ende (ende, endType): das frühere Datum aus Vertragsende und Ruhestand. */
 export function vertragAus(z) {
   const r = {row: z.zeile, dupOf: z.dupOf ?? null, excluded: z.dupOf != null, pnr: ohneKomma(z.pnr), vertretungFuer: ohneKomma(z.vertretung), name: text(z.name), vorname: text(z.vorname),
-    kreis: text(z.kreis), cluster: text(z.cluster), oe: text(z.oe), labor: text(z.labor), elab: text(z.elab), prof: text(z.prof), vart: text(z.vart)};
+    kreis: text(z.kreis), cluster: angabe(z.cluster), oe: angabe(z.oe), labor: angabe(z.labor), elab: angabe(z.elab), prof: angabe(z.prof), vart: text(z.vart)};
   r.pk = pnrKey(r.pnr); r.vertretungPk = pnrKey(r.vertretungFuer);
   // Stellenumfang: ArbAnteil als Anteil oder Prozent, VZÄ auch in Prozent; ohne VZÄ aus dem ArbAnteil
   const a = parseNum(z.arb), v = parseNum(z.vz), ra = parseNum(z.ruheanteil);

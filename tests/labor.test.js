@@ -14,8 +14,8 @@ const person = (nr, name, alt, lb, lab, o = {}) => [nr, name, 'Kim', 'WiMi', 1, 
 const GUT = [person('0001', 'Ahorn', 'Bereich Nord', 'NO', 'OPT'), person('0002', 'Buche', 'Bereich Süd und Mitte', 'SU', 'ROB')];
 
 /** App mit einer Personaldatei laden. versteckt: Überschriften der ausgeblendeten Spalten im Blatt Personal */
-function lade({personen = GUT, bereiche = BEREICHE, labore = LABORE, kopf = KOPF, namen = ['Laborbereiche', 'Labore'], versteckt = [], blaetterVersteckt = {}} = {}) {
-  const wb = XLSX.utils.book_new(), dazu = (rows, name, weg) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map(h => weg.includes(h) ? {hidden: true, wch: 10} : {wch: 10}); XLSX.utils.book_append_sheet(wb, ws, name); };
+function lade({personen = GUT, bereiche = BEREICHE, labore = LABORE, kopf = KOPF, namen = ['Laborbereiche', 'Labore'], versteckt = [], blaetterVersteckt = {}, format, zellen = {}} = {}) {
+  const wb = XLSX.utils.book_new(), dazu = (rows, name, weg) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map(h => weg.includes(h) ? {hidden: true, wch: 10} : {wch: 10}); if (format) for (const k in ws) if (k[0] !== '!') ws[k].z = format; if (name === 'Personal') Object.assign(ws, zellen); XLSX.utils.book_append_sheet(wb, ws, name); };
   dazu([kopf, ...personen], 'Personal', versteckt);
   if (bereiche) dazu(bereiche, namen[0], blaetterVersteckt.bereiche || []);
   if (labore) dazu(labore, namen[1], blaetterVersteckt.labore || []);
@@ -111,6 +111,37 @@ test('Datumszellen mit Zahlenformat bleiben Excel-Tageszahlen', () => {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Personal');
   const get = loadApp({heute: [2026, 12, 17]}); get('readWorkbook')(new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'})), 'x');
   assert.equal(get('PS').recs[0].beginn, get('parseDate')('01.01.2020').v);
+});
+
+test('Texte und Wahrheitswerte in als Datum formatierten Zellen bleiben, wie sie sind', () => {
+  const kopf = [...KOPF, 'kw'], personen = GUT.map((p, i) => [...p, i === 0]), stand = o => { const {PS, S} = lade({kopf, personen, ...o});
+    return plain([PS.recs.map(({rawRow, ...r}) => r), PS.raw.einheiten, PS.issues, S.personal]); };
+  const mit = stand({format: 'dd.mm.yyyy'});
+  assert.doesNotMatch(JSON.stringify(mit), /Invalid Date/);
+  assert.deepEqual(mit[0].map(r => [r.cluster, r.labor, r.elab, r.vart]), [['C1', 'Bereich Nord', 'Labor Optik', 'unbefristet'], ['C1', 'Bereich Süd/Mitte', 'Labor Robotik', 'unbefristet']]);
+  assert.deepEqual(mit, stand({}), 'das Zahlenformat ändert nichts');
+});
+
+test('Labor aus einer Formel: Ergebnis zählt, 0 und leerer Text gelten als leer, Fehlerwerte werden mit Zelle gemeldet', () => {
+  const personen = ['0001', '0002', '0003', '0004', '0005'].map(nr => person(nr, 'P' + nr, '', 'NO', 'x'));
+  const {befunde, rec} = lade({personen, zellen: {M2: {t: 's', v: 'OPT', f: 'T(Z1)', z: 'dd.mm.yyyy'}, M3: {t: 'n', v: 0, f: 'Z99'}, M4: {t: 's', v: '', f: 'T(Z99)'}, M5: {t: 'e', v: 42, f: 'NA()'}, M6: {t: 'e', v: 23, f: 'INDIRECT("weg")'}}});
+  assert.deepEqual(['0001', '0002', '0003', '0004', '0005'].map(p => rec(p).elab), ['Labor Optik', '', '', '', '']);
+  assert.equal(befunde('Labor fehlt', 'E').length, 4);
+  assert.equal(befunde('Labor unbekannt').length, 0);
+  assert.deepEqual(befunde('Formel ohne Ergebnis', 'E'), ['Blatt „Personal“, Spalte M: 2 Formeln liefern keinen Wert (#NV, #BEZUG!): M5, M6. Diese Zellen zählen als leer.']);
+  assert.deepEqual(lade().befunde('Formel ohne Ergebnis'), []);
+});
+
+test('Ein Labor gehört zu einem Cluster; ein Cluster darf Labore mehrerer Laborbereiche haben', () => {
+  const in2 = p => p.map((v, i) => i === 8 ? 'C2' : v);
+  assert.deepEqual(lade().befunde('Labor in mehreren Clustern'), [], 'C1 hat Labore aus zwei Laborbereichen');
+  const mehr = [...GUT, person('0003', 'Eibe', '', 'NO', 'OPT')];
+  const {befunde, PS} = lade({personen: [...mehr, in2(person('0004', 'Erle', '', 'NO', 'Labor Optik'))]});
+  assert.equal(befunde('Labor in mehreren Clustern', 'E').length, 1);
+  assert.match(befunde('Labor in mehreren Clustern')[0], /„Labor Optik“ verteilen sich aber auf 2: C1 \(2\), C2 \(1\)\. Eingetragen ist hier „C2“/);
+  assert.equal(PS.issues.find(i => i.check === 'Labor in mehreren Clustern').pnr, '0004');
+  assert.equal(lade({personen: [...GUT, in2(person('0004', 'Erle', '', 'NO', 'OPT'))]}).befunde('Labor in mehreren Clustern').length, 2, 'bei Gleichstand beide');
+  assert.equal(lade({personen: [...GUT, in2(person('0004', 'Erle', '', 'NO', 'OPT', {ende: '31.12.2024'}))]}).befunde('Labor in mehreren Clustern').length, 0, 'ausgelaufene Verträge zählen nicht');
 });
 
 test('Ältere Datei ohne Blätter und Spalte: Ebene Labor entfällt, keine neuen Befunde', () => {

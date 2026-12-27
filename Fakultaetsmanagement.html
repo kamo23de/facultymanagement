@@ -1336,6 +1336,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     return /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, "") : t.toLowerCase();
   };
   var ohneKomma = (v) => text(v).replace(/\.0+$/, "");
+  var angabe = (v) => v === 0 ? "" : text(v);
   function vertragAus(z) {
     const r = {
       row: z.zeile,
@@ -1346,11 +1347,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       name: text(z.name),
       vorname: text(z.vorname),
       kreis: text(z.kreis),
-      cluster: text(z.cluster),
-      oe: text(z.oe),
-      labor: text(z.labor),
-      elab: text(z.elab),
-      prof: text(z.prof),
+      cluster: angabe(z.cluster),
+      oe: angabe(z.oe),
+      labor: angabe(z.labor),
+      elab: angabe(z.elab),
+      prof: angabe(z.prof),
       vart: text(z.vart)
     };
     r.pk = pnrKey(r.pnr);
@@ -1426,20 +1427,23 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
 
   // src/js/kern/blatt.js
   var LESEN = { type: "array", cellStyles: true };
+  var FEHLER = { "#N/A": "#NV", "#REF!": "#BEZUG!", "#VALUE!": "#WERT!", "#NUM!": "#ZAHL!" };
   function blattZeilen(ws, optionen) {
-    for (const k in ws) if (ws[k]?.t === "n") delete ws[k].z;
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, ...optionen }), ausgeblendet = [];
-    if (!ws["!ref"]) return { rows, ausgeblendet };
+    for (const k in ws) if (["n", "s", "b"].includes(ws[k]?.t)) delete ws[k].z;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, ...optionen }), ausgeblendet = [], weg = /* @__PURE__ */ new Set();
+    if (!ws["!ref"]) return { rows, ausgeblendet, fehlerwerte: [] };
     const erste = XLSX.utils.decode_range(ws["!ref"]).s.c;
     (ws["!cols"] || []).forEach((sp, nr) => {
       const i = nr - erste;
       if (!sp?.hidden || i < 0) return;
       const kopf = rows.slice(0, 15).map((r) => r?.[i]).filter((v) => text(v));
       if (kopf.some(istAlt)) return;
+      weg.add(nr);
       if (kopf.length) ausgeblendet.push(text(kopf[0]));
       for (const r of rows) if (r && i < r.length) r[i] = null;
     });
-    return { rows, ausgeblendet };
+    const fehlerwerte = Object.keys(ws).filter((k) => ws[k]?.t === "e" && !weg.has(XLSX.utils.decode_cell(k).c)).map((k) => ({ zelle: k, wert: FEHLER[ws[k].w] || ws[k].w || "kein Ergebnis" }));
+    return { rows, ausgeblendet, fehlerwerte };
   }
 
   // src/js/kern/labor.js
@@ -1467,7 +1471,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       const liste2 = [];
       for (let i = z + 1; i < rows.length; i++) {
         const e = { zeile: i + 1 };
-        for (const [feld] of EINHEITEN_SPALTEN[art]) e[feld] = feld in map ? text(rows[i]?.[map[feld]]).replace(feld === "leitung" ? /\.0+$/ : /$^/, "") : "";
+        for (const [feld] of EINHEITEN_SPALTEN[art]) e[feld] = feld in map ? angabe(rows[i]?.[map[feld]]).replace(feld === "leitung" ? /\.0+$/ : /$^/, "") : "";
         if (EINHEITEN_SPALTEN[art].every(([f]) => !e[f])) continue;
         e.pk = pnrKey(e.leitung);
         e.label = e.name || e.kz || `Zeile ${e.zeile} ohne Namen`;
@@ -3014,9 +3018,17 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       }
     }
     const ausgeblendet = sheets.filter((s) => s.ausgeblendet.length).map((s) => ({ sn: s.sn, spalten: s.ausgeblendet }));
+    const fehlerwerte = [];
+    for (const s of sheets.filter((x) => x.kind && x.fehlerwerte.length)) {
+      const map = { pers, stud, erm, lehre, ...einheiten }[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]["!ref"]).s.c;
+      for (const [feld, nr] of Object.entries(map)) {
+        const zellen2 = s.fehlerwerte.filter((f) => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
+        if (zellen2.length) fehlerwerte.push({ sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen: zellen2 });
+      }
+    }
     if (!pers) throw new Error("Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …" + (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap((a) => a.spalten).join(", ")}.` : ""));
     const sheetInfo = sheets.map((s) => ({ sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows) }));
-    PS.raw = { fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, sheetNames: wb.SheetNames, sheetInfo };
+    PS.raw = { fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo };
     buildRecords();
   }
   function buildRecords() {
@@ -3038,7 +3050,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       r.deputatErr = dp.err;
       r.lvvoRaw = str(get(row, "lvvo"));
       r.lvvoSpalte = parseLvvoGruppe(r.lvvoRaw);
-      r.laborAlt = str(z.laborAlt);
+      r.laborAlt = angabe(z.laborAlt);
       PS.recs.push(r);
     }
     setzeEinheiten(PS.recs, PS.raw.einheiten);
@@ -3664,9 +3676,9 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
       { id: "ort", t: "Gefunden in", w: ([art]) => B[art] ? `${B[art].datei} › ${B[art].blatt}` : null, z: ([art, d]) => B[art] ? esc(`${B[art].datei} › ${B[art].blatt}`) : d.optional ? "nicht vorhanden (optional)" : "<b>fehlt</b>" },
       { id: "zeilen", t: "Datenzeilen", n: true, w: ([art]) => B[art] ? B[art].zeilen.length : null, z: ([art]) => B[art] ? nf0.format(B[art].zeilen.length) : "–" }
     ], Object.entries(BLAETTER));
-    const angabe = (id) => ANGABEN.find((a) => a.id === id).name;
+    const angabe2 = (id) => ANGABEN.find((a) => a.id === id).name;
     $("#ckAbgl").innerHTML = !S.abgleich.length ? '<p class="note">Es ist nur ein Blatt geladen, es gibt nichts zu vergleichen.</p>' : tabelleHtml("abgleich", [
-      { id: "was", t: "Angabe", w: (p) => ANGABEN.findIndex((a) => a.id === p.id), z: (p) => `<b>${angabe(p.id)}</b>` },
+      { id: "was", t: "Angabe", w: (p) => ANGABEN.findIndex((a) => a.id === p.id), z: (p) => `<b>${angabe2(p.id)}</b>` },
       { id: "a", t: "Blatt", w: (p) => p.a },
       { id: "b", t: "verglichen mit", w: (p) => p.b },
       { id: "n", t: "verglichen", n: true, w: (p) => p.verglichen },
@@ -3675,7 +3687,7 @@ ${qm(g.recht[r])} (${pct(g.recht[r], g.flaeche)} %)`)}"></i>`).join("") + `</div
       { id: "offen", t: "nicht vergleichbar", n: true, w: (p) => p.offen }
     ], S.abgleich, { zeile: (p) => `class="click${p.id === S.abgl ? " wahl" : ""}" data-abgl="${p.id}" tabindex="0"` });
     const auswahlListe = S.issues.filter((i) => !S.abgl || i.abgl === S.abgl);
-    $("#ckAbglWahl").innerHTML = S.abgl ? `Nur Befunde zu „${angabe(S.abgl)}“ <button data-abgl="">Alle Befunde zeigen</button>` : "";
+    $("#ckAbglWahl").innerHTML = S.abgl ? `Nur Befunde zu „${angabe2(S.abgl)}“ <button data-abgl="">Alle Befunde zeigen</button>` : "";
     $("#ckFilter").innerHTML = [["all", "Alle", auswahlListe.length], ...Object.entries(SEV).map(([s, n]) => [s, n, anzahl(s, auswahlListe)])].map(([v, n, c]) => `<button data-sev="${v}" class="${S.sev === v ? "on" : ""}">${n} (${nf0.format(c)})</button>`).join("");
     const l = auswahlListe.filter((i) => S.sev === "all" || i.sev === S.sev);
     $("#ckList").innerHTML = !l.length ? '<p class="note">Keine Befunde.</p>' : tabelleHtml("befunde", SPALTEN, l);
@@ -5542,6 +5554,18 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       if (mitLab2 && mitElab2 && heimat && ber && heimat !== ber) add("E", "Labor passt nicht zum Laborbereich", r, "Labor", `Das Labor „${lab.label}“ gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
     }
   }
+  function pruefeCluster({ labore }, recs, add) {
+    const da = recs.filter((r) => r.elabKz && r.cluster && (r.ende == null || r.ende >= PS.today));
+    for (const l of gruppiere(da, (r) => {
+      const e = findeEinheit(labore, r.elabKz);
+      return e ? "z" + e.zeile : einheitKey(r.elabKz);
+    }).values()) {
+      const cl = haeufigste(l.map((r) => r.cluster));
+      if (cl.length < 2) continue;
+      const ziel = cl[0][1] > cl[1][1] ? cl[0][0] : null, zahlen = cl.map(([c, n]) => `${c} (${n})`).join(", ");
+      for (const r of l) if (r.cluster !== ziel) add("E", "Labor in mehreren Clustern", r, "Cluster", `Ein Labor gehört zu genau einem Cluster, die Personen von „${r.elab}“ verteilen sich aber auf ${cl.length}: ${zahlen}. Eingetragen ist hier „${r.cluster}“.`);
+    }
+  }
   function pruefeUebertragung({ bereiche }, recs, add) {
     for (const l of gruppiere(recs.filter((r) => r.laborAlt), (r) => einheitKey(r.laborAlt)).values()) {
       const alt = l[0].laborAlt, neu = haeufigste(l.map((r) => r.laborKz)), direkt = findeEinheit(bereiche, alt);
@@ -5569,6 +5593,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       if ("laborAlt" in PS.colMap) pruefeUebertragung(E, recs, add);
       else add("I", "Übertragung Laborbereich: nicht geprüft", null, "Laborbereich_alt", "Ohne Spalte „Laborbereich_alt“ lässt sich nicht prüfen, ob die Laborbereiche richtig übertragen wurden.");
     }
+    if (mitElab2 && "elab" in PS.colMap && "cluster" in PS.colMap) pruefeCluster(E, recs, add);
     if (mitElab2 && zeigt("oe") && "elab" in PS.colMap) for (const [oe, l] of gruppiere(recs.filter((r) => r.elabKz && (r.ende == null || r.ende >= PS.today)), (r) => r.oe)) {
       const labs = haeufigste(l.map((r) => r.elab));
       if (labs.length > 1) add("I", "SAP-OE in mehreren Laboren", null, "Labor", `Personen der SAP-OE „${oe}“ gehören zu ${labs.length} Laboren: ${labs.map(([n, z]) => `${n} (${z})`).join(", ")}.`);
@@ -5590,6 +5615,11 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       else if (sh.hint === "erm") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen2}`);
       else if (sh.hint === "lehre") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen2}`);
       else add("I", "Blatt nicht ausgewertet", ref, "Blatt", `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen2}`);
+    }
+    for (const f of PS.raw.fehlerwerte || []) {
+      if (f.kind === "pers" && ausgeblendeteEbenen().some((e) => e.id === f.feld)) continue;
+      const werte = [...new Set(f.zellen.map((z) => z.wert))].join(", "), n = f.zellen.length;
+      add("E", "Formel ohne Ergebnis", { row: null, pnr: "", name: "", vorname: "", sheet: f.sn }, `Spalte ${f.spalte}`, `Blatt „${f.sn}“, Spalte ${f.spalte}: ${n === 1 ? "Eine Formel liefert" : `${n} Formeln liefern`} keinen Wert (${werte}): ${f.zellen.slice(0, 8).map((z) => z.zelle).join(", ")}${n > 8 ? " …" : ""}. Diese Zellen zählen als leer.`);
     }
     for (const a of PS.raw.ausgeblendet || []) add("I", "Ausgeblendete Spalten", { row: null, pnr: "", name: "", vorname: "", sheet: a.sn }, "Spalte", `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(", ")}.`);
     if (PS.raw.erm) {

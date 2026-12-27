@@ -69,6 +69,18 @@ function pruefePersonen({bereiche, labore}, recs, add) {
   }
 }
 
+/** Ein Labor gehört zu genau einem Cluster. Die Blätter nennen ihn nicht, deshalb gilt der häufigste Cluster seiner Personen als richtig;
+ *  bei Gleichstand wird jede Person gemeldet. Ein Cluster darf dagegen Labore aus mehreren Laborbereichen haben. */
+function pruefeCluster({labore}, recs, add) {
+  const da = recs.filter(r => r.elabKz && r.cluster && (r.ende == null || r.ende >= PS.today));
+  for (const l of gruppiere(da, r => { const e = findeEinheit(labore, r.elabKz); return e ? 'z' + e.zeile : einheitKey(r.elabKz); }).values()) {
+    const cl = haeufigste(l.map(r => r.cluster));
+    if (cl.length < 2) continue;
+    const ziel = cl[0][1] > cl[1][1] ? cl[0][0] : null, zahlen = cl.map(([c, n]) => `${c} (${n})`).join(', ');
+    for (const r of l) if (r.cluster !== ziel) add('E', 'Labor in mehreren Clustern', r, 'Cluster', `Ein Labor gehört zu genau einem Cluster, die Personen von „${r.elab}“ verteilen sich aber auf ${cl.length}: ${zahlen}. Eingetragen ist hier „${r.cluster}“.`);
+  }
+}
+
 /** Laborbereich gegen die frühere Spalte „Laborbereich_alt“: Der alte Name muss zum neuen Kürzel passen. Steht er nicht mehr im Blatt
  *  „Laborbereiche“ (umbenannt), gilt das häufigste Kürzel seiner Personen als richtig. Dazu je altem Namen ein Hinweis mit den Anzahlen. */
 function pruefeUebertragung({bereiche}, recs, add) {
@@ -100,6 +112,7 @@ export function pruefeEinheiten(recs, add) {
     if ('laborAlt' in PS.colMap) pruefeUebertragung(E, recs, add);
     else add('I', 'Übertragung Laborbereich: nicht geprüft', null, 'Laborbereich_alt', 'Ohne Spalte „Laborbereich_alt“ lässt sich nicht prüfen, ob die Laborbereiche richtig übertragen wurden.');
   }
+  if (mitElab && 'elab' in PS.colMap && 'cluster' in PS.colMap) pruefeCluster(E, recs, add);
   if (mitElab && zeigt('oe') && 'elab' in PS.colMap) for (const [oe, l] of gruppiere(recs.filter(r => r.elabKz && (r.ende == null || r.ende >= PS.today)), r => r.oe)) {
     const labs = haeufigste(l.map(r => r.elab));
     if (labs.length > 1) add('I', 'SAP-OE in mehreren Laboren', null, 'Labor', `Personen der SAP-OE „${oe}“ gehören zu ${labs.length} Laboren: ${labs.map(([n, z]) => `${n} (${z})`).join(', ')}.`);
