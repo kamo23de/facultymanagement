@@ -1,12 +1,14 @@
 // Personen-Detailfenster
 import {$, $$, esc} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
-import {inRestPeriod, isResting, restShare} from '../../kern/vertrag.js';
+import {inRestPeriod, isResting, istAlt, restShare} from '../../kern/vertrag.js';
+import {funktionen} from '../../kern/labor.js';
+import {zeigt} from '../../kern/ebenen.js';
 import {aenderungen} from '../../raeume/plan.js';
 import {fmtD, nf1, semIdx, semLabel} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {effDep, effVz, isPartlyResting, restVz, used} from '../model.js';
+import {effDep, effVz, isPartlyResting, leitungText, restVz, used} from '../model.js';
 import {contractStatus, restJahre} from './detail.js';
 import {editPlanItem} from '../plan/form.js';
 import {modFor, nachFor, planDesc, planFind} from '../plan/scenario.js';
@@ -26,7 +28,8 @@ export function showPerson(rowNo) {
   const dl = rows => '<dl class="pd">' + rows.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v === '' || v == null ? '<span class="note">–</span>' : v}</dd>`).join('') + '</dl>';
   // Spalten der Excel-Datei, die keinem Feld zugeordnet sind
   const P = PS.raw.pers, mapped = new Set(Object.values(PS.colMap));
-  const extra = (P.rows[P.headerRow] || []).map((h, i) => [h, i]).filter(([h, i]) => !mapped.has(i) && h != null && String(h).trim() !== '' && r.rawRow[i] != null && String(r.rawRow[i]).trim() !== '');
+  const extra = (P.rows[P.headerRow] || []).map((h, i) => [h, i]).filter(([h, i]) => !mapped.has(i) && !istAlt(h) && h != null && String(h).trim() !== '' && r.rawRow[i] != null && String(r.rawRow[i]).trim() !== '');
+  const mitLeitung = (art, name) => { const l = leitungText(art, name); return esc(name) + (l ? `<br><span class="note">${esc(l)}</span>` : ''); };
   const semOf = d => d != null ? ` <span class="note">(${semLabel(semIdx(d))})</span>` : '';
   $('#pdTitle').innerHTML = `${esc([r.vorname, r.name].filter(Boolean).join(' ') || '(ohne Namen)')} <span class="note">· Pers.-Nr. ${esc(r.pnr || '–')}</span>`;
   $('#pdBody').innerHTML =
@@ -35,9 +38,11 @@ export function showPerson(rowNo) {
         ['Mitarbeiterkreis', `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`],
         ['Gruppe (Auswertung)', esc(PS.catMap[kreisOf(r)])],
         ['Cluster', esc(clusterOf(r))],
-        ['Organisationseinheit', esc(r.oe)],
-        ['Laborbereich', esc(r.labor)],
-        r.prof && ['Professur', esc(r.prof)],
+        zeigt('labor') && ['Laborbereich', mitLeitung('bereiche', r.labor)],
+        zeigt('elab') && r.elab && ['Labor', mitLeitung('labore', r.elab)],
+        ...funktionen(PS.raw.einheiten, r.pk).filter(({art}) => zeigt(art === 'labore' ? 'elab' : 'labor')).map(({art, e}) => ['Funktion', `${art === 'labore' ? 'Leitung des Labors' : 'Sprecher*in des Laborbereichs'} ${esc(e.label)}`]),
+        zeigt('oe') && ['SAP-OE', esc(r.oe)],
+        zeigt('prof') && r.prof && ['Professur', esc(r.prof)],
         S.raeume.length && ['Raum', raumHtml(r)],
       ])}</section>
       <section><h3>Vertrag</h3>${dl([

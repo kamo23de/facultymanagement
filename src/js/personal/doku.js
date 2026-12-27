@@ -6,6 +6,7 @@
 // nach Abschluss des Studienjahres dem Präsidium vorgelegt. (§ 17 gilt nur für Universitäten.)
 // Studienjahr hier: Wintersemester und folgendes Sommersemester (1.9. bis 31.8.).
 import {esc, nf2, r2} from '../kern/util.js';
+import {zeigt} from '../kern/ebenen.js';
 import {fmtD, semEnd, semIdx, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
@@ -126,7 +127,7 @@ export function dokuHtml(d, {seiteJePerson = true, erstellt = '', fakultaet = 'F
   const person = p => {
     const r = p.r;
     const stamm = `<dl><dt>Personalnummer</dt><dd>${esc(r.pnr)}</dd><dt>Mitarbeiterkreis</dt><dd>${esc(r.kreis)}${r.tarif ? ' · ' + esc(r.tarif) : ''}</dd>
-      <dt>Cluster / OE</dt><dd>${esc(p.cluster)}${r.oe ? ' · ' + esc(r.oe) : ''}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : 'ohne Beginn'} – ${r.ende != null ? fmtD(r.ende) : 'unbefristet'} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? 'teilweise ' : ''}bis ${fmtD(r.ruht)}` : ''}</dd>
+      <dt>Cluster${zeigt('oe') ? ' / SAP-OE' : ''}</dt><dd>${esc(p.cluster)}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : 'ohne Beginn'} – ${r.ende != null ? fmtD(r.ende) : 'unbefristet'} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? 'teilweise ' : ''}bis ${fmtD(r.ruht)}` : ''}</dd>
       <dt>Gruppe nach LVVO</dt><dd>${esc(p.gruppe.label)}: ${p.gruppe.art === 'regel' ? `Regellehrverpflichtung ${p.gruppe.lvs} LVS` : p.gruppe.art === 'hoechst' ? `Höchstlehrverpflichtung ${p.gruppe.lvs} LVS` : 'keine Lehrverpflichtung'} (${p.gruppe.ref})${p.gruppeQuelle === 'Spalte' ? ' – laut Tabelle' : ''}${p.annahme ? ` – <span class="w">${esc(p.annahme)}</span>` : ''}</dd></dl>`;
     const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` +
       p.ermaessigungen.map(({e, grund}) => `<tr><td>${esc(e.grundRaw || '–')}</td><td class="note">${esc(e.text || '')}</td><td>${grund ? esc(grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + ' LVS' : dkNum(e.pct) + ' %'}</td><td>${e.von != null ? fmtD(e.von) : 'offen'} – ${e.bis != null ? fmtD(e.bis) : 'offen'}</td></tr>`).join('') + '</table>' : '';

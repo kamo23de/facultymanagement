@@ -1,5 +1,7 @@
 // Ansicht Datenprüfung
 import {$, $$, esc, nf0} from '../../kern/util.js';
+import {EINHEITEN_BLATT, EINHEITEN_SPALTEN} from '../../kern/labor.js';
+import {ausgeblendeteEbenen} from '../../kern/ebenen.js';
 import {PS} from '../state.js';
 import {ERM_FIELDS, FIELDS, LEHRE_FIELDS, OPTIONAL_COLS} from '../parse.js';
 import {usedBase} from '../model.js';
@@ -16,8 +18,9 @@ export function renderPCheck() {
   ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
   const P = PS.raw.pers;
   $('#colInfo').innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : '— nicht gefunden'}</b>` +
-    (PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c)).map(esc).join(', ')}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) +
+    (PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).map(esc).join(', ')}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) +
     PS.missingCols.filter(c => OPTIONAL_COLS.includes(c)).map(c => ` · ohne Spalte „${c}“ (optional)`).join('') +
+    Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter(f => f[0] in t.map).map(f => esc(f[1])).join(', ')})`).join('') +
     [['erm', 'Ermäßigungen', ERM_FIELDS], ['lehre', 'Lehre', LEHRE_FIELDS]].map(([k, lbl, fields]) => { const t = PS.raw[k];
       return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter(f => f[0] in t.map).map(f => esc(f[1])).join(', ')})` : ''; }).join('');
   // Zusammenfassung je Prüfung

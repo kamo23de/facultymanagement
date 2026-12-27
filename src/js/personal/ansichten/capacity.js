@@ -5,11 +5,11 @@ import {css, fmtD, nf1, pctR, semIdx, semLabel, semStart, sumR} from '../util.js
 import {PS} from '../state.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterList, isPartlyResting, used} from '../model.js';
-import {fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labSort, oeOf, profOf} from './detail.js';
+import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labSort, oeOf, profOf} from './detail.js';
+import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, charts, endLabels, legendHtml, mkChart} from '../charts.js';
 import {capBeitrag, capStats} from '../teaching.js';
-import {clusterLink, showOE} from './oe-fenster.js';
 
 /* Lehrangebot: Summe LVS je Semester der Personen mit aktivem Vertrag (Quelle: LVVO-Soll oder Deputat, siehe capBeitrag);
    Jahreslehrangebot = 2 × LVS je Semester
@@ -28,7 +28,7 @@ export function alignCharts(a, b) {
     if (db < 0) pad(b, 0, -db); else if (db > 0) pad(a, 0, db);
   }
 }
-const CAP_OPEN = new Map();   // Cluster → aufgeklappt? (Liste je Organisationseinheit; bleibt beim Neuzeichnen erhalten)
+const CAP_OPEN = new Map();   // Cluster → aufgeklappt? (Liste je SAP-OE; bleibt beim Neuzeichnen erhalten)
 export function renderCapacity() {
   const cur = semIdx(PS.today), sel = $('#capWhen'), prev = sel.value;
   sel.innerHTML = `<option value="today">heute (${fmtD(PS.today)})</option>` + Array.from({length: 20}, (_, j) => cur + 1 + j).map(i => `<option value="${i}">${semLabel(i)}</option>`).join('');
@@ -36,12 +36,13 @@ export function renderCapacity() {
   const D = sel.value === 'today' ? PS.today : semStart(+sel.value);
   fillClusterSelect($('#capCluster'));
   const cf = $('#capCluster').value || null, intakes = +$('#capIntakes').value;
-  // Laborbereich, Organisationseinheit und Professur wirken nur auf die Kapazität je Organisationseinheit; Bilanz und Studiengänge
-  // bleiben je Cluster. Angeboten werden nur Laborbereiche und Organisationseinheiten mit aktivem Vertrag am Stichtag (sonst bliebe
+  // Laborbereich, SAP-OE und Professur wirken nur auf die Kapazität je SAP-OE; Bilanz und Studiengänge
+  // bleiben je Cluster. Angeboten werden nur Laborbereiche und SAP-OE mit aktivem Vertrag am Stichtag (sonst bliebe
   // die Liste leer); jede Auswahl richtet sich nach den davor
   const lf = fillLabAuswahl('capLab', cf, r => (!cf || clusterOf(r) === cf) && isActive(r, D));
-  const oef = fillOEAuswahl('capOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && isActive(r, D));
-  const pf = fillProfAuswahl('capProf', 'capProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef));
+  const ef = fillElabAuswahl('capElab', 'capElabCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && isActive(r, D));
+  const oef = fillOEAuswahl('capOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && isActive(r, D));
+  const pf = fillProfAuswahl('capProf', 'capProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef));
   const Q = $('#capSource').value || 'lvvo', LV = Q === 'lvvo';
   const hasDep = 'deputat' in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = 'cnw' in sm && 'pl' in sm;
   $('#capMissing').innerHTML = [!hasDep ? (LV ? '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO.' : '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden.') : '',
@@ -106,10 +107,13 @@ export function renderCapacity() {
   $('#capClTable').innerHTML = `<table>${head('Cluster')}${cls.map(c => row(clusterLink(c, D), cs[c], reqBy[c] ?? null)).join('')}${row('Fakultät gesamt', T, reqTot, 'tot')}</table>` +
     (fehlend.length ? `<p class="note">Ohne Lehrangebot und deshalb nicht dargestellt, aber mit erforderlicher Kapazität: ${fehlend.map(c => `${esc(c)} (${fmtS(reqBy[c])} je Jahr)`).join(', ')} – in „Fakultät gesamt“ enthalten.</p>` : '');
 
-  // ---- je Organisationseinheit ----
-  const oeAct = act.filter(r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf));
-  const oeKeys = [...new Set(oeAct.map(r => clusterOf(r) + '\u0000' + oeOf(r)))].sort(labSort);
-  const os = Object.fromEntries(oeKeys.map(k => [k, capStats(oeAct.filter(r => clusterOf(r) + '\u0000' + oeOf(r) === k), D, Q)]));
+  // ---- je SAP-OE (ohne diese Ebene je Labor oder Laborbereich) ----
+  const E = feinsteEinheit(), einheitOf = E ? E.von : () => 'alle Einheiten';
+  $('#capOeCard').classList.toggle('hidden', !E);
+  $('#capOeTitel').textContent = `Verfügbare Kapazität je ${E?.name}`; $('#capOeArt').textContent = E?.mehrzahl;
+  const oeAct = act.filter(r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf));
+  const oeKeys = [...new Set(oeAct.map(r => clusterOf(r) + '\u0000' + einheitOf(r)))].sort(labSort);
+  const os = Object.fromEntries(oeKeys.map(k => [k, capStats(oeAct.filter(r => clusterOf(r) + '\u0000' + einheitOf(r) === k), D, Q)]));
   const oeLabels = oeKeys.map(k => { const [c, o] = k.split('\u0000'); return cf ? o : `${o} (${c})`; });
   const oeShown = oeKeys.filter(k => os[k].sws > 0);
   $('#lgCapOe').innerHTML = legendHtml(CAP_GROUPS.map(([, l, cat]) => [catColor(cat), l]));
@@ -119,22 +123,22 @@ export function renderCapacity() {
     options: {indexAxis: 'y', layout: {padding: {right: 50}}, scales: {x: axis({stacked: true, beginAtZero: true, title: {display: true, text: 'LVS je Semester'}}), y: axis({stacked: true, grid: {display: false}})},
       plugins: {tooltip: {mode: 'index', filter: x => x.raw > 0, callbacks: {label: c => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: it => 'Summe: ' + fmtS(os[oeShown[it[0].dataIndex]].sws) + ' LVS'}}}}});
   const oeCl = [...new Set(oeShown.map(k => k.split('\u0000')[0]))];
-  const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen der Organisationseinheit anzeigen"><td>${esc(k.split('\u0000')[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? '' : nf1.format(share) + ' %'}</td></tr>`;
-  const headO = `<tr><th>Organisationseinheit</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
+  const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen ${E?.genitiv} anzeigen"><td>${esc(k.split('\u0000')[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? '' : nf1.format(share) + ' %'}</td></tr>`;
+  const headO = `<tr><th>${E?.name}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
   const offen = c => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
-  $('#capOeTable').innerHTML = !oeCl.length ? `<p class="note">Keine Organisationseinheit mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${oef ? ` in ${esc(oef)}` : ''}${pf ? ` für die Professur ${esc(pf)}` : ''}.</p>` :
+  $('#capOeTable').innerHTML = !oeCl.length ? `<p class="note">${E?.keine} mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${ef ? ` im Labor ${esc(ef)}` : ''}${oef ? ` in ${esc(oef)}` : ''}${pf ? ` für die Professur ${esc(pf)}` : ''}.</p>` :
     `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button>` +
-    `<span class="note">${oeShown.length} Organisationseinheiten mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${oef ? ` · nur ${esc(oef)}` : ''}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
+    `<span class="note">${oeShown.length} ${oeShown.length === 1 ? E?.name : E?.mehrzahl} mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${ef ? ` · nur Labor ${esc(ef)}` : ''}${oef ? ` · nur ${esc(oef)}` : ''}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
     oeCl.map(c => {
       const cst = capStats(oeAct.filter(r => clusterOf(r) === c), D, Q), keys = oeShown.filter(k => k.startsWith(c + '\u0000'));
       return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${clusterLink(c, D)}</b>` +
-        `<span class="ksum">${keys.length} ${keys.length === 1 ? 'Organisationseinheit' : 'Organisationseinheiten'} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary>` +
+        `<span class="ksum">${keys.length} ${keys.length === 1 ? E?.name : E?.mehrzahl} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary>` +
         `<div style="overflow-x:auto"><table>${headO}${keys.map(k => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join('')}</table></div></details>`;
     }).join('');
   $$('#capOeTable details[data-cluster]').forEach(d => d.addEventListener('toggle', () => CAP_OPEN.set(d.dataset.cluster, d.open)));
-  // Klick auf eine Organisationseinheit: Personen als Overlay (wie in Betreuung & WiMi)
+  // Klick auf eine SAP-OE: Personen als Overlay (wie in Betreuung & WiMi)
   $$('#capOeTable [data-capoe]').forEach(el => {
-    const [c, oe] = decodeURIComponent(el.dataset.capoe).split('\u0000'), auf = () => showOE(c, oe, D);
+    const [c, oe] = decodeURIComponent(el.dataset.capoe).split('\u0000'), auf = () => E.zeige(c, oe, D);
     el.onclick = auf; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auf(); } };
   });
   $$('#capOeTable button[data-cap-all]').forEach(btn => btn.onclick = () => { const on = btn.dataset.capAll === '1'; oeCl.forEach(c => CAP_OPEN.set(c, on)); $$('#capOeTable details[data-cluster]').forEach(d => { d.open = on; }); });

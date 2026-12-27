@@ -1,0 +1,201 @@
+// Labor: Blätter „Laborbereiche“ und „Labore“, Kürzel → Name, Prüfungen, ausgeblendete Spalten, Ebene in den Ansichten
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const XLSX = require('xlsx');
+const fs = require('fs');
+const path = require('path');
+const {loadApp, plain} = require('./load-app');
+
+const KOPF = ['Personalnummer', 'Name', 'Vorname', 'Mitarbeiterkreis', 'VZÄ', 'Vertragsart', 'Beginn', 'Vertragsende', 'Cluster', 'Organisationseinheit', 'Laborbereich_alt', 'Laborbereich', 'Labore'];
+const BEREICHE = [['Abkürzung', 'Name', 'Sprecher', 'Stellvertretung'], ['NO', 'Bereich Nord', '0001', 'Buche, Kim'], ['SU', 'Bereich Süd/Mitte', '0002', null]];
+const LABORE = [['Abkürzung', 'Name', 'Leitung/Sprecher*In', 'Laborbereich'], ['OPT', 'Labor Optik', '0001', 'NO'], ['ROB', 'Labor Robotik', '0002', 'SU']];
+const person = (nr, name, alt, lb, lab, o = {}) => [nr, name, 'Kim', 'WiMi', 1, 'unbefristet', '01.01.2020', o.ende ?? null, 'C1', o.oe ?? 'OE ' + nr, alt, lb, lab];
+const GUT = [person('0001', 'Ahorn', 'Bereich Nord', 'NO', 'OPT'), person('0002', 'Buche', 'Bereich Süd und Mitte', 'SU', 'ROB')];
+
+/** App mit einer Personaldatei laden. versteckt: Überschriften der ausgeblendeten Spalten im Blatt Personal */
+function lade({personen = GUT, bereiche = BEREICHE, labore = LABORE, kopf = KOPF, namen = ['Laborbereiche', 'Labore'], versteckt = [], blaetterVersteckt = {}, format, zellen = {}} = {}) {
+  const wb = XLSX.utils.book_new(), dazu = (rows, name, weg) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rows[0].map(h => weg.includes(h) ? {hidden: true, wch: 10} : {wch: 10}); if (format) for (const k in ws) if (k[0] !== '!') ws[k].z = format; if (name === 'Personal') Object.assign(ws, zellen); XLSX.utils.book_append_sheet(wb, ws, name); };
+  dazu([kopf, ...personen], 'Personal', versteckt);
+  if (bereiche) dazu(bereiche, namen[0], blaetterVersteckt.bereiche || []);
+  if (labore) dazu(labore, namen[1], blaetterVersteckt.labore || []);
+  const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente});
+  get('uebernehme')([{name: 'p.xlsx', data: new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}))}]);
+  const PS = get('PS'), S = get('S');
+  return {get, PS, S, elemente, rec: pnr => PS.recs.find(r => r.pnr === pnr), befunde: (check, sev) => plain(PS.issues.filter(i => i.check === check && (!sev || i.sev === sev)).map(i => i.msg)),
+    zeichne: tab => { S.tab = tab; get('renderAll')(); }};
+}
+const EINHEIT = /Labor|Blatt|Spalte|Übertragung|Ausgeblendete/;
+
+test('Kürzel werden in beiden Bereichen zum vollen Namen; Blattnamen und Spalte in Einzahl und Mehrzahl', () => {
+  for (const [namen, spalte] of [[['Laborbereiche', 'Labore'], 'Labore'], [['Laborbereich', 'Labor'], 'Labor']]) {
+    const {PS, S, rec} = lade({namen, kopf: KOPF.map(h => h === 'Labore' ? spalte : h)});
+    assert.deepEqual([rec('0001').labor, rec('0001').elab, rec('0001').elabKz], ['Bereich Nord', 'Labor Optik', 'OPT']);
+    assert.deepEqual(plain(S.personal.map(p => [p.laborbereich, p.elab])), [['Bereich Nord', 'Labor Optik'], ['Bereich Süd/Mitte', 'Labor Robotik']]);
+    assert.deepEqual(plain(PS.issues.filter(i => i.sev !== 'I' && EINHEIT.test(i.check) && !/ArbAnteil|TrfGr|kw/.test(i.field)).map(i => i.msg)), [], 'stimmige Tabelle ohne Fehler und Warnungen');
+  }
+});
+
+test('Kürzel des Laborbereichs für die Personalliste; ohne Kürzel im Blatt der Name', () => {
+  const {get, rec} = lade({bereiche: [...BEREICHE.slice(0, 2), [null, 'Bereich Süd/Mitte', '0002', null]], personen: [...GUT.slice(0, 1), person('0002', 'Buche', '', 'Bereich Süd/Mitte', 'ROB'), person('0003', 'Eibe', '', 'Bereich Nord', 'OPT'), person('0004', 'Erle', '', null, 'OPT')]});
+  assert.deepEqual(['0001', '0002', '0003', '0004'].map(p => get('laborKurz')(rec(p))), ['NO', 'Bereich Süd/Mitte', 'NO', '']);
+});
+
+test('Fehlende Zuordnung ist ein Fehler, bei ausgelaufenen Verträgen nicht', () => {
+  const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', null, 'OPT'), person('0004', 'Erle', '', 'NO', null), person('0005', 'Esche', '', null, null, {ende: '31.12.2024'})]});
+  assert.equal(befunde('Laborbereich fehlt', 'E').length, 1);
+  assert.match(befunde('Laborbereich fehlt')[0], /Zum Labor „Labor Optik“ gehört NO \(Bereich Nord\)/);
+  assert.equal(befunde('Labor fehlt', 'E').length, 1);
+});
+
+test('Unbekanntes Kürzel und Labor eines anderen Laborbereichs sind Fehler', () => {
+  const {befunde, rec} = lade({personen: [...GUT, person('0003', 'Eibe', '', 'SU', 'ROBO'), person('0004', 'Erle', '', 'NO', 'ROB'), person('0005', 'Esche', '', 'XX', 'opt')]});
+  assert.match(befunde('Labor unbekannt', 'E')[0], /„ROBO“ steht nicht im Blatt „Labore“\. Gemeint ist vielleicht ROB \(Labor Robotik\)/);
+  assert.equal(rec('0003').elab, 'ROBO (unbekannt)');
+  assert.equal(befunde('Labor passt nicht zum Laborbereich', 'E').length, 1);
+  assert.equal(befunde('Laborbereich unbekannt', 'E').length, 1);
+  assert.equal(rec('0005').elab, 'Labor Optik', 'Groß- und Kleinschreibung zählt nicht');
+});
+
+test('Lücken in den Blättern sind Fehler, das Labor zählt trotzdem', () => {
+  const {befunde, rec, S} = lade({labore: [...LABORE, [null, 'Labor Netze', '0001', 'NO'], ['MED', 'Labor Medien', null, null], ['LEE', null, '0001', 'NO']],
+    personen: [...GUT, person('0003', 'Eibe', '', 'NO', 'Labor Netze'), person('0004', 'Erle', '', 'NO', 'MED'), person('0005', 'Esche', '', 'NO', 'LEE')]});
+  const l = befunde('Labor: Angabe fehlt', 'E');
+  assert.equal(l.length, 4);
+  assert.match(l[0], /Abkürzung fehlt bei „Labor Netze“\. Der Eintrag wird trotzdem berücksichtigt/);
+  assert.deepEqual(['0003', '0004', '0005'].map(p => rec(p).elab), ['Labor Netze', 'Labor Medien', 'LEE']);
+  assert.equal(befunde('Labor unbekannt').length, 0);
+  assert.ok(S.personal.some(p => p.elab === 'Labor Netze'));
+});
+
+test('Leitung und Stellvertretung: unbekannt, ausgeschieden, andere Einheit; doppelte und verwaiste Einträge', () => {
+  const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', 'NO', 'OPT', {ende: '31.12.2024'})],
+    bereiche: [BEREICHE[0], ['NO', 'Bereich Nord', '0099', 'Niemand, Nie'], ['SU', 'Bereich Süd/Mitte', 'Buche', null]],
+    labore: [...LABORE, ['ROB', 'Labor Zwei', '0003', 'ZZ'], ['DRI', 'Labor Drei', '0001', 'NO']]});
+  assert.equal(befunde('Laborbereich: Sprecher*in nicht gefunden', 'E').length, 2);
+  assert.match(befunde('Laborbereich: Sprecher*in nicht gefunden')[1], /Der Name passt zu Kim Buche \(Pers\.-Nr\. 0002\)/);
+  assert.equal(befunde('Laborbereich: Stellvertretung unklar', 'W').length, 1);
+  assert.equal(befunde('Labor: Leitung nicht mehr beschäftigt', 'W').length, 1);
+  assert.equal(befunde('Labor: Leitung aus anderer Einheit', 'W').length, 1);
+  assert.equal(befunde('Labor: Abkürzung doppelt', 'E').length, 2);
+  assert.equal(befunde('Labor: Laborbereich unbekannt', 'E').length, 1);
+  assert.equal(befunde('Labor ohne Personen', 'I').length, 2);
+});
+
+test('Übertragung aus „Laborbereich_alt“: Abweichung ist ein Fehler, dazu eine Übersicht je altem Namen', () => {
+  const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', 'Bereich Nord', 'SU', 'ROB'),
+    ...['0004', '0005'].map(n => person(n, 'Erle' + n, 'Alter Name', 'SU', 'ROB')), person('0006', 'Esche', 'Alter Name', 'NO', 'OPT')]});
+  const l = befunde('Laborbereich weicht von Laborbereich_alt ab', 'E');
+  assert.equal(l.length, 2);
+  assert.match(l[0], /Bisher „Bereich Nord“, jetzt SU .*Erwartet ist NO/);
+  assert.match(l[1], /Bisher „Alter Name“, jetzt NO .*Erwartet ist SU/, 'umbenannt: das häufigste Kürzel gilt');
+  const u = befunde('Übertragung Laborbereich: Übersicht', 'I');
+  assert.ok(u.some(m => m.startsWith('„Bereich Nord“ → NO (1), SU (1)')) && u.some(m => m.includes('„Alter Name“ → SU (2), NO (1)') && m.includes('steht nicht im Blatt')));
+});
+
+test('Ausgeblendete Spalten werden ignoriert und genannt; „_alt“ dient auch ausgeblendet der Prüfung', () => {
+  const personen = [...GUT, person('0003', 'Eibe', 'Bereich Nord', 'SU', 'ROB')];
+  const alt = lade({personen, versteckt: ['Laborbereich_alt', 'Organisationseinheit']});
+  assert.equal(alt.befunde('Laborbereich weicht von Laborbereich_alt ab', 'E').length, 1);
+  assert.deepEqual(alt.befunde('Ausgeblendete Spalten'), ['Blatt „Personal“: Ausgeblendete Spalten werden ignoriert: Organisationseinheit.']);
+  assert.equal(alt.rec('0001').oe, ''); assert.equal(alt.S.personal[0].oe, '');
+  assert.equal(alt.rec('0001').beginn, alt.get('parseDate')('01.01.2020').v, 'die übrigen Spalten bleiben an ihrer Stelle');
+  // eine ausgeblendete frühere Spalte neben der sichtbaren gleichen Namens
+  const doppelt = lade({kopf: KOPF.map(h => h === 'Laborbereich_alt' ? 'Labor' : h), versteckt: ['Labor']});
+  assert.equal(doppelt.rec('0001').elab, 'Labor Optik');
+  // auch in den Blättern der Einheiten
+  assert.equal(lade({blaetterVersteckt: {labore: ['Leitung/Sprecher*In']}}).befunde('Spalte fehlt', 'E').filter(m => m.includes('im Blatt „Labore“')).length, 1);
+  // Andere „_alt“-Spalten ersetzen die eigentliche Spalte nicht
+  assert.equal(lade({kopf: KOPF.map(h => h === 'Cluster' ? 'Cluster_alt' : h)}).rec('0001').cluster, '');
+  assert.equal(lade({kopf: KOPF.filter(h => h !== 'Laborbereich_alt'), personen: GUT.map(p => p.filter((_, i) => i !== 10))}).befunde('Übertragung Laborbereich: nicht geprüft', 'I').length, 1);
+});
+
+test('Datumszellen mit Zahlenformat bleiben Excel-Tageszahlen', () => {
+  const ws = XLSX.utils.aoa_to_sheet([KOPF, ...GUT.map(p => p.map((v, i) => i === 6 ? 43831 : v))]);
+  for (const k of ['G2', 'G3']) ws[k].z = 'dd.mm.yyyy';
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Personal');
+  const get = loadApp({heute: [2026, 12, 17]}); get('readWorkbook')(new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'})), 'x');
+  assert.equal(get('PS').recs[0].beginn, get('parseDate')('01.01.2020').v);
+});
+
+test('Texte und Wahrheitswerte in als Datum formatierten Zellen bleiben, wie sie sind', () => {
+  const kopf = [...KOPF, 'kw'], personen = GUT.map((p, i) => [...p, i === 0]), stand = o => { const {PS, S} = lade({kopf, personen, ...o});
+    return plain([PS.recs.map(({rawRow, ...r}) => r), PS.raw.einheiten, PS.issues, S.personal]); };
+  const mit = stand({format: 'dd.mm.yyyy'});
+  assert.doesNotMatch(JSON.stringify(mit), /Invalid Date/);
+  assert.deepEqual(mit[0].map(r => [r.cluster, r.labor, r.elab, r.vart]), [['C1', 'Bereich Nord', 'Labor Optik', 'unbefristet'], ['C1', 'Bereich Süd/Mitte', 'Labor Robotik', 'unbefristet']]);
+  assert.deepEqual(mit, stand({}), 'das Zahlenformat ändert nichts');
+});
+
+test('Labor aus einer Formel: Ergebnis zählt, 0 und leerer Text gelten als leer, Fehlerwerte werden mit Zelle gemeldet', () => {
+  const personen = ['0001', '0002', '0003', '0004', '0005'].map(nr => person(nr, 'P' + nr, '', 'NO', 'x'));
+  const {befunde, rec} = lade({personen, zellen: {M2: {t: 's', v: 'OPT', f: 'T(Z1)', z: 'dd.mm.yyyy'}, M3: {t: 'n', v: 0, f: 'Z99'}, M4: {t: 's', v: '', f: 'T(Z99)'}, M5: {t: 'e', v: 42, f: 'NA()'}, M6: {t: 'e', v: 23, f: 'INDIRECT("weg")'}}});
+  assert.deepEqual(['0001', '0002', '0003', '0004', '0005'].map(p => rec(p).elab), ['Labor Optik', '', '', '', '']);
+  assert.equal(befunde('Labor fehlt', 'E').length, 4);
+  assert.equal(befunde('Labor unbekannt').length, 0);
+  assert.deepEqual(befunde('Formel ohne Ergebnis', 'E'), ['Blatt „Personal“, Spalte M: 2 Formeln liefern keinen Wert (#NV, #BEZUG!): M5, M6. Diese Zellen zählen als leer.']);
+  assert.deepEqual(lade().befunde('Formel ohne Ergebnis'), []);
+});
+
+test('Ein Labor gehört zu einem Cluster; ein Cluster darf Labore mehrerer Laborbereiche haben', () => {
+  const in2 = p => p.map((v, i) => i === 8 ? 'C2' : v);
+  assert.deepEqual(lade().befunde('Labor in mehreren Clustern'), [], 'C1 hat Labore aus zwei Laborbereichen');
+  const mehr = [...GUT, person('0003', 'Eibe', '', 'NO', 'OPT')];
+  const {befunde, PS} = lade({personen: [...mehr, in2(person('0004', 'Erle', '', 'NO', 'Labor Optik'))]});
+  assert.equal(befunde('Labor in mehreren Clustern', 'E').length, 1);
+  assert.match(befunde('Labor in mehreren Clustern')[0], /„Labor Optik“ verteilen sich aber auf 2: C1 \(2\), C2 \(1\)\. Eingetragen ist hier „C2“/);
+  assert.equal(PS.issues.find(i => i.check === 'Labor in mehreren Clustern').pnr, '0004');
+  assert.equal(lade({personen: [...GUT, in2(person('0004', 'Erle', '', 'NO', 'OPT'))]}).befunde('Labor in mehreren Clustern').length, 2, 'bei Gleichstand beide');
+  assert.equal(lade({personen: [...GUT, in2(person('0004', 'Erle', '', 'NO', 'OPT', {ende: '31.12.2024'}))]}).befunde('Labor in mehreren Clustern').length, 0, 'ausgelaufene Verträge zählen nicht');
+});
+
+test('Ältere Datei ohne Blätter und Spalte: Ebene Labor entfällt, keine neuen Befunde', () => {
+  const {S, PS, get, rec, elemente} = lade({bereiche: null, labore: null, kopf: KOPF.filter((_, i) => i !== 10 && i !== 12), personen: GUT.map(p => p.filter((_, i) => i !== 10 && i !== 12))});
+  assert.equal(rec('0001').labor, 'NO', 'die Angabe bleibt, wie sie ist');
+  assert.ok(!get('pebenen')(S.personal).some(e => e.id === 'elab'));
+  assert.deepEqual(plain(PS.issues.filter(i => /Labor|Blatt fehlt|Übertragung/.test(i.check)).map(i => i.msg)), []);
+  get('renderDetailList')();
+  assert.doesNotMatch(elemente.get('#dtLists').innerHTML, /data-k="elab"/);
+});
+
+test('Fehlt eines der Blätter, ist das ein Fehler; das Kürzel bleibt lesbar', () => {
+  const {befunde, rec} = lade({labore: null});
+  assert.equal(befunde('Blatt fehlt', 'E').length, 1);
+  assert.equal(rec('0001').elab, 'OPT');
+});
+
+test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und Planung', () => {
+  const elemente = new Map(), get = loadApp({heute: [2026, 12, 17], elemente}), lies = n => ({name: n, data: new Uint8Array(fs.readFileSync(path.join(__dirname, '..', 'testdaten', n)))});
+  get('uebernehme')(['Testdaten_Raumplanung.xlsx', 'Testdaten_Personalliste.xlsx'].map(lies));
+  const S = get('S'), PS = get('PS'), zeichne = tab => { S.tab = tab; get('renderAll')(); }, von = id => elemente.get(id).innerHTML;
+  get('fillElabSelect')();
+  for (const [tab, id] of [['', '#dtElab'], ['plan', '#plElab'], ['fc', '#fcFilter']]) {
+    if (tab) zeichne(tab);
+    assert.match(von(id), /Labor Robotik/, tab); assert.doesNotMatch(von(id), />ROB</, tab);
+  }
+  S.nutz = {ebene: 'laborbereich', wahl: 'Musterbereich Süd'}; zeichne('org');
+  assert.match(von('#nuListe'), />Labor<[^]*Labor Robotik/, 'Personen eines Laborbereichs mit ihrem Labor');
+  S.nutz = {ebene: 'elab', wahl: ''}; zeichne('org');
+  assert.match(von('#nuTable'), /Labor Netze<\/a><br><span class="note">Cluster B › Musterbereich West</, 'Labor mit Cluster und Laborbereich');
+  assert.match(von('#nuTable'), /Labor Regelungstechnik/, 'auch das Labor ohne Abkürzung zählt');
+  assert.match(get('freiCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
+  assert.match(get('forecastCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
+  // Filter
+  elemente.get('#dtElab').value = encodeURIComponent('Labor Robotik'); get('fillElabSelect')();
+  const gefiltert = get('detailRows')();
+  assert.ok(gefiltert.length > 0 && gefiltert.every(r => r.elab === 'Labor Robotik'));
+  assert.equal(elemente.get('#dtElab').value, encodeURIComponent('Labor Robotik'));
+  S.fc.elab = 'Labor Robotik';
+  assert.ok(get('forecastListe')().every(e => e.pl.elab === 'Labor Robotik'));
+  // Suche, Leitung und Personen des Fensters
+  assert.deepEqual(plain([...get('gsMatches')('robotik')].filter(x => x.type === 'elab').map(x => x.u.name)), ['Labor Robotik']);
+  assert.equal(get('leitungText')('labore', 'Labor Robotik'), 'Leitung: Kim Platane');
+  assert.ok(get('einheitPersonen')('elab', 'Cluster B', 'Labor Robotik', S.heute).length > 0);
+  // Planung: Nachbesetzung übernimmt das Labor, neue Stelle nennt es selbst
+  const SPLAN = get('SPLAN'), prev = PS.recs.find(r => r.elab === 'Labor Robotik');
+  SPLAN.items.push({id: 1, type: 'nach', row: prev.row, vz: 1, beginn: S.heute + 100, ende: null}, {id: 2, type: 'neu', label: 'Neu', kreis: 'WiMi', cluster: 'Cluster B', elab: 'Labor Netze', vz: 1, beginn: S.heute, ende: null});
+  get('planTouch')();
+  assert.deepEqual(plain(get('planRecords')().filter(r => r.plan).map(r => r.elab)), ['Labor Robotik', 'Labor Netze']);
+  // absichtliche Fehler der Demodaten
+  for (const c of ['Labor fehlt', 'Labor unbekannt', 'Labor passt nicht zum Laborbereich', 'Laborbereich weicht von Laborbereich_alt ab', 'Labor: Angabe fehlt', 'Labor: Leitung nicht gefunden']) assert.ok(PS.issues.some(i => i.sev === 'E' && i.check === c), c);
+});

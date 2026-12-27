@@ -1,36 +1,43 @@
 // Ansicht Detailansicht mit Personalliste
 import {$, $$, esc, nf0, nf2, r2} from '../../kern/util.js';
 import {inContract, inRestPeriod, isActive, isResting, restShare} from '../../kern/vertrag.js';
+import {EBENEN, zeigt} from '../../kern/ebenen.js';
 import {css, fmtD, nf1, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {catColor, clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {effDep, effVz, grpOf, isPartlyResting, restVz, used} from '../model.js';
+import {effDep, effVz, grpOf, isPartlyResting, laborKurz, restVz, used} from '../model.js';
+import {clusterLink, kreisLink, showElab, showLab, showOE, showProf} from './oe-fenster.js';
 import {showPerson} from './person.js';
-import {clusterLink, kreisLink, showLab, showOE, showProf} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
 
-export const DT = {sort: 'name', dir: 1, group: 'kreis', expanded: false};
+export const DT = {sort: 'name', dir: 1, group: 'kreis', ebene: 'lab', expanded: false};
 export const DT_EXT = new Set(['ruht', 'tarif', 'arb', 'deputat', 'vart', 'beginn', 'prof']);
-/* Schmale Bildschirme (z. B. iPad hochkant): zusätzlich OE und Laborbereich erst beim Erweitern */
-export const DT_EXT_NARROW = new Set(['oe', 'labor']);
+/* Schmale Bildschirme (z. B. iPad hochkant): zusätzlich OE, Laborbereich und Labor erst beim Erweitern */
+export const DT_EXT_NARROW = new Set(['oe', 'labor', 'elab']);
 export const DT_NARROW_PX = 1000;
 export const isNarrow = () => window.innerWidth < DT_NARROW_PX;   // nur in der erweiterten Ansicht
 export const NOLAB = '(ohne Laborbereich)';
 export const labOf = r => r.labor || NOLAB;
 export const labKey = r => clusterOf(r) + '\u0000' + labOf(r);
+/* Labor (Feld elab): eigene Ebene unter dem Laborbereich, nur mit Spalte „Labor“ in der Personalliste */
+export const NOELAB = '(ohne Labor)';
+export const elabOf = r => r.elab || NOELAB;
+export const elabKey = r => clusterOf(r) + '\u0000' + elabOf(r);
+export const hatLabore = () => zeigt('elab') && used().some(r => r.elab);
 export const labLabel = (key, withCluster) => { const [c, l] = key.split('\u0000'); return withCluster ? `${c} › ${l}` : l; };
 export const selLab = () => $('#dtLab').value ? decodeURIComponent($('#dtLab').value) : null;
 export const labSort = (a, b) => { const [ca, la] = a.split('\u0000'), [cb, lb] = b.split('\u0000');
-  return ca.localeCompare(cb, 'de') || ((la === NOLAB) - (lb === NOLAB)) || la.localeCompare(lb, 'de'); };
+  return ca.localeCompare(cb, 'de') || (la.startsWith('(ohne') - lb.startsWith('(ohne')) || la.localeCompare(lb, 'de'); };
 export const DT_COLS = [
   ['pnr', 'Pers.-Nr.', r => r.pnr],
   ['name', 'Name', r => r.name],
   ['vorname', 'Vorname', r => r.vorname],
   ['kreis', 'Mitarbeiterkreis', r => PS.kreisOrder.indexOf(kreisOf(r))],
   ['cluster', 'Cluster', r => clusterOf(r)],
-  ['oe', 'Organisationseinheit', r => r.oe],
-  ['labor', 'Laborbereich', r => r.labor || '￿'],
+  ['labor', 'Laborbereich', r => laborKurz(r) || '￿'],
+  ['elab', 'Labor', r => r.elab || '￿'],
+  ['oe', 'SAP-OE', r => r.oe],
   ['prof', 'Professur', r => r.prof || '￿'],
   ['tarif', 'TrfGr', r => r.tarif],
   ['arb', 'ArbAnteil', r => r.arb, 'n'],
@@ -65,21 +72,23 @@ export const q2 = (a, b) => b ? r2((a || 0) / b) : null;   // Teiler 0 → nicht
 export const f2 = v => v == null ? '–' : nf1.format(v);
 export const inCluster = r => { const cf = $('#dtCluster').value; return !cf || clusterOf(r) === cf; };
 export const inLab = r => { const lf = selLab(); return !lf || labKey(r) === lf; };
-export const NOOE = '(ohne Organisationseinheit)';
+export const selElab = () => $('#dtElab').value ? decodeURIComponent($('#dtElab').value) : null;
+export const inElab = r => { const e = selElab(); return !e || elabOf(r) === e; };
+export const NOOE = '(ohne SAP-OE)';
 export const oeOf = r => r.oe || NOOE;
 export const selOE = () => $('#dtOE').value ? decodeURIComponent($('#dtOE').value) : null;
 export const inOE = r => { const o = selOE(); return !o || oeOf(r) === o; };
 /* Nur Einträge mit einem Vertrag am Stichtag, sonst wäre die Auswahl leer; mit „auch ausgelaufene und künftige Verträge“ alle */
 export const amStichtag = r => $('#dtAll').checked || inContract(r, PS.today);
-/* Organisationseinheiten: nur der Name, eingeschränkt auf gewählten Cluster und Laborbereich */
-export const fillOESelect = () => fillOEAuswahl('dtOE', r => inCluster(r) && inLab(r) && amStichtag(r));
-/* Auswahlliste „Organisationseinheit“ (Detailansicht, Kapazität, Lehrverpflichtung): Namen der Datensätze in scope.
-   Rückgabe: gewählte Organisationseinheit oder null. */
+/* SAP-OE: nur der Name, eingeschränkt auf gewählten Cluster, Laborbereich und gewähltes Labor */
+export const fillOESelect = () => fillOEAuswahl('dtOE', r => inCluster(r) && inLab(r) && inElab(r) && amStichtag(r));
+/* Auswahlliste „SAP-OE“ (Detailansicht, Kapazität, Lehrverpflichtung): Namen der Datensätze in scope.
+   Rückgabe: gewählte SAP-OE oder null. */
 export function fillOEAuswahl(selId, scope) {
   const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null;
-  const names = [...new Set(used().filter(scope).map(oeOf))]
+  const names = !zeigt('oe') ? [] : [...new Set(used().filter(scope).map(oeOf))]
     .sort((a, b) => ((a === NOOE) - (b === NOOE)) || a.localeCompare(b, 'de'));
-  sel.innerHTML = '<option value="">Alle Organisationseinheiten</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
+  sel.innerHTML = '<option value="">Alle SAP-OE</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
   return sel.value ? decodeURIComponent(sel.value) : null;
 }
@@ -87,15 +96,17 @@ export const NOPROF = '(ohne Professur)';
 export const profOf = r => r.prof || NOPROF;
 export const selProf = () => $('#dtProf').value ? decodeURIComponent($('#dtProf').value) : null;
 export const inProf = r => { const p = selProf(); return !p || profOf(r) === p; };
-/* Auswahlliste „Professur“ (Detailansicht, Kapazität, Lehrverpflichtung): nur, wenn die Personalliste Professuren nennt,
-   sonst ausgeblendet und leer. scope schränkt die angebotenen Professuren ein (z. B. auf den gewählten Cluster).
-   Rückgabe: gewählte Professur oder null. */
-export function fillProfAuswahl(selId, ctlId, scope) {
-  const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null, da = used().some(r => r.prof);
+/* Auswahllisten „Labor“ und „Professur“ (Detailansicht, Stellenplan, Kapazität, Lehrverpflichtung): nur, wenn die Personalliste
+   solche Einträge nennt, sonst ausgeblendet und leer. scope schränkt die Auswahl ein (z. B. auf den gewählten Cluster).
+   Rückgabe: gewählter Name oder null. */
+export const fillProfAuswahl = (selId, ctlId, scope) => fillOptional('prof', selId, ctlId, scope, profOf, NOPROF, 'Alle Professuren');
+export const fillElabAuswahl = (selId, ctlId, scope) => fillOptional('elab', selId, ctlId, scope, elabOf, NOELAB, 'Alle Labore');
+function fillOptional(ebene, selId, ctlId, scope, von, ohne, alle) {
+  const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null, da = zeigt(ebene) && used().some(r => von(r) !== ohne);
   $('#' + ctlId).classList.toggle('hidden', !da);
-  const names = da ? [...new Set(used().filter(scope).map(profOf))]
-    .sort((a, b) => ((a === NOPROF) - (b === NOPROF)) || a.localeCompare(b, 'de')) : [];
-  sel.innerHTML = '<option value="">Alle Professuren</option>' + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
+  const names = da ? [...new Set(used().filter(scope).map(von))]
+    .sort((a, b) => ((a === ohne) - (b === ohne)) || a.localeCompare(b, 'de')) : [];
+  sel.innerHTML = `<option value="">${alle}</option>` + names.map(n => `<option value="${encodeURIComponent(n)}">${esc(n)}</option>`).join('');
   sel.value = names.includes(cur) ? encodeURIComponent(cur) : '';
   return sel.value ? decodeURIComponent(sel.value) : null;
 }
@@ -103,44 +114,54 @@ export function fillProfAuswahl(selId, ctlId, scope) {
    (z. B. gewählter Cluster, Vertrag am Stichtag), ohne Cluster-Wahl mit Cluster im Namen. Rückgabe: Schlüssel (labKey) oder null. */
 export function fillLabAuswahl(selId, cf, scope) {
   const sel = $('#' + selId), cur = sel.value ? decodeURIComponent(sel.value) : null;
-  const keys = [...new Set(used().filter(scope).map(labKey))].sort(labSort);
+  const keys = !zeigt('labor') ? [] : [...new Set(used().filter(scope).map(labKey))].sort(labSort);
   sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
   sel.value = keys.includes(cur) ? encodeURIComponent(cur) : '';
   return sel.value ? decodeURIComponent(sel.value) : null;
 }
-/* Detailansicht: eingeschränkt auf Cluster, Laborbereich und Organisationseinheit */
-export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inOE(r) && amStichtag(r));
+/* Detailansicht: eingeschränkt auf die darüber liegenden Ebenen */
+export const fillElabSelect = () => fillElabAuswahl('dtElab', 'dtElabCtl', r => inCluster(r) && inLab(r) && amStichtag(r));
+export const fillProfSelect = () => fillProfAuswahl('dtProf', 'dtProfCtl', r => inCluster(r) && inLab(r) && inElab(r) && inOE(r) && amStichtag(r));
 
 export function detailRows() {
   const q = $('#dtSearch').value.trim().toLowerCase();
   const all = $('#dtAll').checked, soon = $('#dtSoon').checked, T = PS.today;
   return used().filter(r => {
-    if (!inCluster(r) || !inLab(r) || !inOE(r) || !inProf(r)) return false;
+    if (!inCluster(r) || !inLab(r) || !inElab(r) || !inOE(r) || !inProf(r)) return false;
     if (!all && !inContract(r, T)) return false;   // ruhende Verträge stehen in der Liste (markiert), zählen aber nicht
     if (soon && !(isActive(r, T) && r.ende != null && r.ende <= T + 365)) return false;
-    if (q && ![r.pnr, r.name, r.vorname, r.oe, r.labor, r.prof, r.tarif, r.vart, kreisOf(r)].join(' ').toLowerCase().includes(q)) return false;
+    if (q && ![r.pnr, r.name, r.vorname, zeigt('oe') && r.oe, zeigt('labor') && r.labor, zeigt('elab') && [r.elab, r.elabKz].join(' '), zeigt('prof') && r.prof, r.tarif, r.vart, kreisOf(r)].filter(Boolean).join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
 }
 /* Laborbereiche des gewählten Clusters, nur mit Verträgen am Stichtag (siehe amStichtag) */
 export function fillLabSelect() {
   const sel = $('#dtLab'), cur = selLab(), cf = $('#dtCluster').value || null;
-  const keys = [...new Set(used().filter(r => (!cf || clusterOf(r) === cf) && amStichtag(r)).map(labKey))].sort(labSort);
+  const keys = !zeigt('labor') ? [] : [...new Set(used().filter(r => (!cf || clusterOf(r) === cf) && amStichtag(r)).map(labKey))].sort(labSort);
   sel.innerHTML = '<option value="">Alle Laborbereiche</option>' + keys.map(k => `<option value="${encodeURIComponent(k)}">${esc(labLabel(k, !cf))}</option>`).join('');
   sel.value = keys.includes(cur) ? encodeURIComponent(cur) : '';
 }
 export function renderDetail() {
   fillClusterSelect($('#dtCluster'));
   fillLabSelect();
+  fillElabSelect();
+  // Gliederung nach Laborbereich und Labor nur mit eingeschalteter Ebene, nach Labor außerdem nur mit Laboren in der Personalliste
+  const da = {lab: zeigt('labor'), elab: hatLabore()};
+  for (const v of ['lab', 'elab']) $(`#dtGroup button[data-v="${v}"]`).classList.toggle('hidden', !da[v]);
+  $('#dtEbeneCtl').classList.toggle('hidden', !da.lab || !da.elab);
+  $('#dtLabCard').classList.toggle('hidden', !da.lab && !da.elab);
+  if (!da[DT.ebene]) DT.ebene = da.elab ? 'elab' : 'lab';
+  if (DT.group !== 'kreis' && !da[DT.group]) { DT.group = 'kreis'; $$('#dtGroup button').forEach(b => b.classList.toggle('on', b.dataset.v === 'kreis')); }
+  $('#dtEbene').value = DT.ebene;
   fillOESelect();
   fillProfSelect();
-  const cf = $('#dtCluster').value || null, lf = selLab(), T = PS.today;
+  const cf = $('#dtCluster').value || null, lf = selLab(), ef = selElab(), T = PS.today;
   const oe = selOE(), prof = selProf();
-  const scope = [prof ? `Professur ${prof}` : '', oe ? `Organisationseinheit ${oe}` : '', lf ? `Laborbereich ${labLabel(lf, !cf)}` : '', cf ? `Cluster ${cf}` : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
+  const scope = [prof ? `Professur ${prof}` : '', oe ? `SAP-OE ${oe}` : '', ef ? `Labor ${ef}` : '', lf ? `Laborbereich ${labLabel(lf, !cf)}` : '', cf ? `Cluster ${cf}` : ''].filter(Boolean).join(' · ') || 'Fakultät gesamt';
   // ---- Betreuungsverhältnis ----
-  const act = used().filter(r => isActive(r, T) && inCluster(r) && inLab(r) && inOE(r) && inProf(r));
+  const act = used().filter(r => isActive(r, T) && inCluster(r) && inLab(r) && inElab(r) && inOE(r) && inProf(r));
   const {g, PL, MA, K, V} = staffStats(act);
-  const withStud = !lf && !oe && !prof;
+  const withStud = !lf && !ef && !oe && !prof;
   const studN = withStud ? PS.students.filter(s => s.n > 0 && (!cf || s.cluster === cf)).reduce((t, s) => t + s.n, 0) : 0;
   const byV = PS.measure === 'vzae', base = l => byV ? V(l) : K(l);
   const amount = l => byV ? `${nf1.format(V(l))} VZÄ` : `${nf0.format(K(l))} ${K(l) === 1 ? 'Person' : 'Personen'}`;
@@ -152,7 +173,7 @@ export function renderDetail() {
   if (withStud) tiles.push(['Studierende', f2(q2(studN, base(PL))), `${nf0.format(studN)} Studierende`]);
   $('#dtRatioTitle').textContent = `${withStud ? 'Betreuungsverhältnis' : 'Verhältnis Professuren : Mitarbeitende'} – ${scope}`;
   $('#dtRatioSub').textContent = `Auf eine Professur (inkl. LfbA) kommen … · Basis ${byV ? 'VZÄ' : 'Köpfe'} (oben umschaltbar), Stand ${fmtD(T)}, nur aktive Verträge.` +
-    (withStud ? (cf ? '' : ' Fakultät = alle Personen und alle Studierenden.') : ` Studierende sind ${[lf && 'keinem Laborbereich', oe && 'keiner Organisationseinheit', prof && 'keiner Professur'].filter(Boolean).join(' und ')} zugeordnet und werden hier nicht berücksichtigt.`);
+    (withStud ? (cf ? '' : ' Fakultät = alle Personen und alle Studierenden.') : ` Studierende sind ${[lf && 'keinem Laborbereich', ef && 'keinem Labor', oe && 'keiner SAP-OE', prof && 'keiner Professur'].filter(Boolean).join(' und ')} zugeordnet und werden hier nicht berücksichtigt.`);
   $('#dtRatio').innerHTML = tiles.map(([l, v, d], i) => `${i ? '<div class="ratio-sep">:</div>' : ''}<div class="kpi ratio-tile"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
   const sc = withStud ? (l => `<td class="n">${f2(q2(studN, K(l)))}</td><td class="n">${f2(q2(studN, V(l)))}</td>`) : (() => '');
   const rowR = (lbl, l, strong) => `<tr${strong ? ' class="tot"' : ''}><td>${lbl}</td><td class="n">${nf0.format(K(l))}</td><td class="n">${nf1.format(V(l))}</td><td class="n">${f2(q2(K(l), K(PL)))}</td><td class="n">${f2(q2(V(l), V(PL)))}</td>${sc(l)}</tr>`;
@@ -161,21 +182,22 @@ export function renderDetail() {
     rowR('WiMi', g.W) + rowR('Sonstige Mitarbeitende', g.O) + rowR('Mitarbeitende gesamt', MA, true) + rowR('Personal gesamt', act, true) +
     (withStud ? `<tr><td>Studierende</td><td class="n">${nf0.format(studN)}</td><td></td><td class="n">${f2(q2(studN, K(PL)))}</td><td class="n">${f2(q2(studN, V(PL)))}</td><td></td><td></td></tr>` : '') + '</table>' +
     `<p class="note">Zum Vergleich ohne LfbA: ${f2(q2(K(g.W), K(g.P)))} WiMi je Professor/in (Köpfe), ${f2(q2(V(g.W), V(g.P)))} (VZÄ). Zuordnung der Mitarbeiterkreise zu den Gruppen: Reiter „Betreuung &amp; WiMi“.</p>`;
-  renderLabBreakdown();
+  if (da.lab || da.elab) renderLabBreakdown();
   renderDetailList();
 }
-/* Verhältnis Professuren : Mitarbeitende je Laborbereich (innerhalb des gewählten Clusters) */
+/* Verhältnis Professuren : Mitarbeitende je Laborbereich oder je Labor (innerhalb des gewählten Clusters, bei Laboren auch des Laborbereichs) */
 export function renderLabBreakdown() {
-  const cf = $('#dtCluster').value || null, lf = selLab(), T = PS.today, byV = PS.measure === 'vzae';
-  const act = used().filter(r => isActive(r, T) && inCluster(r) && inOE(r) && inProf(r));
-  const keys = [...new Set(act.map(labKey))].sort(labSort);
-  const st = Object.fromEntries(keys.map(k => [k, staffStats(act.filter(r => labKey(r) === k))]));
+  const cf = $('#dtCluster').value || null, jeLabor = DT.ebene === 'elab', keyOf = jeLabor ? elabKey : labKey, T = PS.today, byV = PS.measure === 'vzae';
+  const einheit = jeLabor ? 'Labor' : 'Laborbereich', gewaehlt = k => jeLabor ? k.split('\u0000')[1] === selElab() : k === selLab();
+  const act = used().filter(r => isActive(r, T) && inCluster(r) && (!jeLabor || inLab(r)) && inOE(r) && inProf(r));
+  const keys = [...new Set(act.map(keyOf))].sort(labSort);
+  const st = Object.fromEntries(keys.map(k => [k, staffStats(act.filter(r => keyOf(r) === k))]));
   const tot = staffStats(act);
   const m = (s, l) => byV ? s.V(l) : s.K(l);
   const ratioW = s => q2(m(s, s.g.W), m(s, s.PL)), ratioO = s => q2(m(s, s.g.O), m(s, s.PL));
   const avg = q2(m(tot, tot.MA), m(tot, tot.PL));
-  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je Laborbereich – ${cf ? 'Cluster ' + cf : 'alle Cluster'}${selOE() ? ' · Organisationseinheit ' + selOE() : ''}${selProf() ? ' · Professur ' + selProf() : ''}`;
-  $('#dtLabSub').textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? 'VZÄ' : 'Köpfe'}, Stand ${fmtD(T)}. Linie = Durchschnitt ${selProf() ? 'der Professur' + (cf ? ' im Cluster' : '') : selOE() ? 'der Organisationseinheit' + (cf ? ' im Cluster' : '') : cf ? 'des Clusters' : 'der Fakultät'} (${f2(avg)}). Laborbereiche ohne Professur haben keinen Balken.`;
+  $('#dtLabTitle').textContent = `Professuren und Mitarbeitende je ${einheit} – ${cf ? 'Cluster ' + cf : 'alle Cluster'}${jeLabor && selLab() ? ' · Laborbereich ' + labLabel(selLab(), false) : ''}${selOE() ? ' · SAP-OE ' + selOE() : ''}${selProf() ? ' · Professur ' + selProf() : ''}`;
+  $('#dtLabSub').textContent = `Mitarbeitende (WiMi + sonstige) je Professur inkl. LfbA, Basis ${byV ? 'VZÄ' : 'Köpfe'}, Stand ${fmtD(T)}. Linie = Durchschnitt ${jeLabor && selLab() ? 'des Laborbereichs' : selProf() ? 'der Professur' + (cf ? ' im Cluster' : '') : selOE() ? 'der SAP-OE' + (cf ? ' im Cluster' : '') : cf ? 'des Clusters' : 'der Fakultät'} (${f2(avg)}). ${jeLabor ? 'Labore' : 'Laborbereiche'} ohne Professur haben keinen Balken.`;
   const labels = keys.map(k => labLabel(k, !cf));
   const dsW = barDs('WiMi je Professur', keys.map(k => ratioW(st[k])), catColor('WiMi'), {stack: 's', borderRadius: 0, borderWidth: {right: 2}, borderColor: css('--card'), maxBarThickness: 18});
   const dsO = barDs('Sonstige Mitarbeitende je Professur', keys.map(k => ratioO(st[k])), css('--s4'), {stack: 's', borderRadius: 0, maxBarThickness: 18});
@@ -192,7 +214,7 @@ export function renderLabBreakdown() {
     ctx.restore(); }};
   mkChart('cLab', {type: 'bar', plugins: [avgLine, sumLbl], data: {labels, datasets: [dsW, dsO]},
     options: {indexAxis: 'y', layout: {padding: {right: 90}}, scales: {x: axis({stacked: true, beginAtZero: true, title: {display: true, text: 'Mitarbeitende je Professur'}}),
-      y: axis({stacked: true, grid: {display: false}, ticks: {font: c => ({weight: keys[c.index] === lf ? '700' : '400'})}})},
+      y: axis({stacked: true, grid: {display: false}, ticks: {font: c => ({weight: gewaehlt(keys[c.index]) ? '700' : '400'})}})},
       plugins: {tooltip: {mode: 'index', callbacks: {label: c => ` ${c.dataset.label}: ${f2(c.raw)}`, footer: it => { const s = st[keys[it[0].dataIndex]];
         return [`Professuren: ${byV ? nf1.format(s.V(s.PL)) : s.K(s.PL)} · WiMi: ${byV ? nf1.format(s.V(s.g.W)) : s.K(s.g.W)} · Sonstige: ${byV ? nf1.format(s.V(s.g.O)) : s.K(s.g.O)}`]; }}}}}});
   const row = (lbl, s, cls) => `<tr class="${cls || ''}"><td>${lbl}</td>` +
@@ -201,13 +223,13 @@ export function renderLabBreakdown() {
     `<td class="n">${s.K(s.g.O)}</td><td class="n">${nf1.format(s.V(s.g.O))}</td>` +
     `<td class="n"><b>${f2(q2(s.K(s.MA), s.K(s.PL)))}</b></td><td class="n"><b>${f2(q2(s.V(s.MA), s.V(s.PL)))}</b></td>` +
     `<td class="n">${f2(q2(s.K(s.g.W), s.K(s.PL)))}</td><td class="n">${f2(q2(s.V(s.g.W), s.V(s.PL)))}</td></tr>`;
-  $('#dtLabTable').innerHTML = `<table><tr><th rowspan="2">Laborbereich</th><th class="n" colspan="2">Professuren inkl. LfbA</th><th class="n" colspan="2">WiMi</th><th class="n" colspan="2">Sonstige Mitarbeitende</th><th class="n" colspan="2">Mitarbeitende je Professur</th><th class="n" colspan="2">WiMi je Professur</th></tr>` +
+  $('#dtLabTable').innerHTML = `<table><tr><th rowspan="2">${einheit}</th><th class="n" colspan="2">Professuren inkl. LfbA</th><th class="n" colspan="2">WiMi</th><th class="n" colspan="2">Sonstige Mitarbeitende</th><th class="n" colspan="2">Mitarbeitende je Professur</th><th class="n" colspan="2">WiMi je Professur</th></tr>` +
     `<tr>${'<th class="n">Köpfe</th><th class="n">VZÄ</th>'.repeat(5)}</tr>` +
-    keys.map(k => row(esc(labLabel(k, !cf)) + (st[k].PL.length ? '' : ' <span class="pill sev-W">keine Professur</span>'), st[k], k === lf ? 'sel-row' : '')).join('') +
-    row(cf ? `Cluster ${esc(cf)} gesamt` : 'Fakultät gesamt', tot, 'tot') + '</table>';
+    keys.map(k => row(esc(labLabel(k, !cf)) + (st[k].PL.length ? '' : ' <span class="pill sev-W">keine Professur</span>'), st[k], gewaehlt(k) ? 'sel-row' : '')).join('') +
+    row(jeLabor && selLab() ? 'Laborbereich gesamt' : cf ? `Cluster ${esc(cf)} gesamt` : 'Fakultät gesamt', tot, 'tot') + '</table>';
 }
 export function renderDetailList() {
-  const cf = $('#dtCluster').value || null, rows = detailRows(), byLab = DT.group === 'lab';
+  const cf = $('#dtCluster').value || null, rows = detailRows(), jeLabor = DT.group === 'elab', byLab = DT.group === 'lab' || jeLabor, keyOf = jeLabor ? elabKey : labKey;
   // Vertretende Personen werden unter der vertretenen Person angezeigt, sofern diese ebenfalls in der Liste steht
   const rowSet = new Set(rows);
   const isChild = r => !!(r.vertretene && r.vertretene !== r && rowSet.has(r.vertretene));
@@ -215,8 +237,8 @@ export function renderDetailList() {
   const top = rows.filter(r => !isChild(r));
   const issuesByRow = {};
   PS.issues.filter(i => i.sheet === 'Personal' && i.row && i.sev !== 'I').forEach(i => (issuesByRow[i.row] = issuesByRow[i.row] || []).push(i));
-  const hatProf = rows.some(r => r.prof);   // Spalte „Professur“ nur, wenn die Personalliste Einträge hat
-  const cols = DT_COLS.filter(c => (c[0] !== 'prof' || hatProf) && !((cf || byLab) && c[0] === 'cluster') && !(byLab ? c[0] === 'labor' : c[0] === 'kreis') && (DT.expanded || (!DT_EXT.has(c[0]) && !(isNarrow() && DT_EXT_NARROW.has(c[0])))));
+  const hatProf = zeigt('prof') && rows.some(r => r.prof), hatElab = zeigt('elab') && rows.some(r => r.elab);   // Spalten „Professur“ und „Labor“ nur, wenn die Personalliste Einträge hat
+  const cols = DT_COLS.filter(c => zeigt(c[0]) && (c[0] !== 'prof' || hatProf) && (c[0] !== 'elab' || hatElab) && !((cf || byLab) && c[0] === 'cluster') && !(byLab ? c[0] === (jeLabor ? 'elab' : 'labor') : c[0] === 'kreis') && (DT.expanded || (!DT_EXT.has(c[0]) && !(isNarrow() && DT_EXT_NARROW.has(c[0])))));
   const col = DT_COLS.find(c => c[0] === DT.sort) || DT_COLS[1];
   const cmp = (a, b) => { const x = col[2](a), y = col[2](b);
     const d = (typeof x === 'number' || typeof y === 'number') ? ((x ?? -Infinity) - (y ?? -Infinity)) : String(x ?? '').localeCompare(String(y ?? ''), 'de');
@@ -233,9 +255,10 @@ export function renderDetailList() {
       case 'kw': return r.kw ? '<span class="pill" style="border-color:var(--s2)">kw</span>' : '';
       case 'status': return contractStatus(r).t;
       case 'cluster': return clusterLink(clusterOf(r), PS.today);
-      case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="Personen des Laborbereichs anzeigen">${esc(r.labor)}</a>` : '';
+      case 'labor': return r.labor ? `<a href="#" data-dtlab="${encodeURIComponent(labKey(r))}" title="${esc(r.labor)}: Personen des Laborbereichs anzeigen">${esc(laborKurz(r))}</a>` : '';
+      case 'elab': return r.elab ? `<a href="#" data-dtelab="${encodeURIComponent(elabKey(r))}" title="Personen des Labors anzeigen">${esc(r.elab)}</a>` : '';
       case 'prof': return r.prof ? `<a href="#" data-dtprof="${encodeURIComponent(clusterOf(r) + '\u0000' + r.prof)}" title="Personen der Professur anzeigen">${esc(r.prof)}</a>` : '';
-      case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der Organisationseinheit anzeigen">${esc(r.oe || '')}</a>`;
+      case 'oe': return `<a href="#" data-dtoe="${encodeURIComponent(clusterOf(r) + '\u0000' + oeOf(r))}" title="Personen der SAP-OE anzeigen">${esc(r.oe || '')}</a>`;
       case 'name': return (isChild(r) ? '<span class="vt-mark" title="Vertretung">↳</span>' : '') + esc(r.name) +
         (isChild(r) ? ' <span class="pill vt">Vertretung</span>' : r.vertretene ? ` <span class="pill vt" title="Vertretung für ${esc(r.vertretene.vorname + ' ' + r.vertretene.name)}">Vertretung für ${esc(r.vertretene.pnr)}</span>` : r.vertretungFuer ? ` <span class="pill vt sev-E" title="Personalnummer nicht gefunden">Vertretung für ${esc(r.vertretungFuer)} ?</span>` : '') +
         (kids(r).length ? ` <span class="pill vt-p">vertreten</span>` : '') +
@@ -246,7 +269,7 @@ export function renderDetailList() {
   };
   const T = PS.today;
   const groups = byLab
-    ? [...new Set(top.map(labKey))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-dtlab="${encodeURIComponent(k)}" title="Personen des Laborbereichs anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter(r => labKey(r) === k)}))
+    ? [...new Set(top.map(keyOf))].sort(labSort).map(k => ({key: k, head: `<b><a href="#" data-${jeLabor ? 'dtelab' : 'dtlab'}="${encodeURIComponent(k)}" title="Personen des ${jeLabor ? 'Labors' : 'Laborbereichs'} anzeigen">${esc(labLabel(k, !cf))}</a></b>`, list: top.filter(r => keyOf(r) === k)}))
     : PS.kreisOrder.filter(k => top.some(r => kreisOf(r) === k)).map(k => ({key: k, head: `<span class="sw" style="background:${kreisColor(k)}"></span><b>${kreisLink(cf, k, PS.today)}</b> <span class="note">(${esc(PS.catMap[k])})</span>`, list: top.filter(r => kreisOf(r) === k)}));
   $('#dtCount').textContent = `${rows.length} Verträge · ${nf1.format(sumR(rows, r => effVz(r, T)))} wirksame VZÄ`;
   $('#dtLists').innerHTML = groups.length ? groups.map(({key, head, list}) => {
@@ -262,26 +285,28 @@ export function renderDetailList() {
   }).join('') : '<p class="note">Keine Verträge für diese Auswahl.</p>';
   $$('#dtLists th.sortable').forEach(th => th.onclick = () => { if (DT.sort === th.dataset.k) DT.dir *= -1; else { DT.sort = th.dataset.k; DT.dir = 1; } renderDetailList(); });
   $$('#dtLists tr.prow').forEach(tr => tr.onclick = () => showPerson(+tr.dataset.row));
-  // Klick auf die Organisationseinheit: alle Personen der Organisationseinheit im Fenster (wie in Betreuung & WiMi)
+  // Klick auf die SAP-OE: alle Personen der SAP-OE im Fenster (wie in Betreuung & WiMi)
   $$('#dtLists a[data-dtoe]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, oe] = decodeURIComponent(a.dataset.dtoe).split('\u0000'); showOE(c, oe, PS.today); });
   // ebenso der Laborbereich (Spalte und Überschrift bei Gliederung nach Laborbereich)
   $$('#dtLists a[data-dtlab]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, l] = decodeURIComponent(a.dataset.dtlab).split('\u0000'); showLab(c, l, PS.today); });
+  $$('#dtLists a[data-dtelab]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, l] = decodeURIComponent(a.dataset.dtelab).split('\u0000'); showElab(c, l, PS.today); });
   $$('#dtLists a[data-dtprof]').forEach(a => a.onclick = e => { e.preventDefault(); e.stopPropagation(); const [c, p] = decodeURIComponent(a.dataset.dtprof).split('\u0000'); showProf(c, p, PS.today); });
   $('#dtExpand').textContent = DT.expanded ? '◂ Reduzieren' : 'Erweitern ▸';
-  const extNames = (isNarrow() ? 'Organisationseinheit, Laborbereich, ' : '') + (rows.some(r => r.prof) ? 'Professur, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
+  const extNames = (isNarrow() ? `${zeigt('labor') ? 'Laborbereich, ' : ''}${hatElab ? 'Labor, ' : ''}${zeigt('oe') ? 'SAP-OE, ' : ''}` : '') + (hatProf ? 'Professur, ' : '') + 'TrfGr, ArbAnteil, Deputat, Vertragsart, Beginn und „ruht bis“';
   $('#dtExpand').title = (DT.expanded ? 'Ausblenden: ' : 'Einblenden: ') + extNames;
   DT.lastNarrow = isNarrow();
 }
 export function detailCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const head = ['Mitarbeiterkreis', 'Gruppe', 'Personalnummer', 'Name', 'Vorname', 'Cluster', 'Organisationseinheit', 'Laborbereich', 'Professur', 'TrfGr', 'ArbAnteil', 'VZÄ', 'Deputat (SWS)', 'wirksames Deputat heute', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'Ausscheiden', 'ruht bis', 'Ruheanteil (VZÄ)', 'wirksame VZÄ heute', 'Vertretung für', 'Restlaufzeit (Jahre)', 'kw', 'Status'];
-  const rows = detailRows().sort(DT.group === 'lab'
-    ? (a, b) => labSort(labKey(a), labKey(b)) || PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de')
+  const einheiten = EBENEN.filter(e => !e.fest && zeigt(e.id) && (e.id !== 'elab' || hatLabore()));
+  const head = ['Mitarbeiterkreis', 'Gruppe', 'Personalnummer', 'Name', 'Vorname', 'Cluster', ...einheiten.map(e => e.name), 'TrfGr', 'ArbAnteil', 'VZÄ', 'Deputat (SWS)', 'wirksames Deputat heute', 'Vertragsart', 'Beginn', 'Vertragsende', 'Ruhestand', 'Ausscheiden', 'ruht bis', 'Ruheanteil (VZÄ)', 'wirksame VZÄ heute', 'Vertretung für', 'Restlaufzeit (Jahre)', 'kw', 'Status'];
+  const rows = detailRows().sort(DT.group !== 'kreis'
+    ? (a, b) => labSort((DT.group === 'elab' ? elabKey : labKey)(a), (DT.group === 'elab' ? elabKey : labKey)(b)) || PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de')
     : (a, b) => PS.kreisOrder.indexOf(kreisOf(a)) - PS.kreisOrder.indexOf(kreisOf(b)) || a.name.localeCompare(b.name, 'de'));
   const n = v => v == null ? '' : nf1.format(v);
-  const lines = [head.map(q).join(';')].concat(rows.map(r => [kreisOf(r), PS.catMap[kreisOf(r)], r.pnr, r.name, r.vorname, clusterOf(r), r.oe, r.labor, r.prof, r.tarif, n(r.arb), n(r.vz), n(r.deputat), n(effDep(r, PS.today)), r.vart,
+  const lines = [head.map(q).join(';')].concat(rows.map(r => [kreisOf(r), PS.catMap[kreisOf(r)], r.pnr, r.name, r.vorname, clusterOf(r), ...einheiten.map(e => r[e.id]), r.tarif, n(r.arb), n(r.vz), n(r.deputat), n(effDep(r, PS.today)), r.vart,
     r.beginn == null ? '' : fmtD(r.beginn), r.vertragsende == null ? (r.fixedTerm ? '' : 'unbefristet') : fmtD(r.vertragsende), r.ruhestand == null ? '' : fmtD(r.ruhestand), r.ende == null ? '' : fmtD(r.ende) + ' (' + r.endType + ')', r.ruht == null ? '' : fmtD(r.ruht), n(r.ruht == null ? null : r2((r.vz || 0) * restShare(r))), n(effVz(r, PS.today)), r.vertretungFuer, n(restJahre(r)), r.kw ? 'x' : '', contractStatus(r).txt].map(q).join(';')));
-  const lab = (selLab() ? '_' + labLabel(selLab(), false) : '') + (selOE() ? '_' + selOE() : '') + (selProf() ? '_' + selProf() : '');
+  const lab = (selLab() ? '_' + labLabel(selLab(), false) : '') + (selElab() ? '_' + selElab() : '') + (selOE() ? '_' + selOE() : '') + (selProf() ? '_' + selProf() : '');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'}));
   a.download = ('Personalliste_' + ($('#dtCluster').value || 'Fakultaet') + lab).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

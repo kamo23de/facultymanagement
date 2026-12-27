@@ -2,6 +2,7 @@
 import {$, esc, nf0, qm, sumBy} from './kern/util.js';
 import {S} from './kern/state.js';
 import {isActive} from './kern/vertrag.js';
+import {EBENEN, zeigt} from './kern/ebenen.js';
 import {hatPersonal, hatRaeume} from './kern/bereiche.js';
 import {FORSCHUNG, istIuI} from './raeume/bilanz.js';
 import {fmtD} from './personal/util.js';
@@ -25,7 +26,14 @@ const kachel = (bereich, titel, inhalt) => `<div class="card dkachel" data-berei
 const fehlt = (titel, t) => `<div class="card dkachel leer"><h2>${titel}</h2><p class="note">${t} Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p></div>`;
 const zahl1 = (l, v, d) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
 
+/** Bereich „Organisationsebenen“: welche Ebenen die Anwendung zeigt (kern/ebenen.js) */
+function renderEbenen() {
+  const da = hatPersonal(S.raw), ohne = e => da && !usedBase().some(r => r[e.id]);
+  $('#stEbenen').classList.toggle('hidden', !da);
+  $('#stEbenenListe').innerHTML = EBENEN.map(e => `<label class="${e.fest ? 'fest' : ''}"${e.fest ? ' title="Der Cluster bleibt immer eingeschaltet, weil Studierende und Summen an ihm hängen."' : ''}><input type="checkbox" data-ebenenwahl="${e.id}"${zeigt(e.id) ? ' checked' : ''}${e.fest ? ' disabled' : ''}> ${e.name}${e.fest ? ' <span class="note">immer an</span>' : ohne(e) ? ' <span class="note">ohne Einträge</span>' : ''}</label>`).join('<span class="pfeil" aria-hidden="true">›</span>');
+}
 export function renderStart() {
+  renderEbenen();
   const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), max = p && Math.max(1, ...p.kreise.map(k => k.n));
   $('#stKacheln').innerHTML = (p
     ? kachel('personal', 'Personal', `<div class="dzahlen">${zahl1('Aktive Verträge', nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` +

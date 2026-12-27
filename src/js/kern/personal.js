@@ -1,20 +1,31 @@
 // Personalliste: Verträge je Person, Abgleich mit den Personen der Raumtabelle, daraus Nutzung der Räume durch Einheiten
-import {norm, text} from './util.js';
-import {inContract, isResting, leseVertraege, nieAktiv, stelleEntfaellt} from './vertrag.js';
+import {esc, text} from './util.js';
+import {inContract, isResting, nieAktiv, stelleEntfaellt, vereinheitliche, vertragAus} from './vertrag.js';
+import {setzeEinheiten} from './labor.js';
+import {zeigt} from './ebenen.js';
 
-/** Einheiten der Personalliste von oben nach unten */
-export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'oe', name: 'Organisationseinheit', mehrzahl: 'Organisationseinheiten'},
-  {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
-/** Ebenen, zu denen die Personalliste Angaben hat: Die Professur ist eine optionale Spalte und entfällt ohne Einträge */
-export const pebenen = personal => PEBENEN.filter(e => e.id !== 'professur' || (personal || []).some(p => p.professur));
+/** Einheiten der Personalliste von oben nach unten (elab = Labor, siehe labor.js) */
+export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'elab', name: 'Labor', mehrzahl: 'Labore'},
+  {id: 'oe', name: 'SAP-OE', mehrzahl: 'SAP-OE'}, {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
+/** Ohne die auf der Startseite abgewählten Ebenen */
+export const gezeigteEbenen = () => PEBENEN.filter(e => zeigt(e.id));
+/** Ebenen, zu denen die Personalliste Angaben hat: Labor und Professur sind optionale Spalten und entfallen ohne Einträge */
+export const pebenen = personal => gezeigteEbenen().filter(e => !['elab', 'professur'].includes(e.id) || (personal || []).some(p => p[e.id]));
+
+/** Übergeordnete Einheiten klein unter dem Namen einer Einheit: je Ebene eine Menge von Namen, von oben nach unten */
+export const pfadNote = mengen => {
+  const t = mengen.map(m => [...m].sort((a, b) => a.localeCompare(b, 'de'))).filter(l => l.length).map(l => l.slice(0, 3).join(', ') + (l.length > 3 ? ' …' : '')).join(' › ');
+  return t ? `<br><span class="note">${esc(t)}</span>` : '';
+};
 
 const TITEL_WORT = new Set(['dr', 'prof', 'med', 'rer', 'nat', 'ing', 'dipl', 'phil', 'habil', 'pd', 'apl', 'hc', 'mult', 'jur', 'oec', 'pol']);
 /** Namensteile ohne Titel; Schreibweisen von Umlauten („ü“, „ue“), Akzente, Groß- und Kleinschreibung zählen nicht */
 export const namensTeile = v => text(v).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([aou])e/g, '$1').split(/[^a-z0-9]+/).filter(w => w && !TITEL_WORT.has(w));
 const nameKey = p => namensTeile(p.nachname).join(' ') + '|' + namensTeile(p.vorname).join(' ');
 export const vollName = p => [p.nachname, p.vorname].filter(Boolean).join(', ');
-/** Laborbereiche vergleichbar machen: „Messen/Prüfen“ = „Messen und Prüfen“ */
-export const einheitKey = v => norm(text(v).replace(/[/&+]/g, ' und '));
+
+/** Alle Verträge der Liste, auch vollständig doppelte Zeilen (excluded: zählen nirgends mit); Laborbereich und Labor mit vollem Namen */
+export const leseVertraege = blatt => blatt ? setzeEinheiten(vereinheitliche(blatt.zeilen.map(vertragAus)), blatt.einheiten) : [];
 
 /** Personen der Personalliste aus den Verträgen (vertrag.js). Mehrere Verträge derselben Person (Nummer und Name gleich) werden zusammengefasst.
  *  bis, grund, entfaellt stammen aus dem Vertrag mit dem spätesten Ende, die Einheiten aus dem laufenden oder nächsten Vertrag.
@@ -36,7 +47,7 @@ export function vertragsStand(vertraege, heute) {
   const laufend = v.filter(x => inContract(x, heute)), letzter = v.find(x => x.ende == null) || v.reduce((a, b) => b.ende > a.ende ? b : a);
   const jetzt = laufend[0] || v.filter(x => x.beginn > heute).sort((a, b) => a.beginn - b.beginn)[0] || letzter;
   return {bis: letzter.ende, grund: letzter.endType || '', entfaellt: stelleEntfaellt(letzter), beginn: v.some(x => x.beginn == null) ? null : Math.min(...v.map(x => x.beginn)),
-    aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, oe: jetzt.oe, professur: jetzt.prof,
+    aktiv: laufend.length > 0, kreis: jetzt.kreis, cluster: jetzt.cluster, laborbereich: jetzt.labor, elab: jetzt.elab, oe: jetzt.oe, professur: jetzt.prof,
     ruhtBis: laufend.length && laufend.every(x => isResting(x, heute)) ? Math.max(...laufend.map(x => x.ruht)) : null};
 }
 
@@ -69,7 +80,7 @@ export function verknuepfe(raeume, personal) {
 /** Einheiten eines Raums auf einer Ebene: Sie folgen allein aus den Personen, die dort laut Personalliste zugeordnet sind.
  *  Nutzen mehrere Einheiten den Raum, sind es mehrere. Ohne solche Person bleibt der Raum ohne Einheit. */
 export const raumEinheiten = (r, ebene) => [...new Set(r.personen.map(p => p.pl?.[ebene]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
-export const einheitenText = r => PEBENEN.flatMap(e => raumEinheiten(r, e.id)).join(' ');
+export const einheitenText = r => gezeigteEbenen().flatMap(e => raumEinheiten(r, e.id)).join(' ');
 
 /** Fläche je Arbeitsplatz aufteilen: Jede Person nutzt einen Platz, unbesetzte Plätze bleiben frei.
  *  Ergebnis je Platz: {r, p, pl, art: 'person' | 'ohneDaten' | 'ungenannt' | 'frei', flaeche, genutzt: genutzte Plätze des Raums}. Räume ohne Arbeitsplatz und ohne Person entfallen. */

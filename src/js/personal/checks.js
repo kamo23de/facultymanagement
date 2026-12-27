@@ -1,27 +1,21 @@
 // Datenprüfung (Plausibilitätsregeln)
 import {nf2, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, pnrKey, restShare} from '../kern/vertrag.js';
-import {fmtD, fromDay, semEnd, semLabel, semStart, sumR} from './util.js';
+import {EINHEITEN_SPALTEN} from '../kern/labor.js';
+import {ausgeblendeteEbenen} from '../kern/ebenen.js';
+import {fmtD, fromDay, lev, semEnd, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf, kreisOf, nameMatches, OPTIONAL_COLS, str, STUD_FIELDS, tarifNum} from './parse.js';
 import {effVz, grpOf, restVz} from './model.js';
+import {pruefeEinheiten} from './einheitenpruefung.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
-
-export function lev(a, b) {
-  a = a.toLowerCase(); b = b.toLowerCase();
-  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-}
 
 export function runChecks() {
   const I = [], T = PS.today;
   const add = (sev, check, r, field, msg) => I.push({sev, check, row: r ? r.row : null, pnr: r ? r.pnr : '', pk: r ? (r.pk ?? pnrKey(r.pnr)) : '', person: r ? [r.name, r.vorname].filter(Boolean).join(', ') : '', field, msg, sheet: r && r.sheet ? r.sheet : r && r.sg != null ? 'Studierende' : 'Personal'});
 
-  PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c)).forEach(c => add(c === 'Laborbereich' || c === 'Organisationseinheit' ? 'W' : 'E', 'Spalte fehlt', null, c, `Spalte „${c}“ wurde im Personalblatt nicht gefunden.`));
+  PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).forEach(c => add(c === 'Laborbereich' || c === 'SAP-OE' ? 'W' : 'E', 'Spalte fehlt', null, c, `Spalte „${c}“ wurde im Personalblatt nicht gefunden.`));
   if (!('deputat' in PS.colMap)) add('I', 'Spalte Deputat fehlt', null, 'Deputat', 'Ohne Spalte „Deputat“ zählt die Lehre der WiMi und des sonstigen Personals mit 0 LVS. Professuren und LfbA werden nach der LVVO gerechnet; für sie wird das Deputat nicht gebraucht.');
   if (PS.raw.stud) STUD_FIELDS.filter(f => !(f[0] in PS.raw.stud.map)).forEach(f => add(['cnw', 'pl'].includes(f[0]) ? 'W' : f[0] === 'art' ? 'I' : 'E', 'Spalte fehlt', null, f[1], `Spalte „${f[1]}“ wurde im Studierendenblatt nicht gefunden.` + (['cnw', 'pl'].includes(f[0]) ? ' Die erforderliche Kapazität ist nicht berechenbar.' : '')));
   if (!PS.raw.stud) add('E', 'Studierendenblatt fehlt', null, '', 'Kein Tabellenblatt mit Studiengang/Cluster/Studierende gefunden – Betreuungsverhältnis nicht berechenbar.');
@@ -30,10 +24,18 @@ export function runChecks() {
   for (const sh of PS.raw.sheetInfo || []) {
     if (sh.kind) continue;
     const ref = {row: null, pnr: '', name: '', vorname: '', sheet: sh.sn}, seen = sh.headers.length ? ` Gelesene Überschriften: ${sh.headers.map(h => `„${h}“`).join(', ')}.` : ' Es wurden keine Überschriften gefunden.';
-    if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
+    if (sh.hint === 'labore' || sh.hint === 'bereiche') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
+    else if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
-    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
+    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
   }
+  // Formeln ohne Ergebnis: Die Zellen zählen als leer, die Ursache wäre sonst nicht zu erkennen
+  for (const f of PS.raw.fehlerwerte || []) {
+    if (f.kind === 'pers' && ausgeblendeteEbenen().some(e => e.id === f.feld)) continue;
+    const werte = [...new Set(f.zellen.map(z => z.wert))].join(', '), n = f.zellen.length;
+    add('E', 'Formel ohne Ergebnis', {row: null, pnr: '', name: '', vorname: '', sheet: f.sn}, `Spalte ${f.spalte}`, `Blatt „${f.sn}“, Spalte ${f.spalte}: ${n === 1 ? 'Eine Formel liefert' : `${n} Formeln liefern`} keinen Wert (${werte}): ${f.zellen.slice(0, 8).map(z => z.zelle).join(', ')}${n > 8 ? ' …' : ''}. Diese Zellen zählen als leer.`);
+  }
+  for (const a of PS.raw.ausgeblendet || []) add('I', 'Ausgeblendete Spalten', {row: null, pnr: '', name: '', vorname: '', sheet: a.sn}, 'Spalte', `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(', ')}.`);
   if (PS.raw.erm) {
     const m = PS.raw.erm.map, ref = {row: PS.raw.erm.headerRow + 1, pnr: '', name: '', vorname: '', sheet: PS.raw.erm.sn};
     if (!('grund' in m)) add('W', 'Spalte fehlt', ref, 'Grund', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
@@ -157,6 +159,8 @@ export function runChecks() {
         recs.filter(r => r[field] === a).forEach(r => add('W', 'Möglicher Tippfehler', r, field === 'cluster' ? 'Cluster' : 'Mitarbeiterkreis', `„${a}“ ähnelt „${b}“ – Tippfehler? Wird derzeit als eigene Kategorie gezählt.`));
     }
   }
+
+  pruefeEinheiten(recs, add);
 
   // Vertretungen: „Vertretung für“ enthält die Personalnummer der vertretenen Person
   PS.recs.forEach(r => { r.vertretene = null; r.vertreter = []; });

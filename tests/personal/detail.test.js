@@ -66,7 +66,7 @@ test('Auswahl „Organisationseinheit“ (Kapazität, Lehrverpflichtung): Namen 
   const {get} = setup([{oe: 'OE B'}, {oe: 'OE A'}, {oe: 'OE C', cluster: 'Technik'}, {oe: ''}], {elemente});
   const $ = get('$'), fill = get('fillOEAuswahl'), html = () => elemente.get('#lvOE').innerHTML;
   assert.equal(fill('lvOE', () => true), null);
-  assert.match(html(), /Alle Organisationseinheiten.*OE A.*OE B.*OE C.*\(ohne/s);
+  assert.match(html(), /Alle SAP-OE.*OE A.*OE B.*OE C.*\(ohne/s);
   $('#lvOE').value = encodeURIComponent('OE C');
   assert.equal(fill('lvOE', () => true), 'OE C');
   assert.equal(fill('lvOE', r => r.cluster === 'Informatik'), null, 'OE aus einem anderen Cluster entfällt');

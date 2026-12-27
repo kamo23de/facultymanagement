@@ -2,6 +2,7 @@
 import {nf2, norm, text, zahl} from '../kern/util.js';
 import {vertragSpalte} from '../kern/vertrag.js';
 import {BLAETTER, FELDNAME} from '../kern/parse.js';
+import {zeigt} from '../kern/ebenen.js';
 import {parseRaum} from './raum.js';
 import {dinGruppe, istIuI} from './bilanz.js';
 import {bezAusRaum} from './model.js';
@@ -23,12 +24,14 @@ export function pruefe(raw, raeume, pliste = null) {
     if (!B[art]) {
       if (!def.optional) add('E', 'Aufbau', art, null, '', `Blatt „${def.name}“ (${def.inhalt}) wurde nicht gefunden.`);
     } else {
-      if (B[art].fehlend.length) add('W', 'Aufbau', art, B[art].kopfzeile + 1, '', 'Spalten nicht gefunden: ' + B[art].fehlend.map(f => (art === 'pl' ? vertragSpalte(f) : FELDNAME[f]) || f).join(', '));
+      const fehlend = B[art].fehlend.filter(f => art !== 'pl' || zeigt(f));
+      if (fehlend.length) add('W', 'Aufbau', art, B[art].kopfzeile + 1, '', 'Spalten nicht gefunden: ' + fehlend.map(f => (art === 'pl' ? vertragSpalte(f) : FELDNAME[f]) || f).join(', '));
       if (!B[art].zeilen.length) add('W', 'Aufbau', art, null, '', 'Das Blatt enthält keine Datenzeilen.');
     }
   }
   raw.unbekannt.forEach(u => out.push({sev: 'I', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Blatt nicht zugeordnet (Datei ${u.datei}). Gelesene Überschriften: ${u.kopf.join(', ')}`}));
-  if (!B.pl) add('I', 'Aufbau', 'pl', null, '', 'Die Personalliste ist nicht geladen. Nutzung nach Organisationseinheiten, Prüfung der Personendaten und Forecast fehlen deshalb.');
+  raw.ausgeblendet.forEach(u => out.push({sev: 'I', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Ausgeblendete Spalten werden ignoriert: ${u.spalten.join(', ')}.`}));
+  if (!B.pl) add('I', 'Aufbau', 'pl', null, '', 'Die Personalliste ist nicht geladen. Nutzung nach Organisationsebenen, Prüfung der Personendaten und Forecast fehlen deshalb.');
   raw.doppelt.forEach(u => out.push({sev: 'W', thema: 'Aufbau', blatt: u.blatt, zeile: null, raum: '', msg: `Zweites Blatt der Art „${BLAETTER[u.art].name}“ (Datei ${u.datei}) wird ignoriert; verwendet wird „${B[u.art].blatt}“ aus ${B[u.art].datei}.`}));
 
   // --- Raumnummern und Doppelungen ---

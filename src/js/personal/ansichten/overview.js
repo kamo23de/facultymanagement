@@ -2,10 +2,10 @@
 import {$, nf0} from '../../kern/util.js';
 import {inRestPeriod, isActive} from '../../kern/vertrag.js';
 import {css, fmtD, nf1, pctR, sumR} from '../util.js';
-import {clusterLink, kreisLink} from './oe-fenster.js';
 import {PS} from '../state.js';
 import {kreisColor} from '../parse.js';
 import {clusterList, effVz, fmtV, isPartlyResting, restVz, snapshot, tot, unit, used} from '../model.js';
+import {clusterLink, kreisLink} from './oe-fenster.js';
 import {axis, barDs, endLabels, legendHtml, mkChart} from '../charts.js';
 
 export function renderOverview() {
