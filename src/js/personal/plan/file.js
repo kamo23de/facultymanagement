@@ -2,6 +2,7 @@
 import {$, r2, text} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {pnrKey} from '../../kern/vertrag.js';
+import {findeEinheit} from '../../kern/labor.js';
 import {PLAN, zuordnungen} from '../../raeume/plan.js';
 import {isoD, parseIso} from '../util.js';
 import {PS} from '../state.js';
@@ -87,7 +88,9 @@ export function planFromJson(d, base = usedBase()) {
     if (it.type !== 'ende' && x.beginn == null) { skipped.push(`${art[it.type]} ${wer(it)}: Beginn fehlt`); continue; }
     if (x.beginn != null && x.ende != null && x.ende < x.beginn) { skipped.push(`${art[it.type]} ${wer(it)}: Ende vor Beginn`); continue; }
     if (it.type !== 'ende') x.vz = r2(Math.min(1, Math.max(0.05, +it.vz || 1)));
-    if (it.type === 'neu') { if (!it.kreis || !it.cluster) { skipped.push(`Neue Stelle ${wer(it)}: Mitarbeiterkreis oder Cluster fehlt`); continue; } }
+    if (it.type === 'neu') { if (!it.kreis || !it.cluster) { skipped.push(`Neue Stelle ${wer(it)}: Mitarbeiterkreis oder Cluster fehlt`); continue; }
+      x.cluster = findeEinheit(PS.raw?.einheiten?.cluster, it.cluster)?.label ?? it.cluster;   // Kürzel und voller Name meinen denselben Cluster
+    }
     else {
       const r = findRef(it.ref, base, it.row);
       if (!r) { skipped.push(`${art[it.type]} für ${wer(it)}: Vertrag nicht in der geladenen Tabelle`); continue; }

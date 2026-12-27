@@ -1,5 +1,5 @@
 // Rechenkern: aktive Verträge, Ruhen, Teilruhen, Vertretungen, Stichtagsbestand
-import {nf0, r2} from '../kern/util.js';
+import {esc, nf0, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, isVertretung, pnrKey, restShare} from '../kern/vertrag.js';
 import {nf1} from './util.js';
 import {PS} from './state.js';
@@ -50,9 +50,13 @@ export const clusterList = () => [...new Set(used().map(clusterOf))].sort((a, b)
 export const tot = o => o ? r2(o.b + o.v) : 0;
 /* Gruppenbildung: P = Professor/innen, L = LfbA, W = WiMi, O = sonstige Mitarbeitende */
 export const grpOf = r => { const c = PS.catMap[kreisOf(r)]; return c === 'Professor/in' ? 'P' : c === 'LfbA' ? 'L' : c === 'WiMi' ? 'W' : 'O'; };
-/** Leitung eines Labors (art 'labore') oder Sprecher*in eines Laborbereichs (art 'bereiche') laut Personaldatei, mit Stellvertretung; '' ohne Angabe */
 /** Kürzel des Laborbereichs für schmale Spalten; ohne Eintrag im Blatt „Laborbereiche“ die Angabe selbst */
 export const laborKurz = r => PS.raw?.einheiten?.bereiche?.liste.find(e => e.label === r.labor)?.kz || r.labor || '';
+/** Kürzel eines Clusters für Detailansicht und Fenster (c: voller Name); ohne Blatt „Cluster“ oder ohne Kürzel die Angabe selbst */
+export const clusterKurz = c => PS.raw?.einheiten?.cluster?.liste.find(e => e.label === c)?.kz || c;
+/** Dasselbe als HTML mit dem vollen Namen als Tooltip */
+export const clusterKurzHtml = c => clusterKurz(c) === c ? esc(c) : `<span title="${esc(c)}">${esc(clusterKurz(c))}</span>`;
+/** Leitung eines Labors (art 'labore') oder Sprecher*in eines Laborbereichs (art 'bereiche') laut Personaldatei, mit Stellvertretung; '' ohne Angabe */
 export function leitungText(art, name) {
   const e = PS.raw?.einheiten?.[art]?.liste.find(x => x.label === name);
   if (!e) return '';

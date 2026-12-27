@@ -5,7 +5,7 @@ import {zeigt} from '../../kern/ebenen.js';
 import {fmtD} from '../util.js';
 import {CATS, PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {fmtV, leitungText, unit, used, valAt} from '../model.js';
+import {clusterKurz, clusterKurzHtml, fmtV, leitungText, unit, used, valAt} from '../model.js';
 import {elabOf, labOf, oeOf, profOf} from './detail.js';
 import {showPerson} from './person.js';
 
@@ -34,8 +34,8 @@ function showEinheit(type, c, name, D) {
   const leitung = type === 'elab' ? leitungText('labore', name) : type === 'labor' ? leitungText('bereiche', name) : '';
   const sp = FENSTER_SPALTEN.filter(([k, , w]) => k !== type && zeigt(k) && rs.some(w));
   const je = {}; rs.forEach(r => { const g = PS.catMap[kreisOf(r)] || 'Sonstige'; je[g] = (je[g] || 0) + valAt(r, D); });
-  $('#oeTitle').innerHTML = type === 'cluster' ? `${esc(name)} <span class="note">· Cluster</span>`
-    : type === 'kreis' ? `<span class="sw" style="background:${kreisColor(name)}"></span>${esc(name)} <span class="note">· Mitarbeiterkreis · ${c == null ? 'ganze Fakultät' : esc(c)}</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${c == null ? 'ganze Fakultät' : esc(c)}</span>`;
+  $('#oeTitle').innerHTML = type === 'cluster' ? `${clusterKurzHtml(name)} <span class="note">· Cluster</span>`
+    : type === 'kreis' ? `<span class="sw" style="background:${kreisColor(name)}"></span>${esc(name)} <span class="note">· Mitarbeiterkreis · ${c == null ? 'ganze Fakultät' : clusterKurzHtml(c)}</span>` : `${esc(name)} <span class="note">· ${FENSTER_ART[type]}${c == null ? 'ganze Fakultät' : clusterKurzHtml(c)}</span>`;
   $('#oeSub').textContent = `${rs.length} ${rs.length === 1 ? 'Person' : 'Personen'} mit aktivem Vertrag am ${fmtD(D)}` +
     (rs.length ? ' · ' + CATS.filter(g => je[g]).map(g => `${g}: ${fmtV(je[g])}`).join(' · ') + (vz ? ' ' + unit() : '') : '') + (leitung ? ' · ' + leitung : '');
   $('#oeBody').innerHTML = rs.length ? `<table class="kompakt"><tr><th>Name</th><th>Mitarbeiterkreis</th>${sp.map(([, t]) => `<th>${t}</th>`).join('')}<th class="n">${vz ? 'VZÄ' : 'Kopf'}</th><th>bis</th></tr>` +
@@ -67,7 +67,8 @@ export const showKreis = (c, kreis, D) => showEinheit('kreis', c, kreis, D);
 /** Link auf das Fenster einer Einheit am Stichtag D (Klick: bedienung.js, in der Einfangphase, damit Zeilen und Überschriften darum nicht zusätzlich reagieren).
  *  c null: ganze Fakultät (nur Mitarbeiterkreis). */
 export const fensterLink = (type, c, name, D, html, title) => `<a href="#" data-fenster="${type}" data-fcl="${c == null ? '' : encodeURIComponent(c)}" data-fname="${encodeURIComponent(name)}" data-fstag="${D}" title="${title}">${html}</a>`;
-export const clusterLink = (c, D) => fensterLink('cluster', c, c, D, esc(c), 'Personen des Clusters anzeigen');
+/** Cluster als Link auf sein Fenster; kurz: Kürzel statt des vollen Namens (Detailansicht) */
+export const clusterLink = (c, D, kurz = false) => fensterLink('cluster', c, c, D, esc(kurz ? clusterKurz(c) : c), `${kurz && clusterKurz(c) !== c ? esc(c) + ': ' : ''}Personen des Clusters anzeigen`);
 /** Mitarbeiterkreis im Cluster c (null: ganze Fakultät); html: Linktext, sonst der Name */
 export const kreisLink = (c, kreis, D, html = esc(kreis)) => fensterLink('kreis', c, kreis, D, html, `Personen des Mitarbeiterkreises${c == null ? '' : ' im Cluster'} anzeigen`);
 /** Klick auf einen solchen Link */

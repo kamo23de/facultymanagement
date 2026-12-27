@@ -5,7 +5,7 @@ import {css, fmtD, nf1, parseIso, semIdx, semLabel, semStart, sumR} from '../uti
 import {PS} from '../state.js';
 import {lvvoFassung} from '../lvvo.js';
 import {catColor, clusterOf} from '../parse.js';
-import {clusterList, used} from '../model.js';
+import {clusterKurz, clusterKurzHtml, clusterList, used} from '../model.js';
 import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {showPerson} from './person.js';
@@ -260,7 +260,7 @@ const ktFlags = e => [e.ohneEintrag && 'keine Lehre eingetragen', e.unterHaelfte
   e.verfallen && `${nf1.format(e.verfallen)} verfallen`, e.betreuungGekappt && 'Betreuung gekappt', e.uebertrag && `Übertrag ${nf1.format(e.uebertrag)}`].filter(Boolean);
 const KT_COLS = [
   ['name', 'Name', o => [o.r.name, o.r.vorname].filter(Boolean).join(', ')],
-  ['cluster', 'Cluster', o => clusterOf(o.r)],
+  ['cluster', 'Cluster', o => clusterKurz(clusterOf(o.r))],
   ['gruppe', 'LVVO-Gruppe', o => o.e.gruppe.label],
   ['soll', 'Soll', o => o.e.soll, true],
   ['lehre', 'Lehre', o => o.e.lehre, true],
@@ -286,7 +286,7 @@ function drawKonto() {
   const k = v => v == null ? '<span class="note">–</span>' : sgn(v);
   const pill = t => `<span class="pill ${/verfallen|Übertrag/.test(t) ? (/verfallen/.test(t) ? 'sev-I' : '') : 'sev-W'}">${esc(t)}</span>`;
   $('#lvKonto').innerHTML = `<table>${sortHead(KT_COLS, KT_SORT)}` +
-    sortKonto(ps).map(({r, e}) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(', '))}</a></td><td>${esc(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td>` +
+    sortKonto(ps).map(({r, e}) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(', '))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td>` +
       `<td class="n">${nf(e.soll)}</td><td class="n">${nf(e.lehre)}</td><td class="n">${nf(e.betreuung)}</td><td class="n"><b>${nf(e.ist)}</b></td><td class="n">${sgn(e.saldo)}</td>` +
       `<td class="n">${k(e.anfang)}</td><td class="n">${k(e.ende)}</td><td>${ktFlags(e).map(pill).join(' ')}</td></tr>`).join('') +
     `<tr class="tot"><td>Summe</td><td></td><td></td><td class="n">${nf(st.soll)}</td><td class="n">${nf(sumR(ps, o => o.e.lehre))}</td><td class="n">${nf(sumR(ps, o => o.e.betreuung))}</td><td class="n">${nf(st.ist)}</td><td class="n">${sgn(st.saldo)}</td><td></td><td></td><td></td></tr></table>` +

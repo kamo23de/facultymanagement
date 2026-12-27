@@ -8,7 +8,7 @@ import {aenderungen} from '../../raeume/plan.js';
 import {fmtD, nf1, semIdx, semLabel} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisColor, kreisOf} from '../parse.js';
-import {effDep, effVz, isPartlyResting, leitungText, restVz, used} from '../model.js';
+import {clusterKurzHtml, effDep, effVz, isPartlyResting, leitungText, restVz, used} from '../model.js';
 import {contractStatus, restJahre} from './detail.js';
 import {editPlanItem} from '../plan/form.js';
 import {modFor, nachFor, planDesc, planFind} from '../plan/scenario.js';
@@ -37,7 +37,7 @@ export function showPerson(rowNo) {
       <section><h3>Zuordnung</h3>${dl([
         ['Mitarbeiterkreis', `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`],
         ['Gruppe (Auswertung)', esc(PS.catMap[kreisOf(r)])],
-        ['Cluster', esc(clusterOf(r))],
+        ['Cluster', clusterKurzHtml(clusterOf(r))],
         zeigt('labor') && ['Laborbereich', mitLeitung('bereiche', r.labor)],
         zeigt('elab') && r.elab && ['Labor', mitLeitung('labore', r.elab)],
         ...funktionen(PS.raw.einheiten, r.pk).filter(({art}) => zeigt(art === 'labore' ? 'elab' : 'labor')).map(({art, e}) => ['Funktion', `${art === 'labore' ? 'Leitung des Labors' : 'Sprecher*in des Laborbereichs'} ${esc(e.label)}`]),
@@ -79,7 +79,7 @@ export function showPerson(rowNo) {
     planHtml(r) +
     (PS.showWip ? kontoHtml(r) : '') +
     (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map(i => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join('')}</table></section>` : '') +
-    (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map(o => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(', '))}</td><td>${esc(kreisOf(o))}</td><td>${esc(clusterOf(o))}</td><td class="n">${o.vz == null ? '–' : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? 'unbefristet' : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join('')}</table></section>` : '');
+    (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map(o => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(', '))}</td><td>${esc(kreisOf(o))}</td><td>${clusterKurzHtml(clusterOf(o))}</td><td class="n">${o.vz == null ? '–' : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? 'unbefristet' : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join('')}</table></section>` : '');
   $$('#pdBody [data-row]').forEach(el => el.onclick = e => { e.preventDefault(); showPerson(+el.dataset.row); });
   $$('#pdBody [data-plan-edit]').forEach(el => el.onclick = () => { closePerson(); setPlSub('tl'); showTab('forecast'); editPlanItem(+el.dataset.planEdit); });
   $('#pdOverlay').classList.remove('hidden');

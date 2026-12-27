@@ -1,4 +1,4 @@
-// Laborbereiche und Labore: Blätter „Laborbereiche“ und „Labore“ der Personaldatei, Kürzel der Personalliste → voller Name.
+// Cluster, Laborbereiche und Labore: Blätter „Cluster“, „Laborbereiche“ und „Labore“ der Personaldatei, Kürzel der Personalliste → voller Name.
 //
 // Namen im Code: „labor“ steht seit jeher für den Laborbereich, „elab“ (einzelnes Labor) für das Labor darunter.
 import {norm, text} from './util.js';
@@ -8,29 +8,32 @@ import {angabe, istAlt, normH, pnrKey} from './vertrag.js';
 export const einheitKey = v => norm(text(v).replace(/[/&+]/g, ' und '));
 
 const KUERZEL = /^(abkürzung|abkuerzung|kürzel|kuerzel|abk$|kurzname|kurzbezeichnung)/;
-/** Spalten der beiden Blätter: [Feld, Überschrift, Muster auf der vereinheitlichten Überschrift] */
+/** Spalten der Blätter: [Feld, Überschrift, Muster auf der vereinheitlichten Überschrift] */
 export const EINHEITEN_SPALTEN = {
   bereiche: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|laborbereich(name)?$)/], ['leitung', 'Sprecher', /^(sprecher|leitung|laborbereichss?precher)/], ['stellv', 'Stellvertretung', /^(stellv|vertretung)/]],
-  labore: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|labor(name)?$)/], ['leitung', 'Leitung/Sprecher*In', /^(leitung|laborleit|sprecher)/], ['bereich', 'Laborbereich', /^laborbereich/]]
+  labore: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|labor(name)?$)/], ['leitung', 'Leitung/Sprecher*In', /^(leitung|laborleit|sprecher)/], ['bereich', 'Laborbereich', /^laborbereich/]],
+  cluster: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|cluster(name)?$)/]]
 };
-export const EINHEITEN_BLATT = {bereiche: 'Laborbereiche', labore: 'Labore'};
+export const EINHEITEN_BLATT = {bereiche: 'Laborbereiche', labore: 'Labore', cluster: 'Cluster'};
 
-/** Art des Blatts nach seinem Namen, Einzahl oder Mehrzahl: 'bereiche', 'labore' oder null */
-export const einheitenHinweis = blattname => /^laborbereiche?$/.test(normH(blattname)) ? 'bereiche' : /^labore?$/.test(normH(blattname)) ? 'labore' : null;
+/** Art des Blatts nach seinem Namen, Einzahl oder Mehrzahl: 'bereiche', 'labore', 'cluster' oder null */
+export const einheitenHinweis = blattname => /^laborbereiche?$/.test(normH(blattname)) ? 'bereiche' : /^labore?$/.test(normH(blattname)) ? 'labore' : /^clusters?$/.test(normH(blattname)) ? 'cluster' : null;
 
 function spalten(row, art) {
   const map = {}, kopf = row.map(h => istAlt(h) ? '' : normH(h));
   for (const [feld, , re] of EINHEITEN_SPALTEN[art]) { const i = kopf.findIndex((h, j) => h && re.test(h) && !Object.values(map).includes(j)); if (i >= 0) map[feld] = i; }
   return map;
 }
-/** Blatt „Laborbereiche“ oder „Labore“ an Namen und Überschriften erkennen. Heißt das Blatt so, genügen zwei bekannte Spalten;
- *  sonst müssen Abkürzung, Name, Leitung und Laborbereich bzw. Stellvertretung dastehen. Zeilennummern wie in Excel (rows mit Leerzeilen).
+/** Blatt „Laborbereiche“, „Labore“ oder „Cluster“ an Namen und Überschriften erkennen. Heißt das Blatt so, genügen zwei bekannte Spalten;
+ *  sonst müssen Abkürzung, Name, Leitung und Laborbereich bzw. Stellvertretung dastehen. Das Clusterblatt hat nur zwei Spalten,
+ *  deshalb muss „Cluster“ im Blattnamen vorkommen, und eine Liste der Studiengänge darf es nicht sein. Zeilennummern wie in Excel (rows mit Leerzeilen).
  *  Einträge zählen auch dann, wenn einzelne Angaben fehlen; die Lücken meldet die Datenprüfung. */
 export function leseEinheitenblatt(blattname, rows) {
-  const hinweis = einheitenHinweis(blattname);
+  const hinweis = einheitenHinweis(blattname) || (/cluster/.test(normH(blattname)) ? 'cluster' : null);
   for (let z = 0; z < Math.min(rows.length, 10); z++) for (const art of hinweis ? [hinweis] : ['labore', 'bereiche']) {
     const map = spalten(rows[z] || [], art);
     if (hinweis ? !('kz' in map || 'name' in map) || Object.keys(map).length < 2 : Object.keys(map).length < 4) continue;
+    if (art === 'cluster' && rows[z].some(h => /studier|studieng/.test(normH(h)))) continue;
     const liste = [];
     for (let i = z + 1; i < rows.length; i++) {
       const e = {zeile: i + 1};
@@ -54,11 +57,12 @@ export function findeEinheit(blatt, wert) {
 /** Voller Name zu einem Kürzel. Ohne das Blatt bleibt die Angabe, wie sie ist (ältere Dateien nennen den Namen selbst). */
 const klarname = (blatt, wert) => !wert || !blatt ? wert : findeEinheit(blatt, wert)?.label ?? `${wert} (unbekannt)`;
 
-/** Kürzel der Verträge durch die vollen Namen ersetzen; laborKz und elabKz behalten die Angabe der Tabelle.
- *  einheiten = {bereiche, labore} mit den gelesenen Blättern oder leer */
+/** Kürzel der Datensätze (Verträge, Studierende) durch die vollen Namen ersetzen; clusterKz, laborKz und elabKz behalten die Angabe der Tabelle.
+ *  einheiten = {cluster, bereiche, labore} mit den gelesenen Blättern oder leer */
 export function setzeEinheiten(vertraege, einheiten) {
   for (const r of vertraege) {
-    r.laborKz = r.labor; r.elabKz = r.elab;
+    r.clusterKz = r.cluster; r.laborKz = r.labor; r.elabKz = r.elab;
+    r.cluster = klarname(einheiten?.cluster, r.cluster);
     r.labor = klarname(einheiten?.bereiche, r.labor);
     r.elab = klarname(einheiten?.labore, r.elab);
   }

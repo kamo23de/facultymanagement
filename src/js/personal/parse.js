@@ -65,7 +65,7 @@ export function nameMatches(text, r) {
   if (!e.some(w => w.length > 1 && nach.includes(w))) return false;                 // Nachname muss vorkommen
   return e.every(w => alle.includes(w) || (w.length === 1 && alle.some(a => a.startsWith(w))));
 }
-/** Blattart nach dem Blattnamen (nur als Hinweis): 'bereiche', 'labore', 'erm', 'lehre', 'stud', 'pers' oder null. */
+/** Blattart nach dem Blattnamen (nur als Hinweis): 'bereiche', 'labore', 'cluster', 'erm', 'lehre', 'stud', 'pers' oder null. */
 export function sheetHint(sn) {
   const einheit = einheitenHinweis(sn);
   if (einheit) return einheit;
@@ -148,7 +148,7 @@ export function readWorkbook(buf, fileName) {
     for (const s of sheets) { if (pers || !pass(s)) continue; const t = persOf(s); if (t) { pers = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'pers'; } }
     if (pers) break;
   }
-  // Blätter „Laborbereiche“ und „Labore“ (optional), vor den übrigen: „Leitung (Personalnummer)“ sieht sonst wie eine Personalnummer aus
+  // Blätter „Cluster“, „Laborbereiche“ und „Labore“ (optional), vor den übrigen: „Leitung (Personalnummer)“ sieht sonst wie eine Personalnummer aus
   const einheiten = {};
   for (const s of sheets) {
     if (s.kind) continue;
@@ -207,7 +207,6 @@ export function buildRecords() {
     r.laborAlt = angabe(z.laborAlt);   // frühere Angabe des Laborbereichs, nur für die Prüfung der Übertragung
     PS.recs.push(r);
   }
-  setzeEinheiten(PS.recs, PS.raw.einheiten);
   // Studierende
   PS.students = [];
   if (stud) {
@@ -223,6 +222,8 @@ export function buildRecords() {
         artRaw, art, cnw: cnw.v == null ? null : r2(cnw.v), cnwErr: cnw.err, pl: pl.v, plErr: pl.err});
     }
   }
+  setzeEinheiten(PS.recs, PS.raw.einheiten);
+  setzeEinheiten(PS.students, PS.raw.einheiten);   // Cluster: Kürzel und voller Name meinen denselben
   // Ermäßigungen der Lehrverpflichtung (LVVO)
   PS.reductions = [];
   if (erm) {
