@@ -1,14 +1,15 @@
 // Bezeichnungen der Ebenen Laborbereich und Labor nach der Spalte „Typ“ der Blätter „Laborbereiche“ und „Labore“:
-// Ein Eintrag heißt nach seinem Typ (z. B. Dekanat, Team), eine gemischte Liste „Bereich“ bzw. „Labor/Team“.
+// Ein Eintrag heißt nach seinem Typ (z. B. Dekanat, Team). Die Ebene über den Laboren heißt immer „Bereich“,
+// die Ebene der Labore nach ihrem einzigen Typ oder gemischt „Labor/Team“.
 import {text} from './util.js';
 
 /** Dativ der Mehrzahl: „aus mehreren Laborbereichen“, „aus mehreren Dekanaten“ */
 const dativMehrzahl = m => /e$/.test(m) ? m + 'n' : m;
 const maennlich = (name, mehrzahl) => ({name, mehrzahl, dativMehrzahl: dativMehrzahl(mehrzahl), genitiv: `des ${name}s`, keine: `Kein ${name}`, keinem: `keinem ${name}`});
 const weiblich = (name, mehrzahl) => ({name, mehrzahl, dativMehrzahl: dativMehrzahl(mehrzahl), genitiv: `der ${name}`, keine: `Keine ${name}`, keinem: `keiner ${name}`});
-/** Je Blatt die Typen, der erste gilt ohne Angabe; gemischt: Wort für Listen mit mehreren Typen */
+/** Je Blatt die Typen, der erste gilt ohne Angabe; gemischt: Wort für Listen mit mehreren Typen; immer: das Wort gilt auch bei nur einem Typ */
 const WORTE = {
-  bereiche: {typen: [maennlich('Laborbereich', 'Laborbereiche'), weiblich('Werkstatt', 'Werkstätten'), maennlich('Dekanat', 'Dekanate')], gemischt: maennlich('Bereich', 'Bereiche')},
+  bereiche: {typen: [maennlich('Laborbereich', 'Laborbereiche'), weiblich('Werkstatt', 'Werkstätten'), maennlich('Dekanat', 'Dekanate')], gemischt: maennlich('Bereich', 'Bereiche'), immer: true},
   labore: {typen: [maennlich('Labor', 'Labore'), maennlich('Team', 'Teams')], gemischt: {...maennlich('Labor/Team', 'Labore/Teams'), genitiv: 'des Labors/Teams'}}
 };
 const BLATT = {labor: 'bereiche', laborbereich: 'bereiche', bereiche: 'bereiche', elab: 'labore', labore: 'labore'};
@@ -26,12 +27,16 @@ export function setzeTypen(einheiten) {
     return [b, m];
   }));
 }
+/** Vorkommende Typen, ohne namen für alle Einheiten der Datei */
+function typenVon(ebene, namen = null) {
+  const m = EINHEIT_TYPEN[BLATT[ebene]] || new Map();
+  return [...new Set([...(namen || m.keys())].map(n => m.get(n)).filter(Boolean))];
+}
 /** Bezeichnung einer Ebene (labor/laborbereich, elab) für eine Liste von Einheiten, ohne namen für alle der Datei.
  *  Ergebnis: {name, mehrzahl, genitiv, keine, keinem, dativMehrzahl} */
 export function ebenenWort(ebene, namen = null) {
-  const b = BLATT[ebene], m = EINHEIT_TYPEN[b] || new Map(), je = l => [...new Set(l.map(n => m.get(n)).filter(Boolean))];
-  const typen = (namen && je([...namen])) || [], t = typen.length ? typen : je([...m.keys()]);
-  return t.length > 1 ? WORTE[b].gemischt : t[0] || WORTE[b].typen[0];
+  const {gemischt, immer, typen} = WORTE[BLATT[ebene]], da = (namen && typenVon(ebene, namen)) || [], t = da.length ? da : typenVon(ebene);
+  return immer || t.length > 1 ? gemischt : t[0] || typen[0];
 }
 /** Bezeichnung einer einzelnen Einheit; unbekannte Einheiten heißen wie die Ebene ohne Typ */
 export const typWort = (ebene, name) => EINHEIT_TYPEN[BLATT[ebene]]?.get(name) || WORTE[BLATT[ebene]].typen[0];
@@ -40,7 +45,7 @@ const nenntTyp = (wort, name) => name.toLowerCase().includes(wort.name.toLowerCa
 /** Einheit mit Typ für Überschriften und Summenzeilen: „Team Studienbüro“, aber nicht „Labor Labor Optik“ */
 export const typTitel = (ebene, name) => { const w = typWort(ebene, name); return name.startsWith('(') || nenntTyp(w, name) ? name : `${w.name} ${name}`; };
 /** Überschrift einer Gruppe: mit Typ nur, wenn die Datei auf dieser Ebene mehrere Typen kennt und die Einheit im Blatt steht */
-export const gruppenName = (ebene, name) => ebenenWort(ebene) === WORTE[BLATT[ebene]].gemischt && EINHEIT_TYPEN[BLATT[ebene]].has(name) ? typTitel(ebene, name) : name;
+export const gruppenName = (ebene, name) => typenVon(ebene).length > 1 && EINHEIT_TYPEN[BLATT[ebene]].has(name) ? typTitel(ebene, name) : name;
 /** Funktion einer Person: „Leitung des Teams Studienbüro“, „Sprecher*in des Laborbereichs Nord“, „Leitung Labor Optik“ */
 export const leitungsWort = (blatt, name) => blatt === 'bereiche' && typWort(blatt, name) === WORTE.bereiche.typen[0] ? 'Sprecher*in' : 'Leitung';
 export const funktionText = (blatt, name) => { const w = typWort(blatt, name); return `${leitungsWort(blatt, name)} ${nenntTyp(w, name) ? name : `${w.genitiv} ${name}`}`; };

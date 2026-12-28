@@ -1,4 +1,4 @@
-// Globale Suche: Personen, Laborbereiche, Labore, SAP-OE, Professuren
+// Globale Suche: Personen, Bereiche, Labore, SAP-OE, Professuren
 import {$, $$, esc} from '../kern/util.js';
 import {inContract, isActive} from '../kern/vertrag.js';
 import {EBENEN, zeigt} from '../kern/ebenen.js';
@@ -12,14 +12,14 @@ import {closePerson, showPerson} from './ansichten/person.js';
 import {fillClusterSelect} from './ansichten/semester.js';
 import {showTab} from '../main.js';
 
-/* Treffer in Gruppen, in dieser Reihenfolge: Personen, Laborbereiche, Labore, SAP-OE, Professuren
+/* Treffer in Gruppen, in dieser Reihenfolge: Personen, Bereiche, Labore, SAP-OE, Professuren
    (Labore und Professuren nur, wenn die Personalliste sie nennt).
    Personen: Anfang von Nachname, Vorname, „Vorname Name“, „Name, Vorname“ oder Personalnummer.
    Einheiten: Anfang des Namens oder eines Wortes darin („fert“ findet „Labor Fertigungstechnik“).
    Immer ohne Rücksicht auf Groß-/Kleinschreibung und Akzente („muller“ findet „Müller“). Tab vervollständigt wie in der
    Unix-Shell bis zum längsten gemeinsamen Anfang aller Treffer; ist nichts mehr zu ergänzen, springt Tab durch die Liste. */
 export const GS = {items: [], sel: -1, completion: ''};
-export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Laborbereiche', 5], ['elab', 'Labore', 5], ['oe', 'SAP-OE', 5], ['prof', 'Professuren', 5]];
+export const GS_GROUPS = [['person', 'Personen', 8], ['labor', 'Bereiche', 5], ['elab', 'Labore', 5], ['oe', 'SAP-OE', 5], ['prof', 'Professuren', 5]];
 export const gsNorm = t => [...String(t ?? '')].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()[0] || c.toLowerCase()).join('');
 export function gsKeys(r) {
   const nv = [r.name, r.vorname].filter(Boolean).join(', '), vn = [r.vorname, r.name].filter(Boolean).join(' ');

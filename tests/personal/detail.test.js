@@ -52,7 +52,7 @@ test('Auswahl „Laborbereich“ (Stellenplan, Kapazität, Lehrverpflichtung): j
   ], {elemente});
   const $ = get('$'), fill = get('fillLabAuswahl'), html = () => elemente.get('#lvLab').innerHTML;
   assert.equal(fill('lvLab', null, () => true), null);
-  assert.match(html(), /Alle Laborbereiche.*Informatik › Labor 1.*Informatik › Labor 2.*Technik › Labor 3/s);
+  assert.match(html(), /Alle Bereiche.*Informatik › Labor 1.*Informatik › Labor 2.*Technik › Labor 3/s);
   $('#lvLab').value = encodeURIComponent('Informatik\u0000Labor 2');
   assert.equal(fill('lvLab', 'Informatik', r => r.cluster === 'Informatik'), 'Informatik\u0000Labor 2');
   assert.doesNotMatch(html(), /›|Labor 3/, 'mit Cluster-Wahl ohne Clusternamen');
@@ -99,7 +99,7 @@ test('Laborbereich: Personen eines Laborbereichs für das Fenster, ohne Laborber
   S.catMap['Professor/in'] = 'Professor/in';
   const lab = (l) => [...get('labPersonen')('Informatik', l, S.today).map(r => r.name)];
   assert.deepEqual(lab('Labor X'), ['Birke', 'Zeder'], 'nur aktive Verträge des Laborbereichs im Cluster, über Organisationseinheiten hinweg');
-  assert.deepEqual(lab('(ohne Laborbereich)'), ['Ulme']);
+  assert.deepEqual(lab('(ohne Bereich)'), ['Ulme']);
 });
 
 test('Professur: Personen einer Professur für das Fenster, über Laborbereiche und Organisationseinheiten hinweg', () => {

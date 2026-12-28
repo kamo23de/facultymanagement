@@ -450,7 +450,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <div class="gs-box">
         <div class="gs-ghost" aria-hidden="true"><span class="gs-t"></span><span class="gs-c"></span></div>
         <input id="gsInput" type="text" placeholder="Person oder Einheit suchen …  ( / )" autocomplete="off" autocapitalize="off" spellcheck="false"
-          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsList" aria-label="Person oder Einheit suchen" title="Person (Name, Vorname, Personalnummer) oder Einheit, z. B. Laborbereich oder Labor · Tab vervollständigt · ↑/↓ wählen · Enter öffnet">
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsList" aria-label="Person oder Einheit suchen" title="Person (Name, Vorname, Personalnummer) oder Einheit, z. B. Bereich oder Labor · Tab vervollständigt · ↑/↓ wählen · Enter öffnet">
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
@@ -530,7 +530,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
           <tr><td>Name</td><td>voller Name; ihn zeigen Auswahllisten, Überschriften, Summenzeilen, Auswertungen und das Fenster einer Person. In den Zeilen der Personenlisten stehen Cluster als Kürzel</td></tr>
           <tr><td>Sprecher bzw. Leitung/Sprecher*in</td><td>nur Laborbereiche und Labore: Personalnummer</td></tr>
           <tr><td>Stellvertretung</td><td>nur Laborbereiche: Name oder Personalnummer <span class="pill">optional</span></td></tr>
-          <tr><td>Typ</td><td>Laborbereiche: Laborbereich, Werkstatt oder Dekanat; Labore: Labor oder Team. Danach richten sich die Bezeichnungen in allen Ansichten, gemischte Listen heißen „Bereich“ und „Labor/Team“ <span class="pill">optional</span></td></tr>
+          <tr><td>Typ</td><td>Laborbereiche: Laborbereich, Werkstatt oder Dekanat; Labore: Labor oder Team. Danach richten sich die Bezeichnungen in allen Ansichten, die Ebenen selbst heißen „Bereich“ und „Labor“, „Team“ oder „Labor/Team“ <span class="pill">optional</span></td></tr>
           <tr><td>Laborbereich</td><td>nur Labore: Kürzel des Laborbereichs, zu dem das Labor gehört</td></tr>
         </table>
         <p class="note">Ausgeblendete Spalten werden ignoriert. Ausnahme sind Spalten mit dem Zusatz „_alt“: Sie dienen nur der Prüfung.</p>
@@ -660,7 +660,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="SAP-OE" aria-label="SAP-OE" data-ebene="oe"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl hidden" id="plClCtl">Cluster <select id="plCl" data-inhalt></select></label>
-        <label class="ctl hidden" id="plLabCtl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="plLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="plLabCtl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="plLab" data-inhalt></select></label>
         <label class="ctl hidden" id="plElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="plElab" data-inhalt></select></label>
         <label class="ctl hidden" id="plProfCtl" data-ebene="prof">Professur <select id="plProf" data-inhalt></select></label>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
@@ -808,7 +808,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="card">
       <div class="row">
         <label class="ctl">Cluster <select id="tlCluster" data-inhalt></select></label>
-        <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="tlLab" data-inhalt></select></label>
+        <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="tlLab" data-inhalt></select></label>
         <label class="ctl hidden" id="tlElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="tlElab" data-inhalt></select></label>
         <label class="ctl" data-ebene="oe">SAP-OE <select id="tlOE" data-inhalt></select></label>
         <label class="ctl hidden" id="tlProfCtl" data-ebene="prof">Professur <select id="tlProf" data-inhalt></select></label>
@@ -898,7 +898,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
 <!-- ================= Detailansicht ================= -->
 <section class="view pp" id="v-detail">
   <div class="card">
-    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="dtLab" data-inhalt></select></label>
+    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="dtLab" data-inhalt></select></label>
         <label class="ctl hidden" id="dtElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="dtElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="dtOE" data-inhalt></select></label><label class="ctl hidden" id="dtProfCtl" data-ebene="prof">Professur <select id="dtProf" data-inhalt></select></label></div>
     <h2 id="dtRatioTitle">Betreuungsverhältnis</h2>
     <p class="sub" id="dtRatioSub" data-inhalt></p>
@@ -906,7 +906,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="scroll" id="dtRatioTable" data-inhalt></div>
   </div>
   <div class="card" id="dtLabCard">
-    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Laborbereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab" data-wort="labor">Laborbereich</option><option value="elab" data-wort="elab">Labor</option></select></label></div>
+    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Bereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab" data-wort="labor">Bereich</option><option value="elab" data-wort="elab">Labor</option></select></label></div>
     <p class="sub" id="dtLabSub" data-inhalt></p>
     <div class="legend" id="lgLab" data-inhalt></div>
     <div class="chartbox" id="dtLabBox" style="height:260px"><canvas id="cLab"></canvas></div>
@@ -919,7 +919,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <input type="search" id="dtSearch" placeholder="Suche: Name, Pers.-Nr., Einheit, Tarif …" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);min-width:260px">
       <label class="ctl"><input type="checkbox" id="dtAll"> auch ausgelaufene und künftige Verträge</label>
       <label class="ctl"><input type="checkbox" id="dtSoon"> nur Ausscheiden (Vertragsende/Ruhestand) in den nächsten 12 Monaten</label>
-      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab" data-wort="labor">Laborbereich</button><button data-v="elab" class="hidden" data-wort="elab">Labor</button></span></span>
+      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab" data-wort="labor">Bereich</button><button data-v="elab" class="hidden" data-wort="elab">Labor</button></span></span>
       <button id="dtCsv">Liste als CSV speichern</button>
       <button id="dtExpand">Erweitern ▸</button>
       <button id="dtOpen">Alle auf-/zuklappen</button>
@@ -966,7 +966,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   </div>
   <div class="card"><h2>Kapazität je Cluster – Tabelle</h2><div class="scroll" id="capClTable" data-inhalt></div></div>
   <div class="card" id="capOeCard">
-    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="capLab" data-inhalt></select></label>
+    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="capLab" data-inhalt></select></label>
         <label class="ctl hidden" id="capElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="capElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="capOE" data-inhalt></select></label><label class="ctl hidden" id="capProfCtl" data-ebene="prof">Professur <select id="capProf" data-inhalt></select></label></span></div>
     <p class="sub">Lehrangebot in LVS je Semester. Dargestellt sind nur Cluster und <span id="capOeArt">SAP-OE</span> mit Lehrangebot über 0. Die Liste ist nach Cluster gegliedert; Klick auf einen Cluster klappt ihn auf oder zu.</p>
     <div class="legend" id="lgCapOe" data-inhalt></div>
@@ -1008,7 +1008,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="row">
       <label class="ctl">Stichtag <select id="lvWhen" data-inhalt></select></label>
       <label class="ctl">Cluster <select id="lvCluster" data-inhalt></select></label>
-      <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="lvLab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="lvLab" data-inhalt></select></label>
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
@@ -1732,7 +1732,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var maennlich = (name2, mehrzahl) => ({ name: name2, mehrzahl, dativMehrzahl: dativMehrzahl(mehrzahl), genitiv: `des ${name2}s`, keine: `Kein ${name2}`, keinem: `keinem ${name2}` });
   var weiblich = (name2, mehrzahl) => ({ name: name2, mehrzahl, dativMehrzahl: dativMehrzahl(mehrzahl), genitiv: `der ${name2}`, keine: `Keine ${name2}`, keinem: `keiner ${name2}` });
   var WORTE = {
-    bereiche: { typen: [maennlich("Laborbereich", "Laborbereiche"), weiblich("Werkstatt", "Werkstätten"), maennlich("Dekanat", "Dekanate")], gemischt: maennlich("Bereich", "Bereiche") },
+    bereiche: { typen: [maennlich("Laborbereich", "Laborbereiche"), weiblich("Werkstatt", "Werkstätten"), maennlich("Dekanat", "Dekanate")], gemischt: maennlich("Bereich", "Bereiche"), immer: true },
     labore: { typen: [maennlich("Labor", "Labore"), maennlich("Team", "Teams")], gemischt: { ...maennlich("Labor/Team", "Labore/Teams"), genitiv: "des Labors/Teams" } }
   };
   var BLATT = { labor: "bereiche", laborbereich: "bereiche", bereiche: "bereiche", elab: "labore", labore: "labore" };
@@ -1749,10 +1749,13 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       return [b, m];
     }));
   }
+  function typenVon(ebene, namen = null) {
+    const m = EINHEIT_TYPEN[BLATT[ebene]] || /* @__PURE__ */ new Map();
+    return [...new Set([...namen || m.keys()].map((n) => m.get(n)).filter(Boolean))];
+  }
   function ebenenWort(ebene, namen = null) {
-    const b = BLATT[ebene], m = EINHEIT_TYPEN[b] || /* @__PURE__ */ new Map(), je = (l) => [...new Set(l.map((n) => m.get(n)).filter(Boolean))];
-    const typen = namen && je([...namen]) || [], t = typen.length ? typen : je([...m.keys()]);
-    return t.length > 1 ? WORTE[b].gemischt : t[0] || WORTE[b].typen[0];
+    const { gemischt, immer, typen } = WORTE[BLATT[ebene]], da = namen && typenVon(ebene, namen) || [], t = da.length ? da : typenVon(ebene);
+    return immer || t.length > 1 ? gemischt : t[0] || typen[0];
   }
   var typWort = (ebene, name2) => EINHEIT_TYPEN[BLATT[ebene]]?.get(name2) || WORTE[BLATT[ebene]].typen[0];
   var nenntTyp = (wort, name2) => name2.toLowerCase().includes(wort.name.toLowerCase());
@@ -1760,7 +1763,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const w = typWort(ebene, name2);
     return name2.startsWith("(") || nenntTyp(w, name2) ? name2 : `${w.name} ${name2}`;
   };
-  var gruppenName = (ebene, name2) => ebenenWort(ebene) === WORTE[BLATT[ebene]].gemischt && EINHEIT_TYPEN[BLATT[ebene]].has(name2) ? typTitel(ebene, name2) : name2;
+  var gruppenName = (ebene, name2) => typenVon(ebene).length > 1 && EINHEIT_TYPEN[BLATT[ebene]].has(name2) ? typTitel(ebene, name2) : name2;
   var leitungsWort = (blatt, name2) => blatt === "bereiche" && typWort(blatt, name2) === WORTE.bereiche.typen[0] ? "Sprecher*in" : "Leitung";
   var funktionText = (blatt, name2) => {
     const w = typWort(blatt, name2);
@@ -5567,7 +5570,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   }
 
   // src/js/personal/einheitenpruefung.js
-  var ART = { bereiche: "Laborbereich", labore: "Labor", cluster: "Cluster" };
+  var ART = { bereiche: "Bereich", labore: "Labor", cluster: "Cluster" };
   var FELD_KZ = { bereiche: "laborKz", labore: "elabKz", cluster: "clusterKz" };
   var nm = (r) => [r.vorname, r.name].filter(Boolean).join(" ") || "Person";
   var gruppiere = (l, key) => {
@@ -5616,7 +5619,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         const t = [...new Map(recs.filter((r) => r.pk && (r.pk === pnrKey(e.stellv) || nameMatches(e.stellv, r))).map((r) => [r.pk, r])).values()];
         if (t.length !== 1) add("W", `${was}: Stellvertretung unklar`, ref(e), "Stellvertretung", t.length ? `„${e.stellv}“ passt zu mehreren Personen: ${t.slice(0, 4).map((r) => `${nm(r)} (Pers.-Nr. ${r.pnr})`).join(", ")}${t.length > 4 ? " …" : ""}.` : `„${e.stellv}“ kommt im Personalblatt nicht vor.`);
       }
-      if (art === "labore" && zeigt("labor") && e.bereich && bereiche && !findeEinheit(bereiche, e.bereich)) add("E", "Labor: Laborbereich unbekannt", ref(e), "Laborbereich", `Laborbereich „${e.bereich}“ von „${e.label}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, e.bereich)}`);
+      if (art === "labore" && zeigt("labor") && e.bereich && bereiche && !findeEinheit(bereiche, e.bereich)) add("E", "Labor: Bereich unbekannt", ref(e), "Laborbereich", `Bereich „${e.bereich}“ von „${e.label}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, e.bereich)}`);
       const feld = FELD_KZ[art];
       if (feld.slice(0, -2) in PS.colMap && !recs.some((r) => findeEinheit(blatt, r[feld]) === e)) add("I", `${was} ohne Personen`, ref(e), was, `„${e.label}“ ist keiner Person zugeordnet.`);
     }
@@ -5632,11 +5635,11 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     for (const r of recs) {
       const laeuft = r.ende == null || r.ende >= T, lab = findeEinheit(labore, r.elabKz), ber = findeEinheit(bereiche, r.laborKz);
       const heimat = lab?.bereich ? findeEinheit(bereiche, lab.bereich) : null;
-      if (mitLab2 && laeuft && !r.laborKz && "labor" in PS.colMap) add("E", "Laborbereich fehlt", r, "Laborbereich", `Die Person ist ${ebenenWort("labor").keinem} zugeordnet.` + (heimat && mitElab2 ? ` Zu „${lab.label}“ gehört ${mitKz(heimat)}.` : ""));
+      if (mitLab2 && laeuft && !r.laborKz && "labor" in PS.colMap) add("E", "Bereich fehlt", r, "Laborbereich", `Die Person ist ${ebenenWort("labor").keinem} zugeordnet.` + (heimat && mitElab2 ? ` Zu „${lab.label}“ gehört ${mitKz(heimat)}.` : ""));
       if (mitElab2 && laeuft && !r.elabKz && "elab" in PS.colMap) add("E", "Labor fehlt", r, "Labor", `Die Person ist ${ebenenWort("elab").keinem} zugeordnet.`);
-      if (mitLab2 && r.laborKz && bereiche && !ber) add("E", "Laborbereich unbekannt", r, "Laborbereich", `„${r.laborKz}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, r.laborKz)}`);
+      if (mitLab2 && r.laborKz && bereiche && !ber) add("E", "Bereich unbekannt", r, "Laborbereich", `„${r.laborKz}“ steht nicht im Blatt „${bereiche.blatt}“.${aehnlich(bereiche, r.laborKz)}`);
       if (mitElab2 && r.elabKz && labore && !lab) add("E", "Labor unbekannt", r, "Labor", `„${r.elabKz}“ steht nicht im Blatt „${labore.blatt}“.${aehnlich(labore, r.elabKz)}`);
-      if (mitLab2 && mitElab2 && heimat && ber && heimat !== ber) add("E", "Labor passt nicht zum Laborbereich", r, "Labor", `„${lab.label}“ (${typWort("elab", lab.label).name}) gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
+      if (mitLab2 && mitElab2 && heimat && ber && heimat !== ber) add("E", "Labor passt nicht zum Bereich", r, "Labor", `„${lab.label}“ (${typWort("elab", lab.label).name}) gehört zu ${mitKz(heimat)}, eingetragen ist ${mitKz(ber)}.`);
     }
   }
   function pruefeClusterblatt({ cluster }, recs, add) {
@@ -5661,12 +5664,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     for (const l of gruppiere(recs.filter((r) => r.laborAlt), (r) => einheitKey(r.laborAlt)).values()) {
       const alt = l[0].laborAlt, neu = haeufigste(l.map((r) => r.laborKz)), direkt = findeEinheit(bereiche, alt);
       const ziel = direkt || findeEinheit(bereiche, neu[0]?.[0]);
-      add("I", "Übertragung Laborbereich: Übersicht", null, "Laborbereich_alt", `„${alt}“ → ${neu.map(([k, n]) => `${k} (${n})`).join(", ") || "keine Angabe"}` + (direkt ? "" : ". Der alte Name steht nicht im Blatt der Laborbereiche; bitte die Zuordnung prüfen") + ".");
+      add("I", "Übertragung Bereich: Übersicht", null, "Laborbereich_alt", `„${alt}“ → ${neu.map(([k, n]) => `${k} (${n})`).join(", ") || "keine Angabe"}` + (direkt ? "" : ". Der alte Name steht nicht im Blatt „Laborbereiche“; bitte die Zuordnung prüfen") + ".");
       if (!ziel) continue;
       for (const r of l) {
         const ist = findeEinheit(bereiche, r.laborKz);
-        if (ist && ist !== ziel) add("E", "Laborbereich weicht von Laborbereich_alt ab", r, "Laborbereich", `Bisher „${r.laborAlt}“, jetzt ${mitKz(ist)}. Erwartet ist ${mitKz(ziel)}.`);
-        else if (!r.laborKz && r.ende != null && r.ende < PS.today) add("W", "Laborbereich nicht übertragen", r, "Laborbereich", `Bisher „${r.laborAlt}“, jetzt ohne Angabe. Der Vertrag ist ausgelaufen.`);
+        if (ist && ist !== ziel) add("E", "Bereich weicht von Laborbereich_alt ab", r, "Laborbereich", `Bisher „${r.laborAlt}“, jetzt ${mitKz(ist)}. Erwartet ist ${mitKz(ziel)}.`);
+        else if (!r.laborKz && r.ende != null && r.ende < PS.today) add("W", "Bereich nicht übertragen", r, "Laborbereich", `Bisher „${r.laborAlt}“, jetzt ohne Angabe. Der Vertrag ist ausgelaufen.`);
       }
     }
   }
@@ -5683,7 +5686,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     pruefePersonen(E, recs, add);
     if (mitLab2 && bereiche && "labor" in PS.colMap) {
       if ("laborAlt" in PS.colMap) pruefeUebertragung(E, recs, add);
-      else add("I", "Übertragung Laborbereich: nicht geprüft", null, "Laborbereich_alt", "Ohne Spalte „Laborbereich_alt“ lässt sich nicht prüfen, ob die Laborbereiche richtig übertragen wurden.");
+      else add("I", "Übertragung Bereich: nicht geprüft", null, "Laborbereich_alt", "Ohne Spalte „Laborbereich_alt“ lässt sich nicht prüfen, ob die Bereiche richtig übertragen wurden.");
     }
     if (mitElab2 && "elab" in PS.colMap && "cluster" in PS.colMap) pruefeCluster(E, recs, add);
     if (mitElab2 && zeigt("oe") && "elab" in PS.colMap) for (const [oe, l] of gruppiere(recs.filter((r) => r.elabKz && (r.ende == null || r.ende >= PS.today)), (r) => r.oe)) {
@@ -6610,7 +6613,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
 
   // src/js/personal/search.js
   var GS = { items: [], sel: -1, completion: "" };
-  var GS_GROUPS = [["person", "Personen", 8], ["labor", "Laborbereiche", 5], ["elab", "Labore", 5], ["oe", "SAP-OE", 5], ["prof", "Professuren", 5]];
+  var GS_GROUPS = [["person", "Personen", 8], ["labor", "Bereiche", 5], ["elab", "Labore", 5], ["oe", "SAP-OE", 5], ["prof", "Professuren", 5]];
   var gsNorm = (t) => [...String(t ?? "")].map((c) => c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()[0] || c.toLowerCase()).join("");
   function gsKeys(r) {
     const nv = [r.name, r.vorname].filter(Boolean).join(", "), vn = [r.vorname, r.name].filter(Boolean).join(" ");

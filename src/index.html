@@ -61,7 +61,7 @@
       <div class="gs-box">
         <div class="gs-ghost" aria-hidden="true"><span class="gs-t"></span><span class="gs-c"></span></div>
         <input id="gsInput" type="text" placeholder="Person oder Einheit suchen …  ( / )" autocomplete="off" autocapitalize="off" spellcheck="false"
-          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsList" aria-label="Person oder Einheit suchen" title="Person (Name, Vorname, Personalnummer) oder Einheit, z. B. Laborbereich oder Labor · Tab vervollständigt · ↑/↓ wählen · Enter öffnet">
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gsList" aria-label="Person oder Einheit suchen" title="Person (Name, Vorname, Personalnummer) oder Einheit, z. B. Bereich oder Labor · Tab vervollständigt · ↑/↓ wählen · Enter öffnet">
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
@@ -141,7 +141,7 @@
           <tr><td>Name</td><td>voller Name; ihn zeigen Auswahllisten, Überschriften, Summenzeilen, Auswertungen und das Fenster einer Person. In den Zeilen der Personenlisten stehen Cluster als Kürzel</td></tr>
           <tr><td>Sprecher bzw. Leitung/Sprecher*in</td><td>nur Laborbereiche und Labore: Personalnummer</td></tr>
           <tr><td>Stellvertretung</td><td>nur Laborbereiche: Name oder Personalnummer <span class="pill">optional</span></td></tr>
-          <tr><td>Typ</td><td>Laborbereiche: Laborbereich, Werkstatt oder Dekanat; Labore: Labor oder Team. Danach richten sich die Bezeichnungen in allen Ansichten, gemischte Listen heißen „Bereich“ und „Labor/Team“ <span class="pill">optional</span></td></tr>
+          <tr><td>Typ</td><td>Laborbereiche: Laborbereich, Werkstatt oder Dekanat; Labore: Labor oder Team. Danach richten sich die Bezeichnungen in allen Ansichten, die Ebenen selbst heißen „Bereich“ und „Labor“, „Team“ oder „Labor/Team“ <span class="pill">optional</span></td></tr>
           <tr><td>Laborbereich</td><td>nur Labore: Kürzel des Laborbereichs, zu dem das Labor gehört</td></tr>
         </table>
         <p class="note">Ausgeblendete Spalten werden ignoriert. Ausnahme sind Spalten mit dem Zusatz „_alt“: Sie dienen nur der Prüfung.</p>
@@ -271,7 +271,7 @@
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="SAP-OE" aria-label="SAP-OE" data-ebene="oe"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl hidden" id="plClCtl">Cluster <select id="plCl" data-inhalt></select></label>
-        <label class="ctl hidden" id="plLabCtl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="plLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="plLabCtl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="plLab" data-inhalt></select></label>
         <label class="ctl hidden" id="plElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="plElab" data-inhalt></select></label>
         <label class="ctl hidden" id="plProfCtl" data-ebene="prof">Professur <select id="plProf" data-inhalt></select></label>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
@@ -419,7 +419,7 @@
     <div class="card">
       <div class="row">
         <label class="ctl">Cluster <select id="tlCluster" data-inhalt></select></label>
-        <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="tlLab" data-inhalt></select></label>
+        <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="tlLab" data-inhalt></select></label>
         <label class="ctl hidden" id="tlElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="tlElab" data-inhalt></select></label>
         <label class="ctl" data-ebene="oe">SAP-OE <select id="tlOE" data-inhalt></select></label>
         <label class="ctl hidden" id="tlProfCtl" data-ebene="prof">Professur <select id="tlProf" data-inhalt></select></label>
@@ -509,7 +509,7 @@
 <!-- ================= Detailansicht ================= -->
 <section class="view pp" id="v-detail">
   <div class="card">
-    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="dtLab" data-inhalt></select></label>
+    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="dtLab" data-inhalt></select></label>
         <label class="ctl hidden" id="dtElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="dtElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="dtOE" data-inhalt></select></label><label class="ctl hidden" id="dtProfCtl" data-ebene="prof">Professur <select id="dtProf" data-inhalt></select></label></div>
     <h2 id="dtRatioTitle">Betreuungsverhältnis</h2>
     <p class="sub" id="dtRatioSub" data-inhalt></p>
@@ -517,7 +517,7 @@
     <div class="scroll" id="dtRatioTable" data-inhalt></div>
   </div>
   <div class="card" id="dtLabCard">
-    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Laborbereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab" data-wort="labor">Laborbereich</option><option value="elab" data-wort="elab">Labor</option></select></label></div>
+    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Bereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab" data-wort="labor">Bereich</option><option value="elab" data-wort="elab">Labor</option></select></label></div>
     <p class="sub" id="dtLabSub" data-inhalt></p>
     <div class="legend" id="lgLab" data-inhalt></div>
     <div class="chartbox" id="dtLabBox" style="height:260px"><canvas id="cLab"></canvas></div>
@@ -530,7 +530,7 @@
       <input type="search" id="dtSearch" placeholder="Suche: Name, Pers.-Nr., Einheit, Tarif …" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);min-width:260px">
       <label class="ctl"><input type="checkbox" id="dtAll"> auch ausgelaufene und künftige Verträge</label>
       <label class="ctl"><input type="checkbox" id="dtSoon"> nur Ausscheiden (Vertragsende/Ruhestand) in den nächsten 12 Monaten</label>
-      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab" data-wort="labor">Laborbereich</button><button data-v="elab" class="hidden" data-wort="elab">Labor</button></span></span>
+      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab" data-wort="labor">Bereich</button><button data-v="elab" class="hidden" data-wort="elab">Labor</button></span></span>
       <button id="dtCsv">Liste als CSV speichern</button>
       <button id="dtExpand">Erweitern ▸</button>
       <button id="dtOpen">Alle auf-/zuklappen</button>
@@ -577,7 +577,7 @@
   </div>
   <div class="card"><h2>Kapazität je Cluster – Tabelle</h2><div class="scroll" id="capClTable" data-inhalt></div></div>
   <div class="card" id="capOeCard">
-    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="capLab" data-inhalt></select></label>
+    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="capLab" data-inhalt></select></label>
         <label class="ctl hidden" id="capElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="capElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="capOE" data-inhalt></select></label><label class="ctl hidden" id="capProfCtl" data-ebene="prof">Professur <select id="capProf" data-inhalt></select></label></span></div>
     <p class="sub">Lehrangebot in LVS je Semester. Dargestellt sind nur Cluster und <span id="capOeArt">SAP-OE</span> mit Lehrangebot über 0. Die Liste ist nach Cluster gegliedert; Klick auf einen Cluster klappt ihn auf oder zu.</p>
     <div class="legend" id="lgCapOe" data-inhalt></div>
@@ -619,7 +619,7 @@
     <div class="row">
       <label class="ctl">Stichtag <select id="lvWhen" data-inhalt></select></label>
       <label class="ctl">Cluster <select id="lvCluster" data-inhalt></select></label>
-      <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="lvLab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="lvLab" data-inhalt></select></label>
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>

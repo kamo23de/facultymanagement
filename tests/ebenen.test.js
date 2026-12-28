@@ -50,11 +50,11 @@ for (const [id, name] of [['labor', 'Laborbereich'], ['elab', 'Labor'], ['oe', '
 
 test('Labor abgewählt: seine Prüfungen entfallen, die übrigen bleiben', () => {
   const {get, PS} = lade(), art = () => new Set(PS.issues.map(i => i.check));
-  assert.ok(art().has('Labor fehlt') && art().has('Laborbereich weicht von Laborbereich_alt ab'));
+  assert.ok(art().has('Labor fehlt') && art().has('Bereich weicht von Laborbereich_alt ab'));
   get('wechsleEbene')('elab', false);
   assert.deepEqual([...art()].filter(c => /^Labor\b/.test(c)), []);
   assert.ok(!PS.issues.some(i => i.sheet === 'Labore'));
-  assert.ok(art().has('Laborbereich fehlt') && art().has('Laborbereich weicht von Laborbereich_alt ab'));
+  assert.ok(art().has('Bereich fehlt') && art().has('Bereich weicht von Laborbereich_alt ab'));
 });
 
 test('Tabellen unter dem Cluster folgen der feinsten eingeschalteten Ebene', () => {
