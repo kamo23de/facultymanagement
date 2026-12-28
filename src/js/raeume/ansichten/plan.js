@@ -4,6 +4,7 @@ import {S} from '../../kern/state.js';
 import {zeigt} from '../../kern/ebenen.js';
 import {sortAttr, sortiere, tabelleHtml} from '../../kern/liste.js';
 import {einheitenText} from '../../kern/personal.js';
+import {ebenenWort} from '../../kern/typ.js';
 import {nutzungById} from '../raum.js';
 import {raumRang} from '../model.js';
 import {aenderungen, betroffen, istWeg, planBelegung, planStellen, zuordnungen} from '../plan.js';
@@ -42,14 +43,14 @@ export function renderPlan() {
     .filter(lab => mitRaum({cl: P.cl, lab})).sort((a, b) => a.localeCompare(b, 'de'));
   if (P.lab && !labs.includes(P.lab)) P.lab = '';
   $('#plLabCtl').classList.toggle('hidden', !zeigt('labor') || !zu.some(z => z.pl?.laborbereich));
-  $('#plLab').innerHTML = '<option value="">Alle Laborbereiche</option>' + labs.map(c => `<option${c === P.lab ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#plLab').innerHTML = `<option value="">Alle ${ebenenWort('labor').mehrzahl}</option>` + labs.map(c => `<option${c === P.lab ? ' selected' : ''}>${esc(c)}</option>`).join('');
   // Labore des gewählten Clusters und Laborbereichs, nur, wenn die Personalliste sie nennt
   const imBereich = pl => (!P.cl || pl.cluster === P.cl) && (!P.lab || pl.laborbereich === P.lab);
   const elabs = [...new Set(zu.filter(z => zeigt('elab') && z.pl?.elab && imBereich(z.pl)).map(z => z.pl.elab))]
     .filter(elab => mitRaum({cl: P.cl, lab: P.lab, elab})).sort((a, b) => a.localeCompare(b, 'de'));
   if (P.elab && !elabs.includes(P.elab)) P.elab = '';
   $('#plElabCtl').classList.toggle('hidden', !zeigt('elab') || !zu.some(z => z.pl?.elab));
-  $('#plElab').innerHTML = '<option value="">Alle Labore</option>' + elabs.map(c => `<option${c === P.elab ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  $('#plElab').innerHTML = `<option value="">Alle ${ebenenWort('elab').mehrzahl}</option>` + elabs.map(c => `<option${c === P.elab ? ' selected' : ''}>${esc(c)}</option>`).join('');
   // Professuren nur, wenn die Personalliste sie nennt; angeboten werden die der darüber gewählten Einheiten
   const mitProf = zeigt('prof') && zu.some(z => z.pl?.professur);
   const profs = [...new Set(zu.filter(z => mitProf && z.pl?.professur && imBereich(z.pl) && (!P.elab || z.pl.elab === P.elab)).map(z => z.pl.professur))]

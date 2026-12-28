@@ -1,6 +1,7 @@
 // Rechenkern: aktive Verträge, Ruhen, Teilruhen, Vertretungen, Stichtagsbestand
 import {esc, nf0, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, isVertretung, pnrKey, restShare} from '../kern/vertrag.js';
+import {leitungsWort} from '../kern/typ.js';
 import {nf1} from './util.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
@@ -64,5 +65,5 @@ export function leitungText(art, name) {
   if (!e) return '';
   const r = e.pk && PS.recs.find(x => x.pk === e.pk), stellv = e.stellv && (PS.recs.find(x => x.pk && x.pk === pnrKey(e.stellv)) || e.stellv);
   const nm = x => typeof x === 'string' ? x : [x.vorname, x.name].filter(Boolean).join(' ');
-  return [e.pk && `${art === 'labore' ? 'Leitung' : 'Sprecher*in'}: ${r ? nm(r) : `Personalnummer ${e.leitung} (nicht gefunden)`}`, stellv && `Stellvertretung: ${nm(stellv)}`].filter(Boolean).join(' · ');
+  return [e.pk && `${leitungsWort(art, name)}: ${r ? nm(r) : `Personalnummer ${e.leitung} (nicht gefunden)`}`, stellv && `Stellvertretung: ${nm(stellv)}`].filter(Boolean).join(' · ');
 }

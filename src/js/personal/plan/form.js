@@ -1,6 +1,7 @@
 // Planung: Formular für Planmaßnahmen
 import {$, esc, r2} from '../../kern/util.js';
 import {zeigt} from '../../kern/ebenen.js';
+import {ebenenWort} from '../../kern/typ.js';
 import {fmtD, isoD, parseIso, semIdx, semStart} from '../util.js';
 import {PS} from '../state.js';
 import {clusterOf, kreisOf} from '../parse.js';
@@ -31,8 +32,8 @@ export function openPlanForm(mode, ctx) {
     body = `<div class="pf">${f('Bezeichnung', `<input type="text" id="pfLabel" value="${esc(it.label || pre.label || 'Neue Stelle')}">`)}
       ${f('Mitarbeiterkreis', `<select id="pfKreis">${kreisOpts}</select>`)}
       ${f('Cluster', `<select id="pfCluster">${clOpts}</select>`)}
-      ${f('Laborbereich', `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name des Laborbereichs">`, 'Auswahl aus dem gewählten Cluster', 'labor')}
-      ${mitLabor() ? f('Labor', `<select id="pfElab"></select><input type="text" id="pfElabNeu" class="hidden" placeholder="Name des Labors">`, 'Auswahl aus dem gewählten Cluster', 'elab') : ''}
+      ${f(ebenenWort('labor').name, `<select id="pfLab"></select><input type="text" id="pfLabNeu" class="hidden" placeholder="Name ${ebenenWort('labor').genitiv}">`, 'Auswahl aus dem gewählten Cluster', 'labor')}
+      ${mitLabor() ? f(ebenenWort('elab').name, `<select id="pfElab"></select><input type="text" id="pfElabNeu" class="hidden" placeholder="Name ${ebenenWort('elab').genitiv}">`, 'Auswahl aus dem gewählten Cluster', 'elab') : ''}
       ${f('SAP-OE', `<select id="pfOe"></select><input type="text" id="pfOeNeu" class="hidden" placeholder="Name der SAP-OE">`, 'Auswahl aus dem gewählten Cluster', 'oe')}
       ${mitProfessur() ? f('Professur', `<select id="pfProf"></select><input type="text" id="pfProfNeu" class="hidden" placeholder="Name der Professur">`, 'Auswahl aus dem gewählten Cluster', 'prof') : ''}
       ${f('Beginn', dateIn('pfBeginn', it.beginn ?? pre.beginn ?? semStart(semIdx(PS.today) + 1)))}
@@ -69,7 +70,7 @@ export function openPlanForm(mode, ctx) {
 }
 /** Vorbelegung aus dem Stellenplan-Filter „Laborbereich“, wenn er zum Cluster der Stelle passt */
 const tlLabor = cl => { const v = $('#tlLab').value ? decodeURIComponent($('#tlLab').value) : ''; const [c, l] = v.split('\u0000');
-  return v && c === cl && l !== '(ohne Laborbereich)' ? l : ''; };
+  return v && c === cl && !l.startsWith('(ohne ') ? l : ''; };
 /** Vorbelegung aus dem Stellenplan-Filter „SAP-OE“, wenn es sie im Cluster der Stelle gibt */
 const tlOE = cl => { const v = $('#tlOE').value ? decodeURIComponent($('#tlOE').value) : '';
   return v && usedBase().some(r => clusterOf(r) === cl && r.oe === v) ? v : ''; };

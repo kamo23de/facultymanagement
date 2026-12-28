@@ -141,6 +141,7 @@
           <tr><td>Name</td><td>voller Name; ihn zeigen Auswahllisten, Überschriften, Summenzeilen, Auswertungen und das Fenster einer Person. In den Zeilen der Personenlisten stehen Cluster als Kürzel</td></tr>
           <tr><td>Sprecher bzw. Leitung/Sprecher*in</td><td>nur Laborbereiche und Labore: Personalnummer</td></tr>
           <tr><td>Stellvertretung</td><td>nur Laborbereiche: Name oder Personalnummer <span class="pill">optional</span></td></tr>
+          <tr><td>Typ</td><td>Laborbereiche: Laborbereich, Werkstatt oder Dekanat; Labore: Labor oder Team. Danach richten sich die Bezeichnungen in allen Ansichten, gemischte Listen heißen „Bereich“ und „Labor/Team“ <span class="pill">optional</span></td></tr>
           <tr><td>Laborbereich</td><td>nur Labore: Kürzel des Laborbereichs, zu dem das Labor gehört</td></tr>
         </table>
         <p class="note">Ausgeblendete Spalten werden ignoriert. Ausnahme sind Spalten mit dem Zusatz „_alt“: Sie dienen nur der Prüfung.</p>
@@ -217,7 +218,7 @@
   <p class="note hidden" id="nuLeer">Dafür wird die Personalliste gebraucht. Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p>
   <div id="nuInhalt">
     <div class="row"><div class="seg" id="nuSeg" data-inhalt></div></div>
-    <p class="note hidden" id="nuOhneLabor">Die Ebene Labor fehlt hier, weil bei keiner Person ein Labor gelesen wurde. Die Datenprüfung nennt den Grund, zum Beispiel eine fehlende Spalte „Labore“ oder Formeln ohne Ergebnis.</p>
+    <p class="note hidden" id="nuOhneLabor">Die Ebene <span data-wort="elab">Labor</span> fehlt hier, weil bei keiner Person ein Eintrag gelesen wurde. Die Datenprüfung nennt den Grund, zum Beispiel eine fehlende Spalte „Labore“ oder Formeln ohne Ergebnis.</p>
     <div class="kpis" id="nuKpis" data-inhalt></div>
     <div class="card"><h2>Einheiten</h2><p class="sub">Die Einheit eines Raums folgt allein aus den Personen, die dort sitzen, und ihrem Eintrag in der Personalliste. Die Fläche eines Raums verteilt sich gleichmäßig auf seine Arbeitsplätze; teilen sich mehrere Einheiten einen Raum, zählt jede ihren Anteil. In der Summe zählt jeder Raum einmal. Ein Klick auf eine Einheit zeigt darunter ihre Räume und Personen, ein Klick auf einen Balken die Grafik vergrößert.</p><div class="scroll hoch" id="nuTable" data-inhalt></div></div>
     <div class="card" id="nuListeCard"><h2 id="nuTitel" data-inhalt></h2><p class="note">Gesamtfläche und Arbeitsplätze gelten für den ganzen Raum und stehen deshalb bei jeder Person des Raums. Der Flächenanteil ist die Gesamtfläche geteilt durch die Arbeitsplätze, bei Überbelegung durch die genutzten Plätze.</p><div class="scroll hoch" id="nuListe" data-inhalt></div></div>
@@ -270,8 +271,8 @@
       <details><summary>Neue Person anlegen</summary><div class="plneu"><input id="plNn" placeholder="Nachname" aria-label="Nachname"><input id="plVn" placeholder="Vorname" aria-label="Vorname"><input id="plOe" placeholder="SAP-OE" aria-label="SAP-OE" data-ebene="oe"><button id="plNeu">Anlegen</button></div></details></div>
     <div class="card"><div class="row"><h2>Räume mit Arbeitsplätzen</h2>
         <label class="ctl hidden" id="plClCtl">Cluster <select id="plCl" data-inhalt></select></label>
-        <label class="ctl hidden" id="plLabCtl" data-ebene="labor">Laborbereich <select id="plLab" data-inhalt></select></label>
-        <label class="ctl hidden" id="plElabCtl" data-ebene="elab">Labor <select id="plElab" data-inhalt></select></label>
+        <label class="ctl hidden" id="plLabCtl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="plLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="plElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="plElab" data-inhalt></select></label>
         <label class="ctl hidden" id="plProfCtl" data-ebene="prof">Professur <select id="plProf" data-inhalt></select></label>
         <label class="ctl">Gebäude <select id="plGeb" data-inhalt></select></label>
         <input type="search" id="plRaum" placeholder="Raum, Person, Einheit" aria-label="Raum suchen">
@@ -418,8 +419,8 @@
     <div class="card">
       <div class="row">
         <label class="ctl">Cluster <select id="tlCluster" data-inhalt></select></label>
-        <label class="ctl" data-ebene="labor">Laborbereich <select id="tlLab" data-inhalt></select></label>
-        <label class="ctl hidden" id="tlElabCtl" data-ebene="elab">Labor <select id="tlElab" data-inhalt></select></label>
+        <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="tlLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="tlElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="tlElab" data-inhalt></select></label>
         <label class="ctl" data-ebene="oe">SAP-OE <select id="tlOE" data-inhalt></select></label>
         <label class="ctl hidden" id="tlProfCtl" data-ebene="prof">Professur <select id="tlProf" data-inhalt></select></label>
         <label class="ctl">Gliedern nach <select id="tlGroup"><option value="oe">SAP-OE</option></select></label>
@@ -508,15 +509,15 @@
 <!-- ================= Detailansicht ================= -->
 <section class="view pp" id="v-detail">
   <div class="card">
-    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor">Laborbereich <select id="dtLab" data-inhalt></select></label>
-        <label class="ctl hidden" id="dtElabCtl" data-ebene="elab">Labor <select id="dtElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="dtOE" data-inhalt></select></label><label class="ctl hidden" id="dtProfCtl" data-ebene="prof">Professur <select id="dtProf" data-inhalt></select></label></div>
+    <div class="row"><label class="ctl">Cluster <select id="dtCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="dtLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="dtElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="dtElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="dtOE" data-inhalt></select></label><label class="ctl hidden" id="dtProfCtl" data-ebene="prof">Professur <select id="dtProf" data-inhalt></select></label></div>
     <h2 id="dtRatioTitle">Betreuungsverhältnis</h2>
     <p class="sub" id="dtRatioSub" data-inhalt></p>
     <div class="ratio-row" id="dtRatio" data-inhalt></div>
     <div class="scroll" id="dtRatioTable" data-inhalt></div>
   </div>
   <div class="card" id="dtLabCard">
-    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Laborbereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab">Laborbereich</option><option value="elab">Labor</option></select></label></div>
+    <div class="row" style="justify-content:space-between"><h2 id="dtLabTitle" style="margin:0">Professuren und Mitarbeitende je Laborbereich</h2><label class="ctl hidden" id="dtEbeneCtl">Vergleich nach <select id="dtEbene"><option value="lab" data-wort="labor">Laborbereich</option><option value="elab" data-wort="elab">Labor</option></select></label></div>
     <p class="sub" id="dtLabSub" data-inhalt></p>
     <div class="legend" id="lgLab" data-inhalt></div>
     <div class="chartbox" id="dtLabBox" style="height:260px"><canvas id="cLab"></canvas></div>
@@ -529,7 +530,7 @@
       <input type="search" id="dtSearch" placeholder="Suche: Name, Pers.-Nr., Einheit, Tarif …" style="font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-primary);min-width:260px">
       <label class="ctl"><input type="checkbox" id="dtAll"> auch ausgelaufene und künftige Verträge</label>
       <label class="ctl"><input type="checkbox" id="dtSoon"> nur Ausscheiden (Vertragsende/Ruhestand) in den nächsten 12 Monaten</label>
-      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab">Laborbereich</button><button data-v="elab" class="hidden">Labor</button></span></span>
+      <span class="ctl">Gliedern nach <span class="seg" id="dtGroup"><button data-v="kreis" class="on">Mitarbeiterkreis</button><button data-v="lab" data-wort="labor">Laborbereich</button><button data-v="elab" class="hidden" data-wort="elab">Labor</button></span></span>
       <button id="dtCsv">Liste als CSV speichern</button>
       <button id="dtExpand">Erweitern ▸</button>
       <button id="dtOpen">Alle auf-/zuklappen</button>
@@ -576,8 +577,8 @@
   </div>
   <div class="card"><h2>Kapazität je Cluster – Tabelle</h2><div class="scroll" id="capClTable" data-inhalt></div></div>
   <div class="card" id="capOeCard">
-    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor">Laborbereich <select id="capLab" data-inhalt></select></label>
-        <label class="ctl hidden" id="capElabCtl" data-ebene="elab">Labor <select id="capElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="capOE" data-inhalt></select></label><label class="ctl hidden" id="capProfCtl" data-ebene="prof">Professur <select id="capProf" data-inhalt></select></label></span></div>
+    <div class="row" style="justify-content:space-between"><h2 id="capOeTitel" style="margin:0">Verfügbare Kapazität je SAP-OE</h2><span class="row" style="margin:0"><label class="ctl">Cluster <select id="capCluster" data-inhalt></select></label><label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="capLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="capElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="capElab" data-inhalt></select></label><label class="ctl" data-ebene="oe">SAP-OE <select id="capOE" data-inhalt></select></label><label class="ctl hidden" id="capProfCtl" data-ebene="prof">Professur <select id="capProf" data-inhalt></select></label></span></div>
     <p class="sub">Lehrangebot in LVS je Semester. Dargestellt sind nur Cluster und <span id="capOeArt">SAP-OE</span> mit Lehrangebot über 0. Die Liste ist nach Cluster gegliedert; Klick auf einen Cluster klappt ihn auf oder zu.</p>
     <div class="legend" id="lgCapOe" data-inhalt></div>
     <div class="chartbox" id="capOeBox" style="height:300px"><canvas id="cCapOe"></canvas></div>
@@ -618,8 +619,8 @@
     <div class="row">
       <label class="ctl">Stichtag <select id="lvWhen" data-inhalt></select></label>
       <label class="ctl">Cluster <select id="lvCluster" data-inhalt></select></label>
-      <label class="ctl" data-ebene="labor">Laborbereich <select id="lvLab" data-inhalt></select></label>
-        <label class="ctl hidden" id="lvElabCtl" data-ebene="elab">Labor <select id="lvElab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Laborbereich</span> <select id="lvLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
     </div>

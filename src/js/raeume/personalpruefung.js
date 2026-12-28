@@ -4,6 +4,7 @@ import {vertragSpalte} from '../kern/vertrag.js';
 import {einheitKey} from '../kern/labor.js';
 import {zeigt} from '../kern/ebenen.js';
 import {leseVertraege, raumEinheiten, vollName} from '../kern/personal.js';
+import {ebenenWort} from '../kern/typ.js';
 import {ohneRaum} from './forecast.js';
 
 const T_LISTE = 'Personalliste';
@@ -57,7 +58,7 @@ export function pruefePersonal(raw, raeume, personal, abgl, heute, add) {
       else if (q.ruhtBis != null) pe('I', {p, r}, `${vollName(p)}: Beschäftigung ruht bis ${datumText(q.ruhtBis)}. Der Arbeitsplatz zählt weiter als belegt.`);
     }
     const bereiche = zeigt('labor') ? raumEinheiten(r, 'laborbereich') : [];
-    if (new Set(bereiche.map(einheitKey)).size > 1) add('I', T_ABGL, 'pe', r.personen[0].zeilen[0], r.label, `Personen aus mehreren Laborbereichen nutzen den Raum: ${bereiche.join(', ')}. Die Fläche wird aufgeteilt.`);
+    if (new Set(bereiche.map(einheitKey)).size > 1) add('I', T_ABGL, 'pe', r.personen[0].zeilen[0], r.label, `Personen aus mehreren ${ebenenWort('labor', bereiche).dativMehrzahl} nutzen den Raum: ${bereiche.join(', ')}. Die Fläche wird aufgeteilt.`);
   }
   // Professur: Flächenliste gegen die Personen im Raum
   const mitProf = raeume.filter(r => r.professurFl);

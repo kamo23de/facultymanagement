@@ -60,7 +60,7 @@ test('Labor abgewählt: seine Prüfungen entfallen, die übrigen bleiben', () =>
 test('Tabellen unter dem Cluster folgen der feinsten eingeschalteten Ebene', () => {
   const {get} = lade(), fein = () => get('feinsteEinheit')()?.name ?? null, namen = [fein()];
   for (const id of ['oe', 'elab', 'labor']) { get('wechsleEbene')(id, false); namen.push(fein()); }
-  assert.deepEqual(namen, ['SAP-OE', 'Labor', 'Laborbereich', null]);
+  assert.deepEqual(namen, ['SAP-OE', 'Labor/Team', 'Bereich', null]);
   const unter = () => plain(get('einheitenUnterCluster')().map(e => e.id));
   assert.deepEqual(unter(), []);
   for (const id of ['oe', 'labor']) get('wechsleEbene')(id, true);

@@ -113,15 +113,20 @@ plZeile({Personalnummer: '00200002', Name: 'Robinie', Vorname: 'Toni', Mitarbeit
 plZeile({Personalnummer: '00100001', Name: 'Salweide', Vorname: 'Robin', Mitarbeiterkreis: 'MTV', 'VZÄ': 1, Vertragsart: 'Zeitvertrag', Beginn: '01.11.2026', ...einheit('Dekanat')});   // doppelte Nummer, ohne Ende und ohne Raum
 
 // Laborbereiche und Labore als Kürzel mit eigenen Blättern. Die frühere Spalte mit den vollen Namen heißt „Laborbereich_alt“ und ist ausgeblendet
-const L_BEREICHE = [['Abkürzung', 'Name', 'Sprecher', 'Stellvertretung'], ['MBN', 'Musterbereich Nord', '00100017', 'Buche, Chris'], ['MBS', 'Musterbereich Süd', '00200001', 'Muster, Maxi'],   // Stellvertretung unbekannt
-  ['MBW', 'Musterbereich West', '00100086', null], ['DEK', 'Dekanat', '00100125', null]];
-const L_LABORE = [['Abkürzung', 'Name', 'Leitung/Sprecher*In', 'Laborbereich'], ['MES', 'Labor Messtechnik', '00100017', 'MBN'], ['OPT', 'Labor Optik', '00100005', 'MBN'], ['WST', 'Labor Werkstoffe', '00100014', 'MBN'],
-  ['ROB', 'Labor Robotik', '00200001', 'MBS'], ['ANT', 'Labor Antriebstechnik', '00100068', 'MBS'], [null, 'Labor Regelungstechnik', '00100050', 'MBS'],   // ohne Abkürzung
-  ['DAT', 'Labor Datenbanken', '00100086', 'MBW'], ['NET', 'Labor Netze', '00999999', 'MBW'], ['MED', 'Labor Medien', null, 'MBW'], ['DEK', 'Dekanat', '00100125', 'DEK']];   // NET: unbekannte Nummer, MED: ohne Leitung
+// Typ leer: gilt als Laborbereich bzw. Labor (die Datenprüfung nennt es als Hinweis)
+const L_BEREICHE = [['Abkürzung', 'Name', 'Sprecher', 'Stellvertretung', 'Typ'], ['MBN', 'Musterbereich Nord', '00100017', 'Buche, Chris', 'Laborbereich'], ['MBS', 'Musterbereich Süd', '00200001', 'Muster, Maxi', 'Laborbereich'],   // Stellvertretung unbekannt
+  ['MBW', 'Musterbereich West', '00100086', null, null], ['DEK', 'Dekanat', '00100125', null, 'Dekanat'], ['MEL', 'Mechanik und Elektronik', '00100127', null, 'Werkstatt']];
+const L_LABORE = [['Abkürzung', 'Name', 'Leitung/Sprecher*In', 'Laborbereich', 'Typ'], ['MES', 'Labor Messtechnik', '00100017', 'MBN', 'Labor'], ['OPT', 'Labor Optik', '00100005', 'MBN', 'Labor'], ['WST', 'Labor Werkstoffe', '00100014', 'MBN', 'Labor'],
+  ['ROB', 'Labor Robotik', '00200001', 'MBS', 'Labor'], ['ANT', 'Labor Antriebstechnik', '00100068', 'MBS', 'Labor'], [null, 'Labor Regelungstechnik', '00100050', 'MBS', 'Labor'],   // ohne Abkürzung
+  ['DAT', 'Labor Datenbanken', '00100086', 'MBW', 'Labor'], ['NET', 'Labor Netze', '00999999', 'MBW', 'Labor'], ['MED', 'Labor Medien', null, 'MBW', null],   // NET: unbekannte Nummer, MED: ohne Leitung
+  ['STU', 'Studienbüro', '00100125', 'DEK', 'Team'], ['FIN', 'Finanzen und Personal', '00100124', 'DEK', 'Team'], ['FER', 'Fertigung', '00100127', 'MEL', 'Team']];
+const WERKSTATT = ['00100127', '00100130', '00100133'];   // Personen der Werkstatt, sonst wie das Dekanat
 const S_ALT = KOPF_PL.indexOf('Laborbereich'), S_OE = KOPF_PL.indexOf('SAP-OE'), S_LB = KOPF_PL.length, S_LAB = S_LB + 1;
 for (const r of pl.slice(1)) {
-  const oe = r[S_OE], kz = L_BEREICHE.find(b => b[1] === 'Dekanat' ? oe === b[1] : oe.includes(b[1]))[0];
-  const lab = L_LABORE.filter(l => l[3] === kz)[kz === 'DEK' ? 0 : Math.floor('ABCDEF'.indexOf(oe.split(' ')[1]) / 2)];
+  const oe = r[S_OE], werkstatt = WERKSTATT.includes(r[KOPF_PL.indexOf('Personalnummer')]);
+  const kz = werkstatt ? 'MEL' : L_BEREICHE.find(b => b[1] === 'Dekanat' ? oe === b[1] : oe.includes(b[1]))[0];
+  if (werkstatt) r[S_ALT] = 'Mechanik und Elektronik';
+  const lab = L_LABORE.filter(l => l[3] === kz)[werkstatt ? 0 : kz === 'DEK' ? (r[KOPF_PL.indexOf('Mitarbeiterkreis')] === 'MTV' ? 1 : 0) : Math.floor('ABCDEF'.indexOf(oe.split(' ')[1]) / 2)];
   r[S_LB] = r[S_ALT] ? kz : null;
   r[S_LAB] = lab[0] || lab[1];   // ohne Kürzel steht der volle Name da
 }

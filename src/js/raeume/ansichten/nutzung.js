@@ -3,7 +3,8 @@ import {$, datumText, esc, nf0, pct, qm, sumBy} from '../../kern/util.js';
 import {S} from '../../kern/state.js';
 import {zeigt} from '../../kern/ebenen.js';
 import {tabelleHtml} from '../../kern/liste.js';
-import {pebenen, pfadNote, platzNutzung, vollName} from '../../kern/personal.js';
+import {pebenen, pfadNote, platzNutzung, vollName, wortFuer} from '../../kern/personal.js';
+import {gruppenName} from '../../kern/typ.js';
 import {raumRang} from '../model.js';
 import {freiwerdend} from '../forecast.js';
 
@@ -49,11 +50,11 @@ export function renderNutzung() {
     fuss: `<tr class="tot"><td>Summe</td>${[nf0.format(personenZahl(alle)), nf0.format(raeumeZahl(alle)), nf0.format(plaetze.length), qm(sumBy(alle, x => x.flaeche)), nf0.format(sumBy(gs, g => g.frei))].map(x => `<td class="n">${x}</td>`).join('')}</tr>`});
   $('#nuListeCard').classList.toggle('hidden', !N.wahl);
   if (!N.wahl) return;
-  $('#nuTitel').textContent = N.wahl;
+  $('#nuTitel').textContent = ['laborbereich', 'elab'].includes(N.ebene) && !istRest(N.wahl) ? gruppenName(N.ebene, N.wahl) : N.wahl;
   // Dazu die nächstfeinere Ebene und immer das Labor; mehr Spalten passen nicht nebeneinander
   $('#nuListe').innerHTML = tabelleHtml('nutzungListe', [{id: 'raum', t: 'Raum', nw: true, w: x => raumRang(x.r), z: x => `<b>${esc(x.r.label)}</b>`}, {id: 'bez', t: 'Bezeichnung', w: x => x.r.name}, {id: 'person', t: 'Person', w: x => x.p ? vollName(x.p) : null},
     {id: 'kreis', t: 'Mitarbeiterkreis', w: x => x.pl?.kreis},
-    ...ebenen.filter((e, i) => e.id !== N.ebene && (e.id === 'elab' || i === ebenen.indexOf(ebene) + 1) && m.get(N.wahl).some(x => x.pl?.[e.id])).map(e => ({id: e.id, t: e.name, w: x => x.pl?.[e.id]})),
+    ...ebenen.filter((e, i) => e.id !== N.ebene && (e.id === 'elab' || i === ebenen.indexOf(ebene) + 1) && m.get(N.wahl).some(x => x.pl?.[e.id])).map(e => ({id: e.id, t: wortFuer(e, m.get(N.wahl).map(x => x.pl?.[e.id])), w: x => x.pl?.[e.id]})),
     {id: 'bis', t: 'Nutzung bis', nw: true, w: x => x.pl?.bis, z: x => x.pl ? datumText(x.pl.bis) : '–'}, {id: 'flaeche', t: 'Fläche (Anteil)', n: true, w: x => x.flaeche || null, z: x => x.flaeche ? qm(x.flaeche) : '–'},
     {id: 'gesamt', t: 'Gesamtfläche Raum', n: true, w: x => x.r.flaeche, z: x => x.r.flaeche == null ? '–' : qm(x.r.flaeche) + (istGeteilt(x.r) ? `<br><span class="note">Anteil an ${qm(x.r.flaecheGanz)}</span>` : '')},
     {id: 'soll', t: 'Arbeitsplätze vorhanden', n: true, w: x => x.r.soll, z: x => x.r.soll ?? '–'}, {id: 'genutzt', t: 'Arbeitsplätze genutzt', n: true, w: x => x.genutzt, z: x => x.genutzt ?? '–'}],

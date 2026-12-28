@@ -8,9 +8,11 @@ Funktionen und Rechenregeln, übernommen aus der Personalplanung. Das Rahmenwerk
 
 **Blatt Cluster (optional):** Abkürzung, Name. Auswahllisten, Überschriften, Summenzeilen, Auswertungen und das Fenster einer Person zeigen den vollen Namen; die Zeilen der Personenlisten, auch in der Detailansicht, nur die Abkürzung (voller Name als Tooltip). Laborbereiche stehen in den Zeilen der Detailansicht und der Fenster mit Personenlisten ebenfalls als Abkürzung. Ohne das Blatt gilt die Angabe der Tabelle überall.
 
-**Blatt Laborbereiche (optional):** Abkürzung, Name, Sprecher (Personalnummer), Stellvertretung (Name oder Personalnummer, darf leer sein)
+**Blatt Laborbereiche (optional):** Abkürzung, Name, Sprecher (Personalnummer), Stellvertretung (Name oder Personalnummer, darf leer sein), Typ (optional: Laborbereich, Werkstatt, Dekanat)
 
-**Blatt Labore (optional):** Abkürzung, Name, Leitung/Sprecher*In (Personalnummer), Laborbereich (Abkürzung des Laborbereichs)
+**Blatt Labore (optional):** Abkürzung, Name, Leitung/Sprecher*In (Personalnummer), Laborbereich (Abkürzung des Laborbereichs), Typ (optional: Labor, Team)
+
+Der Typ bestimmt die Bezeichnungen in allen Ansichten: einzelne Einheiten heißen nach ihrem Typ, gemischte Listen „Bereich“ und „Labor/Team“. Ein leerer Typ ist ein Hinweis, es gelten „Laborbereich“ und „Labor“; ein unbekannter Typ ist ein Fehler.
 
 Zu diesen Blättern und Spalten meldet die Datenprüfung (`src/js/personal/einheitenpruefung.js`):
 

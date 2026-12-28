@@ -8,10 +8,10 @@ import {angabe, istAlt, normH, pnrKey} from './vertrag.js';
 export const einheitKey = v => norm(text(v).replace(/[/&+]/g, ' und '));
 
 const KUERZEL = /^(abkürzung|abkuerzung|kürzel|kuerzel|abk$|kurzname|kurzbezeichnung)/;
-/** Spalten der Blätter: [Feld, Überschrift, Muster auf der vereinheitlichten Überschrift] */
+/** Spalten der Blätter („Typ“ ist optional, siehe typ.js): [Feld, Überschrift, Muster auf der vereinheitlichten Überschrift] */
 export const EINHEITEN_SPALTEN = {
-  bereiche: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|laborbereich(name)?$)/], ['leitung', 'Sprecher', /^(sprecher|leitung|laborbereichss?precher)/], ['stellv', 'Stellvertretung', /^(stellv|vertretung)/]],
-  labore: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|labor(name)?$)/], ['leitung', 'Leitung/Sprecher*In', /^(leitung|laborleit|sprecher)/], ['bereich', 'Laborbereich', /^laborbereich/]],
+  bereiche: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|laborbereich(name)?$)/], ['leitung', 'Sprecher', /^(sprecher|leitung|laborbereichss?precher)/], ['stellv', 'Stellvertretung', /^(stellv|vertretung)/], ['typ', 'Typ', /^typ/]],
+  labore: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|labor(name)?$)/], ['leitung', 'Leitung/Sprecher*In', /^(leitung|laborleit|sprecher)/], ['bereich', 'Laborbereich', /^laborbereich/], ['typ', 'Typ', /^typ/]],
   cluster: [['kz', 'Abkürzung', KUERZEL], ['name', 'Name', /^(name|bezeichnung|cluster(name)?$)/]]
 };
 export const EINHEITEN_BLATT = {bereiche: 'Laborbereiche', labore: 'Labore', cluster: 'Cluster'};
@@ -32,7 +32,7 @@ export function leseEinheitenblatt(blattname, rows) {
   const hinweis = einheitenHinweis(blattname) || (/cluster/.test(normH(blattname)) ? 'cluster' : null);
   for (let z = 0; z < Math.min(rows.length, 10); z++) for (const art of hinweis ? [hinweis] : ['labore', 'bereiche']) {
     const map = spalten(rows[z] || [], art);
-    if (hinweis ? !('kz' in map || 'name' in map) || Object.keys(map).length < 2 : Object.keys(map).length < 4) continue;
+    if (hinweis ? !('kz' in map || 'name' in map) || Object.keys(map).length < 2 : Object.keys(map).filter(f => f !== 'typ').length < 4) continue;
     if (art === 'cluster' && rows[z].some(h => /studier|studieng/.test(normH(h)))) continue;
     const liste = [];
     for (let i = z + 1; i < rows.length; i++) {

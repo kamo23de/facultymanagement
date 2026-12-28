@@ -3,6 +3,7 @@ import {parseDate, parseNum, r2} from '../kern/util.js';
 import {angabe, mapHeaders, normH, pnrKey, VERTRAG_SPALTEN, vertragAus, VERTRAGSANGABEN} from '../kern/vertrag.js';
 import {blattZeilen, LESEN} from '../kern/blatt.js';
 import {einheitenHinweis, leseEinheitenblatt, setzeEinheiten} from '../kern/labor.js';
+import {setzeTypen} from '../kern/typ.js';
 import {css, parseSemester} from './util.js';
 import {CATS, PS} from './state.js';
 import {grundKey, lehrartKey, LVVO_FASSUNGEN, nichtAnwesend, parseLvvoGruppe} from './lvvo.js';
@@ -223,6 +224,7 @@ export function buildRecords() {
     }
   }
   setzeEinheiten(PS.recs, PS.raw.einheiten);
+  setzeTypen(PS.raw.einheiten);
   setzeEinheiten(PS.students, PS.raw.einheiten);   // Cluster: Kürzel und voller Name meinen denselben
   // Ermäßigungen der Lehrverpflichtung (LVVO)
   PS.reductions = [];

@@ -1,11 +1,12 @@
 // Ansicht Kapazität
 import {$, $$, esc, nf0, r2} from '../../kern/util.js';
 import {inRestPeriod, isActive} from '../../kern/vertrag.js';
+import {typTitel} from '../../kern/typ.js';
 import {css, fmtD, nf1, pctR, semIdx, semLabel, semStart, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterList, isPartlyResting, used} from '../model.js';
-import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, labSort, oeOf, profOf} from './detail.js';
+import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labSort, labTitel, oeOf, profOf} from './detail.js';
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {axis, barDs, charts, endLabels, legendHtml, mkChart} from '../charts.js';
@@ -123,17 +124,18 @@ export function renderCapacity() {
     options: {indexAxis: 'y', layout: {padding: {right: 50}}, scales: {x: axis({stacked: true, beginAtZero: true, title: {display: true, text: 'LVS je Semester'}}), y: axis({stacked: true, grid: {display: false}})},
       plugins: {tooltip: {mode: 'index', filter: x => x.raw > 0, callbacks: {label: c => ` ${c.dataset.label}: ${fmtS(c.raw)} LVS`, footer: it => 'Summe: ' + fmtS(os[oeShown[it[0].dataIndex]].sws) + ' LVS'}}}}});
   const oeCl = [...new Set(oeShown.map(k => k.split('\u0000')[0]))];
-  const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen ${E?.genitiv} anzeigen"><td>${esc(k.split('\u0000')[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? '' : nf1.format(share) + ' %'}</td></tr>`;
-  const headO = `<tr><th>${E?.name}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
+  const rowO = (k, st, share) => `<tr class="click" data-capoe="${encodeURIComponent(k)}" tabindex="0" title="Personen ${E?.wort([k.split('\u0000')[1]]).genitiv} anzeigen"><td>${esc(k.split('\u0000')[1])}</td><td class="n">${st.teach}</td><td class="n">${st.support}</td>${CAP_GROUPS.map(([k]) => `<td class="n">${fmtS(st[k])}</td>`).join('')}<td class="n"><b>${fmtS(st.sws)}</b></td><td class="n">${fmtS(st.year)}</td><td class="n">${share == null ? '' : nf1.format(share) + ' %'}</td></tr>`;
+  const namen = l => l.map(k => k.split('\u0000')[1]), zahl = l => { const w = E?.wort(namen(l)); return `${l.length} ${l.length === 1 ? w?.name : w?.mehrzahl}`; };
+  const headO = l => `<tr><th>${E?.wort(namen(l)).name}</th><th class="n">Lehrende</th><th class="n">unterstützend</th>${CAP_GROUPS.map(([, l, cat]) => `<th class="n"><span class="sw" style="background:${catColor(cat)}"></span>${l} (LVS)</th>`).join('')}<th class="n">LVS je Semester</th><th class="n">Lehrangebot je Jahr</th><th class="n">Anteil am Cluster</th></tr>`;
   const offen = c => CAP_OPEN.has(c) ? CAP_OPEN.get(c) : oeCl.length === 1 || !!cf;
-  $('#capOeTable').innerHTML = !oeCl.length ? `<p class="note">${E?.keine} mit Lehrangebot am Stichtag${lf ? ` im Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${ef ? ` im Labor ${esc(ef)}` : ''}${oef ? ` in ${esc(oef)}` : ''}${pf ? ` für die Professur ${esc(pf)}` : ''}.</p>` :
+  $('#capOeTable').innerHTML = !oeCl.length ? `<p class="note">${E?.keine} mit Lehrangebot am Stichtag${lf ? ` in ${esc(labTitel(lf, !cf))}` : ''}${ef ? ` in ${esc(typTitel('elab', ef))}` : ''}${oef ? ` in ${esc(oef)}` : ''}${pf ? ` für die Professur ${esc(pf)}` : ''}.</p>` :
     `<div class="row" style="margin-bottom:8px"><button data-cap-all="1">Alle aufklappen</button><button data-cap-all="0">Alle zuklappen</button>` +
-    `<span class="note">${oeShown.length} ${oeShown.length === 1 ? E?.name : E?.mehrzahl} mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${lf ? ` · nur Laborbereich ${esc(labLabel(lf, !cf))}` : ''}${ef ? ` · nur Labor ${esc(ef)}` : ''}${oef ? ` · nur ${esc(oef)}` : ''}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
+    `<span class="note">${zahl(oeShown)} mit Lehrangebot in ${oeCl.length} ${oeCl.length === 1 ? 'Cluster' : 'Clustern'}${lf ? ` · nur ${esc(labTitel(lf, !cf))}` : ''}${ef ? ` · nur ${esc(typTitel('elab', ef))}` : ''}${oef ? ` · nur ${esc(oef)}` : ''}${pf ? ` · nur Professur ${esc(pf)}` : ''}</span></div>` +
     oeCl.map(c => {
       const cst = capStats(oeAct.filter(r => clusterOf(r) === c), D, Q), keys = oeShown.filter(k => k.startsWith(c + '\u0000'));
       return `<details class="kreis" data-cluster="${esc(c)}"${offen(c) ? ' open' : ''}><summary><b>${clusterLink(c, D)}</b>` +
-        `<span class="ksum">${keys.length} ${keys.length === 1 ? E?.name : E?.mehrzahl} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary>` +
-        `<div style="overflow-x:auto"><table>${headO}${keys.map(k => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join('')}</table></div></details>`;
+        `<span class="ksum">${zahl(keys)} · ${cst.teach} Lehrende · ${fmtS(cst.sws)} LVS je Semester · Lehrangebot je Jahr ${fmtS(cst.year)}</span></summary>` +
+        `<div style="overflow-x:auto"><table>${headO(keys)}${keys.map(k => rowO(k, os[k], pctR(os[k].sws, cst.sws))).join('')}</table></div></details>`;
     }).join('');
   $$('#capOeTable details[data-cluster]').forEach(d => d.addEventListener('toggle', () => CAP_OPEN.set(d.dataset.cluster, d.open)));
   // Klick auf eine SAP-OE: Personen als Overlay (wie in Betreuung & WiMi)
