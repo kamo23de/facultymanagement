@@ -45,8 +45,8 @@ test('Kürzel des Laborbereichs für die Personalliste; ohne Kürzel im Blatt de
 
 test('Fehlende Zuordnung ist ein Fehler, bei ausgelaufenen Verträgen nicht', () => {
   const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', null, 'OPT'), person('0004', 'Erle', '', 'NO', null), person('0005', 'Esche', '', null, null, {ende: '31.12.2024'})]});
-  assert.equal(befunde('Laborbereich fehlt', 'E').length, 1);
-  assert.match(befunde('Laborbereich fehlt')[0], /Zu „Labor Optik“ gehört NO \(Bereich Nord\)/);
+  assert.equal(befunde('Bereich fehlt', 'E').length, 1);
+  assert.match(befunde('Bereich fehlt')[0], /Zu „Labor Optik“ gehört NO \(Bereich Nord\)/);
   assert.equal(befunde('Labor fehlt', 'E').length, 1);
 });
 
@@ -54,8 +54,8 @@ test('Unbekanntes Kürzel und Labor eines anderen Laborbereichs sind Fehler', ()
   const {befunde, rec} = lade({personen: [...GUT, person('0003', 'Eibe', '', 'SU', 'ROBO'), person('0004', 'Erle', '', 'NO', 'ROB'), person('0005', 'Esche', '', 'XX', 'opt')]});
   assert.match(befunde('Labor unbekannt', 'E')[0], /„ROBO“ steht nicht im Blatt „Labore“\. Gemeint ist vielleicht ROB \(Labor Robotik\)/);
   assert.equal(rec('0003').elab, 'ROBO (unbekannt)');
-  assert.equal(befunde('Labor passt nicht zum Laborbereich', 'E').length, 1);
-  assert.equal(befunde('Laborbereich unbekannt', 'E').length, 1);
+  assert.equal(befunde('Labor passt nicht zum Bereich', 'E').length, 1);
+  assert.equal(befunde('Bereich unbekannt', 'E').length, 1);
   assert.equal(rec('0005').elab, 'Labor Optik', 'Groß- und Kleinschreibung zählt nicht');
 });
 
@@ -74,31 +74,31 @@ test('Leitung und Stellvertretung: unbekannt, ausgeschieden, andere Einheit; dop
   const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', 'NO', 'OPT', {ende: '31.12.2024'})],
     bereiche: [BEREICHE[0], ['NO', 'Bereich Nord', '0099', 'Niemand, Nie'], ['SU', 'Bereich Süd/Mitte', 'Buche', null]],
     labore: [...LABORE, ['ROB', 'Labor Zwei', '0003', 'ZZ'], ['DRI', 'Labor Drei', '0001', 'NO']]});
-  assert.equal(befunde('Laborbereich: Sprecher*in nicht gefunden', 'E').length, 2);
-  assert.match(befunde('Laborbereich: Sprecher*in nicht gefunden')[1], /Der Name passt zu Kim Buche \(Pers\.-Nr\. 0002\)/);
-  assert.equal(befunde('Laborbereich: Stellvertretung unklar', 'W').length, 1);
+  assert.equal(befunde('Bereich: Sprecher*in nicht gefunden', 'E').length, 2);
+  assert.match(befunde('Bereich: Sprecher*in nicht gefunden')[1], /Der Name passt zu Kim Buche \(Pers\.-Nr\. 0002\)/);
+  assert.equal(befunde('Bereich: Stellvertretung unklar', 'W').length, 1);
   assert.equal(befunde('Labor: Leitung nicht mehr beschäftigt', 'W').length, 1);
   assert.equal(befunde('Labor: Leitung aus anderer Einheit', 'W').length, 1);
   assert.equal(befunde('Labor: Abkürzung doppelt', 'E').length, 2);
-  assert.equal(befunde('Labor: Laborbereich unbekannt', 'E').length, 1);
+  assert.equal(befunde('Labor: Bereich unbekannt', 'E').length, 1);
   assert.equal(befunde('Labor ohne Personen', 'I').length, 2);
 });
 
 test('Übertragung aus „Laborbereich_alt“: Abweichung ist ein Fehler, dazu eine Übersicht je altem Namen', () => {
   const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', 'Bereich Nord', 'SU', 'ROB'),
     ...['0004', '0005'].map(n => person(n, 'Erle' + n, 'Alter Name', 'SU', 'ROB')), person('0006', 'Esche', 'Alter Name', 'NO', 'OPT')]});
-  const l = befunde('Laborbereich weicht von Laborbereich_alt ab', 'E');
+  const l = befunde('Bereich weicht von Laborbereich_alt ab', 'E');
   assert.equal(l.length, 2);
   assert.match(l[0], /Bisher „Bereich Nord“, jetzt SU .*Erwartet ist NO/);
   assert.match(l[1], /Bisher „Alter Name“, jetzt NO .*Erwartet ist SU/, 'umbenannt: das häufigste Kürzel gilt');
-  const u = befunde('Übertragung Laborbereich: Übersicht', 'I');
+  const u = befunde('Übertragung Bereich: Übersicht', 'I');
   assert.ok(u.some(m => m.startsWith('„Bereich Nord“ → NO (1), SU (1)')) && u.some(m => m.includes('„Alter Name“ → SU (2), NO (1)') && m.includes('steht nicht im Blatt')));
 });
 
 test('Ausgeblendete Spalten werden ignoriert und genannt; „_alt“ dient auch ausgeblendet der Prüfung', () => {
   const personen = [...GUT, person('0003', 'Eibe', 'Bereich Nord', 'SU', 'ROB')];
   const alt = lade({personen, versteckt: ['Laborbereich_alt', 'Organisationseinheit']});
-  assert.equal(alt.befunde('Laborbereich weicht von Laborbereich_alt ab', 'E').length, 1);
+  assert.equal(alt.befunde('Bereich weicht von Laborbereich_alt ab', 'E').length, 1);
   assert.deepEqual(alt.befunde('Ausgeblendete Spalten'), ['Blatt „Personal“: Ausgeblendete Spalten werden ignoriert: Organisationseinheit.']);
   assert.equal(alt.rec('0001').oe, ''); assert.equal(alt.S.personal[0].oe, '');
   assert.equal(alt.rec('0001').beginn, alt.get('parseDate')('01.01.2020').v, 'die übrigen Spalten bleiben an ihrer Stelle');
@@ -109,7 +109,7 @@ test('Ausgeblendete Spalten werden ignoriert und genannt; „_alt“ dient auch 
   assert.equal(lade({blaetterVersteckt: {labore: ['Leitung/Sprecher*In']}}).befunde('Spalte fehlt', 'E').filter(m => m.includes('im Blatt „Labore“')).length, 1);
   // Andere „_alt“-Spalten ersetzen die eigentliche Spalte nicht
   assert.equal(lade({kopf: KOPF.map(h => h === 'Cluster' ? 'Cluster_alt' : h)}).rec('0001').cluster, '');
-  assert.equal(lade({kopf: KOPF.filter(h => h !== 'Laborbereich_alt'), personen: GUT.map(p => p.filter((_, i) => i !== 10))}).befunde('Übertragung Laborbereich: nicht geprüft', 'I').length, 1);
+  assert.equal(lade({kopf: KOPF.filter(h => h !== 'Laborbereich_alt'), personen: GUT.map(p => p.filter((_, i) => i !== 10))}).befunde('Übertragung Bereich: nicht geprüft', 'I').length, 1);
 });
 
 test('Datumszellen mit Zahlenformat bleiben Excel-Tageszahlen', () => {
@@ -199,7 +199,7 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
   get('planTouch')();
   assert.deepEqual(plain(get('planRecords')().filter(r => r.plan).map(r => r.elab)), ['Labor Robotik', 'Labor Netze']);
   // absichtliche Fehler der Demodaten
-  for (const c of ['Labor fehlt', 'Labor unbekannt', 'Labor passt nicht zum Laborbereich', 'Laborbereich weicht von Laborbereich_alt ab', 'Labor: Angabe fehlt', 'Labor: Leitung nicht gefunden']) assert.ok(PS.issues.some(i => i.sev === 'E' && i.check === c), c);
+  for (const c of ['Labor fehlt', 'Labor unbekannt', 'Labor passt nicht zum Bereich', 'Bereich weicht von Laborbereich_alt ab', 'Labor: Angabe fehlt', 'Labor: Leitung nicht gefunden']) assert.ok(PS.issues.some(i => i.sev === 'E' && i.check === c), c);
 });
 
 /* Spalte „Typ“ */
@@ -208,13 +208,13 @@ const T_BEREICHE = [...BEREICHE, ['DE', 'Dekanat', '0003', null], ['ME', 'Mechan
 const T_PERSONEN = [...GUT, person('0003', 'Eibe', '', 'DE', 'STU'), person('0004', 'Linde', '', 'ME', 'FER')];
 const getypt = (o = {}) => lade({personen: T_PERSONEN, bereiche: mitTyp(T_BEREICHE, ['Laborbereich', null, 'dekanat', 'Werkstätten']), labore: mitTyp(T_LABORE, ['Labor', null, 'Team', 'Teams']), ...o});
 
-test('Typ: Einheiten heißen nach ihrem Typ, gemischte Listen „Bereich“ und „Labor/Team“, reine Listen nach dem einen Typ', () => {
+test('Typ: Einheiten heißen nach ihrem Typ, die Ebenen „Bereich“ und „Labor/Team“, reine Listen „Labor“ oder „Team“', () => {
   const {get, S, PS, elemente, befunde, zeichne} = getypt(), wort = (e, n) => get('ebenenWort')(e, n).name, von = id => elemente.get(id).innerHTML;
-  assert.deepEqual([wort('labor'), wort('elab'), wort('elab', ['Studienbüro', 'Fertigung', '']), wort('elab', ['Labor Optik']), wort('laborbereich', ['Dekanat'])], ['Bereich', 'Labor/Team', 'Team', 'Labor', 'Dekanat']);
+  assert.deepEqual([wort('labor'), wort('elab'), wort('elab', ['Studienbüro', 'Fertigung', '']), wort('elab', ['Labor Optik']), wort('laborbereich', ['Dekanat'])], ['Bereich', 'Labor/Team', 'Team', 'Labor', 'Bereich']);
   assert.deepEqual(['Bereich Nord', 'Dekanat', 'Mechanik', '(ohne Bereich)'].map(n => get('typTitel')('labor', n)), ['Laborbereich Bereich Nord', 'Dekanat', 'Werkstatt Mechanik', '(ohne Bereich)']);
   assert.deepEqual(['Labor Optik', 'Studienbüro'].map(n => get('typTitel')('elab', n)), ['Labor Optik', 'Team Studienbüro']);
   assert.deepEqual([get('funktionText')('labore', 'Studienbüro'), get('funktionText')('bereiche', 'Mechanik'), get('funktionText')('bereiche', 'Bereich Nord')], ['Leitung des Teams Studienbüro', 'Leitung der Werkstatt Mechanik', 'Sprecher*in des Laborbereichs Bereich Nord']);
-  assert.deepEqual([befunde('Labor: Typ fehlt', 'I').length, befunde('Laborbereich: Typ fehlt', 'I').length], [1, 1], 'leerer Typ ist nur ein Hinweis');
+  assert.deepEqual([befunde('Labor: Typ fehlt', 'I').length, befunde('Bereich: Typ fehlt', 'I').length], [1, 1], 'leerer Typ ist nur ein Hinweis');
   assert.deepEqual(plain(PS.issues.filter(i => i.field === 'Typ' && i.sev !== 'I')), []);
   // Personenfenster, Fenster einer Einheit, Detailansicht
   get('$')('#dtCluster').options = [];
@@ -232,9 +232,9 @@ test('Typ: Einheiten heißen nach ihrem Typ, gemischte Listen „Bereich“ und 
   assert.deepEqual(plain(get('gsMatches')('fertigung').filter(x => x.type === 'elab').map(x => x.u.name)), ['Fertigung']);
 });
 
-test('Typ: ohne die Spalte gelten Laborbereich und Labor ohne Befund; unbekannter Typ ist ein Fehler, die Einheit zählt trotzdem', () => {
+test('Typ: ohne die Spalte heißen die Ebenen Bereich und Labor, ohne Befund; unbekannter Typ ist ein Fehler, die Einheit zählt trotzdem', () => {
   const a = lade();
-  assert.deepEqual([a.get('ebenenWort')('labor').name, a.get('ebenenWort')('elab').mehrzahl], ['Laborbereich', 'Labore']);
+  assert.deepEqual([a.get('ebenenWort')('labor').name, a.get('ebenenWort')('elab').mehrzahl], ['Bereich', 'Labore']);
   assert.deepEqual(plain(a.PS.issues.filter(i => i.field === 'Typ')), []);
   const b = getypt({labore: mitTyp(T_LABORE, ['Labor', 'Labor', 'Gruppe', 'Team'])});
   assert.match(b.befunde('Labor: Typ unbekannt', 'E')[0], /Typ „Gruppe“ von „Studienbüro“ ist unbekannt\. Möglich sind Labor, Team\./);

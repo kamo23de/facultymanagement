@@ -73,7 +73,7 @@ test('Nutzung je Einheit: Fläche anteilig je Arbeitsplatz, Summe bleibt die Rau
   const d = lade({raeume: [['AA 0001', 4, 3]], flaechen: [['AA 0001', 40, 'B1']], personen: [['AA 0001', 'Ahorn', 'Kim'], ['AA 0001', 'Buche', 'Kim'], ['AA 0001', 'Zeder', 'Kim']], liste: [person('1', 'Ahorn', 'Kim'), person('2', 'Buche', 'Kim', {Laborbereich: 'B2'})]});
   const p = plain(d.get('platzNutzung')(d.rs));
   assert.deepEqual(p.map(x => [x.art, x.flaeche]), [['person', 10], ['person', 10], ['ohneDaten', 10], ['frei', 10]]);
-  assert.ok(d.hat('I', /mehreren Laborbereichen.*B1, B2/));
+  assert.ok(d.hat('I', /mehreren Bereichen.*B1, B2/));
 });
 
 test('Prüfung der Personendaten', () => {
