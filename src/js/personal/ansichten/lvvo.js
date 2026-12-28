@@ -1,12 +1,13 @@
 // Ansicht Lehrverpflichtung (LVVO Niedersachsen, Fachhochschulen)
 import {$, $$, esc, nf0, nf2, r2} from '../../kern/util.js';
 import {inContract} from '../../kern/vertrag.js';
+import {typTitel} from '../../kern/typ.js';
 import {css, fmtD, nf1, parseIso, semIdx, semLabel, semStart, sumR} from '../util.js';
 import {PS} from '../state.js';
 import {lvvoFassung} from '../lvvo.js';
 import {catColor, clusterOf} from '../parse.js';
 import {clusterKurz, clusterKurzHtml, clusterList, clusterTitel, used} from '../model.js';
-import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labLabel, oeOf, profOf} from './detail.js';
+import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl, labKey, labTitel, oeOf, profOf} from './detail.js';
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
@@ -37,7 +38,7 @@ export function renderLvvo() {
   const act = used().filter(r => inContract(r, D) && inAuswahl(r));
   const st = lvvoStats(act, D);
   const pctOfRegel = v => st.regel ? nf(r2(v / st.regel * 100)) + ' %' : '–';
-  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · Laborbereich ' + labLabel(lf, !cf) : ''}${ef ? ' · Labor ' + ef : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
+  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · ' + labTitel(lf, !cf) : ''}${ef ? ' · ' + typTitel('elab', ef) : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
   const quoteTxt = st.p9Quote == null ? '–' : nf(st.p9Quote) + ' %';
   $('#lvKpis').innerHTML = [
     ['Regellehrverpflichtung', lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
@@ -229,7 +230,7 @@ function drawLvPersons() {
   const arrow = k => LV_SORT.key === k ? (LV_SORT.dir > 0 ? ' ▲' : ' ▼') : '';
   const head = `<tr>${lvCols().map(([k, l, , num]) => `<th class="sortable${num ? ' n' : ''}" data-k="${k}" title="Sortieren – erneuter Klick kehrt die Richtung um">${l}${arrow(k)}</th>`).join('')}</tr>`;
   const zeile = ({r, x}) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(', '))}</a></td>` +
-    (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + '\u0000' + E.von(r))}" title="Personen ${E.genitiv} anzeigen">${esc(E.von(r))}</a></td>` : '') +
+    (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + '\u0000' + E.von(r))}" title="Personen ${E.wort([E.von(r)]).genitiv} anzeigen">${esc(E.von(r))}</a></td>` : '') +
     `<td>${esc(x.gruppe.label)}${x.quelle === 'Spalte' ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ''}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ''}</td>` +
     `<td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === 'hoechst' ? ' <span class="note">max.</span>' : ''}</td>` +
     `<td>${x.erm.map(e => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(' – '))}">${esc((F.gruende.find(g => g.key === e.grund) || {kurz: e.e.grundRaw || 'unbekannt'}).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ''}`).join('<br>')}</td>` +

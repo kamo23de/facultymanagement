@@ -7,6 +7,7 @@ import {sortKlick} from './kern/liste.js';
 import {lesePersonal, verknuepfe} from './kern/personal.js';
 import {BEREICHE, bereicheFuer, bereichVon, reiterFuer} from './kern/bereiche.js';
 import {initFeedback} from './kern/feedback.js';
+import {ebenenName, ebenenWort} from './kern/typ.js';
 import {bilanzZeilen, istIuI} from './raeume/bilanz.js';
 import {baueRaeume} from './raeume/model.js';
 import {gleicheAb} from './raeume/abgleich.js';
@@ -67,6 +68,7 @@ export function uebernehme(dateien, demo = false) {
   uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, bilanz: bilanzZeilen(raw)});
   pruefeRaumdaten();
+  setzeBezeichnungen(); zeigeEbenenwahl();
   planLeeren();
   Object.assign(S, {demo, zuletzt: {}, sev: 'all', abgl: '', geb: '', frei: {geb: '', min: 1, suche: ''}, nutz: {ebene: 'laborbereich', wahl: ''}, fc: {ziel: semesterEnde(semesterNr(heute) + 3), geb: '', cl: '', lab: '', elab: '', prof: '', grund: '', stelle: ''}, bil: {org: S.bilanz.find(z => istIuI(z.org))?.org || '', geb: '', recht: '', form: '', gruppe: 'geb'}, sort: {}, plan: {wahl: null, person: '', cl: '', lab: '', elab: '', prof: '', geb: '', raum: '', nurFrei: true}});
   ['#frSuche', '#plPerson', '#plRaum'].forEach(s => { $(s).value = ''; });
@@ -81,8 +83,10 @@ export function uebernehme(dateien, demo = false) {
 function zeigeEbenenwahl() {
   const aus = ausgeblendeteEbenen();
   EBENEN.forEach(e => document.body.classList.toggle('ohne-' + e.id, !zeigt(e.id)));
-  $$('.ebenen-hinweis').forEach(p => { p.classList.toggle('hidden', !aus.length); p.textContent = `Auf der Startseite abgewählt und deshalb nicht geprüft: ${aus.map(e => e.name).join(', ')}.`; });
+  $$('.ebenen-hinweis').forEach(p => { p.classList.toggle('hidden', !aus.length); p.textContent = `Auf der Startseite abgewählt und deshalb nicht geprüft: ${aus.map(ebenenName).join(', ')}.`; });
 }
+/** Bezeichnungen der Ebenen im festen Teil der Seite nach den Typen der Personaldatei */
+const setzeBezeichnungen = () => $$('[data-wort]').forEach(e => { e.textContent = ebenenWort(e.dataset.wort).name; });
 /** Ebene umschalten: Die Prüfung läuft ohne abgewählte Ebenen neu, die Planung bleibt erhalten */
 export function wechsleEbene(id, an) {
   schalteEbene(id, an); zeigeEbenenwahl();

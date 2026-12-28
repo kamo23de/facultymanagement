@@ -3,12 +3,15 @@ import {esc, text} from './util.js';
 import {inContract, isResting, nieAktiv, stelleEntfaellt, vereinheitliche, vertragAus} from './vertrag.js';
 import {setzeEinheiten} from './labor.js';
 import {zeigt} from './ebenen.js';
+import {ebenenWort} from './typ.js';
 
 /** Einheiten der Personalliste von oben nach unten (elab = Labor, siehe labor.js) */
 export const PEBENEN = [{id: 'cluster', name: 'Cluster', mehrzahl: 'Cluster'}, {id: 'laborbereich', name: 'Laborbereich', mehrzahl: 'Laborbereiche'}, {id: 'elab', name: 'Labor', mehrzahl: 'Labore'},
   {id: 'oe', name: 'SAP-OE', mehrzahl: 'SAP-OE'}, {id: 'professur', name: 'Professur', mehrzahl: 'Professuren'}];
 /** Ohne die auf der Startseite abgewählten Ebenen */
-export const gezeigteEbenen = () => PEBENEN.filter(e => zeigt(e.id));
+export const gezeigteEbenen = () => PEBENEN.filter(e => zeigt(e.id)).map(e => ['laborbereich', 'elab'].includes(e.id) ? {...e, ...ebenenWort(e.id)} : e);   // Bezeichnung nach dem Typ
+/** Bezeichnung einer Ebene für bestimmte Einheiten, z. B. „Team“, wenn nur Teams darunter sind */
+export const wortFuer = (e, namen) => ['laborbereich', 'elab'].includes(e.id) ? ebenenWort(e.id, namen).name : e.name;
 /** Ebenen, zu denen die Personalliste Angaben hat: Labor und Professur sind optionale Spalten und entfallen ohne Einträge */
 export const pebenen = personal => gezeigteEbenen().filter(e => !['elab', 'professur'].includes(e.id) || (personal || []).some(p => p[e.id]));
 

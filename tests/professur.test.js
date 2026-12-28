@@ -279,7 +279,7 @@ test('Raum-Forecast: mit Laborbereich zählen die Kennzahlen nur dessen Räume, 
 test('Raumbelegung: Filter „Laborbereich“ schränkt Personen, Räume und Professuren ein', () => {
   const {S, html, elemente} = demo();
   S.plan.nurFrei = false; html('plan');
-  assert.match(elemente.get('#plLab').innerHTML, /Alle Laborbereiche.*Musterbereich Nord/s);
+  assert.match(elemente.get('#plLab').innerHTML, /Alle Bereiche.*Musterbereich Nord/s);
   const knoepfe = () => (elemente.get('#plPersonen').innerHTML.match(/data-plp=/g) || []).length;
   const raeume = () => (elemente.get('#plRaeume').innerHTML.match(/data-plraum=/g) || []).length;
   const alleP = knoepfe(), alleR = raeume();

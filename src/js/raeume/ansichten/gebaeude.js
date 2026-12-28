@@ -4,7 +4,8 @@ import {S} from '../../kern/state.js';
 import {inContract} from '../../kern/vertrag.js';
 import {zeigt} from '../../kern/ebenen.js';
 import {sortiere, tabelleHtml} from '../../kern/liste.js';
-import {gezeigteEbenen, pebenen, raumEinheiten} from '../../kern/personal.js';
+import {gezeigteEbenen, pebenen, raumEinheiten, wortFuer} from '../../kern/personal.js';
+import {ebenenWort} from '../../kern/typ.js';
 import {etageName, NUTZUNG, nutzungById} from '../raum.js';
 import {dinGruppe} from '../bilanz.js';
 import {kennzahlen, nachGebaeude, raumRang} from '../model.js';
@@ -99,7 +100,7 @@ function ortFenster(titel, ps, mitRaum) {
   $('#oeTitle').innerHTML = titel;
   $('#oeSub').textContent = `${ps.length} ${ps.length === 1 ? 'Person' : 'Personen'} laut Raumtabelle${mitRaum ? ` in ${raeume} ${raeume === 1 ? 'Raum' : 'Räumen'}` : ''}` +
     (ohne ? ` · ${ohne} nicht in der Personalliste` : '');
-  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? '<th>Raum</th>' : ''}<th>Mitarbeiterkreis</th>${mitLab ? '<th>Laborbereich</th>' : ''}${mitElab ? '<th>Labor</th>' : ''}${mitOe ? '<th>SAP-OE</th>' : ''}<th>bis</th></tr>` +
+  $('#oeBody').innerHTML = ps.length ? `<table class="kompakt"><tr><th>Name</th>${mitRaum ? '<th>Raum</th>' : ''}<th>Mitarbeiterkreis</th>${mitLab ? `<th>${ebenenWort('labor', ps.map(x => x.p.pl?.laborbereich)).name}</th>` : ''}${mitElab ? `<th>${ebenenWort('elab', ps.map(x => x.p.pl?.elab)).name}</th>` : ''}${mitOe ? '<th>SAP-OE</th>' : ''}<th>bis</th></tr>` +
     ps.map(({p, r}) => { const pl = p.pl, v = gebVertrag(pl);
       return `<tr${v ? ` class="click" data-gebrow="${v.row}" tabindex="0"` : ''}><td>${esc([p.nachname, p.vorname].filter(Boolean).join(', '))}${pl ? '' : ' <span class="pill sev-W">nicht in der Personalliste</span>'}</td>` +
         `${mitRaum ? `<td class="nw">${esc(r.label)}</td>` : ''}<td>${esc(pl?.kreis || '')}</td>${mitLab ? `<td>${esc(pl?.laborbereich || '')}</td>` : ''}${mitElab ? `<td>${esc(pl?.elab || '')}</td>` : ''}${mitOe ? `<td>${esc(pl?.oe || p.oe || '')}</td>` : ''}` +
@@ -125,7 +126,7 @@ export function zeigeRaum(key) {
   if (r.din) z.push(['DIN 277', [r.din, dinGruppe(r.din)?.name].filter(Boolean).join(', ')]);
   if (r.plaetze) z.push(['Sitzplätze', r.plaetze]);
   if (r.soll != null) z.push(['Arbeitsplätze', `${r.belegt} von ${r.soll} belegt` + (r.ueber ? `, ${r.ueber} überzählig` : `, ${r.frei} frei`)]);
-  for (const e of gezeigteEbenen()) { const l = raumEinheiten(r, e.id); if (l.length) z.push([e.name, l.join(', ')]); }
+  for (const e of gezeigteEbenen()) { const l = raumEinheiten(r, e.id); if (l.length) z.push([wortFuer(e, l), l.join(', ')]); }
   if (r.professurFl && zeigt('prof')) z.push(['Professur laut Flächenliste', r.professurFl.join(', ')]);
   $('#rdTitle').textContent = 'Raum ' + r.label;
   $('#rdBody').innerHTML = '<dl>' + z.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('') + '</dl>' + (r.din ? '<p><button data-din>DIN 277 erläutert</button></p>' : '') + '<h3>Zugeordnete Personen</h3>' +

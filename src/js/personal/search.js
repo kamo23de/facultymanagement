@@ -2,6 +2,7 @@
 import {$, $$, esc} from '../kern/util.js';
 import {inContract, isActive} from '../kern/vertrag.js';
 import {EBENEN, zeigt} from '../kern/ebenen.js';
+import {ebenenWort, typWort} from '../kern/typ.js';
 import {PS} from './state.js';
 import {clusterOf, kreisOf} from './parse.js';
 import {clusterTitel, used} from './model.js';
@@ -35,7 +36,7 @@ function wordMatch(name, nq) {
   }
   return null;
 }
-const UNIT_PILL = {labor: 'Laborbereich', elab: 'Labor', oe: 'SAP-OE', prof: 'Professur'};
+const unitPill = (type, name) => ({oe: 'SAP-OE', prof: 'Professur'})[type] || typWort(type, name).name;
 /** Laborbereiche, Labore, SAP-OE und Professuren der Daten, je Cluster einmal, mit Zahl der aktiven Personen. */
 export function gsUnits() {
   const out = {};
@@ -73,7 +74,7 @@ export function gsRender() {
   const q = $('#gsInput').value, list = $('#gsList');
   const m = gsMatches(q);
   // je Gruppe höchstens so viele Einträge wie in GS_GROUPS angegeben; die Reihenfolge der Gruppen bleibt
-  const groups = GS_GROUPS.map(([type, title, max]) => { const all = m.filter(x => x.type === type); return {type, title, all, shown: all.slice(0, max)}; });
+  const groups = GS_GROUPS.map(([type, title, max]) => { const all = m.filter(x => x.type === type); return {type, title: ['labor', 'elab'].includes(type) ? ebenenWort(type, all.map(x => x.u.name)).mehrzahl : title, all, shown: all.slice(0, max)}; });
   GS.items = groups.flatMap(g => g.shown);
   if (GS.sel >= GS.items.length) GS.sel = GS.items.length - 1;
   // Vervollständigung (Ghost-Text): gemeinsamer Anfang der Schlüssel, die mit der Eingabe beginnen
@@ -92,7 +93,7 @@ export function gsRender() {
         <span class="gs-m">${esc(r.pnr || '–')} · ${esc(kreisOf(r))} · ${esc(clusterOf(r))}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}${r.vertretungFuer ? ' · Vertretung' : ''}</span></div>`; }
     const u = x.u;
     return `<div class="gs-item${on}" role="option" data-i="${i}" aria-selected="${i === GS.sel}">
-      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${UNIT_PILL[x.type]}</span></span>
+      <span class="gs-n">${hl(u.name)}</span><span class="gs-s"><span class="pill">${unitPill(x.type, u.name)}</span></span>
       <span class="gs-m">${esc(clusterTitel(u.cluster))} · ${u.n} ${u.n === 1 ? 'Person' : 'Personen'} aktiv · zeigt die Personen</span></div>`; };
   const shownGroups = groups.filter(g => g.all.length);
   list.innerHTML = (shownGroups.length ? shownGroups.map(g => `<div class="gs-head" role="presentation">${g.title}${g.all.length > g.shown.length ? ` <span class="note">${g.shown.length} von ${g.all.length}</span>` : ''}</div>` + g.shown.map(item).join('')).join('')

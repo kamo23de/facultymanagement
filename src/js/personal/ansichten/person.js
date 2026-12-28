@@ -4,6 +4,7 @@ import {S} from '../../kern/state.js';
 import {inRestPeriod, isResting, istAlt, restShare} from '../../kern/vertrag.js';
 import {funktionen} from '../../kern/labor.js';
 import {zeigt} from '../../kern/ebenen.js';
+import {ebenenWort, funktionText, typWort} from '../../kern/typ.js';
 import {aenderungen} from '../../raeume/plan.js';
 import {fmtD, nf1, semIdx, semLabel} from '../util.js';
 import {PS} from '../state.js';
@@ -38,9 +39,9 @@ export function showPerson(rowNo) {
         ['Mitarbeiterkreis', `<span class="sw" style="background:${kreisColor(kreisOf(r))}"></span>${esc(kreisOf(r))}`],
         ['Gruppe (Auswertung)', esc(PS.catMap[kreisOf(r)])],
         ['Cluster', esc(clusterOf(r))],
-        zeigt('labor') && ['Laborbereich', mitLeitung('bereiche', r.labor)],
-        zeigt('elab') && r.elab && ['Labor', mitLeitung('labore', r.elab)],
-        ...funktionen(PS.raw.einheiten, r.pk).filter(({art}) => zeigt(art === 'labore' ? 'elab' : 'labor')).map(({art, e}) => ['Funktion', `${art === 'labore' ? 'Leitung des Labors' : 'Sprecher*in des Laborbereichs'} ${esc(e.label)}`]),
+        zeigt('labor') && [r.labor ? typWort('labor', r.labor).name : ebenenWort('labor').name, mitLeitung('bereiche', r.labor)],
+        zeigt('elab') && r.elab && [typWort('elab', r.elab).name, mitLeitung('labore', r.elab)],
+        ...funktionen(PS.raw.einheiten, r.pk).filter(({art}) => zeigt(art === 'labore' ? 'elab' : 'labor')).map(({art, e}) => ['Funktion', esc(funktionText(art, e.label))]),
         zeigt('oe') && ['SAP-OE', esc(r.oe)],
         zeigt('prof') && r.prof && ['Professur', esc(r.prof)],
         S.raeume.length && ['Raum', raumHtml(r)],

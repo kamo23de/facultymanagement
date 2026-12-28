@@ -46,7 +46,7 @@ test('Kürzel des Laborbereichs für die Personalliste; ohne Kürzel im Blatt de
 test('Fehlende Zuordnung ist ein Fehler, bei ausgelaufenen Verträgen nicht', () => {
   const {befunde} = lade({personen: [...GUT, person('0003', 'Eibe', '', null, 'OPT'), person('0004', 'Erle', '', 'NO', null), person('0005', 'Esche', '', null, null, {ende: '31.12.2024'})]});
   assert.equal(befunde('Laborbereich fehlt', 'E').length, 1);
-  assert.match(befunde('Laborbereich fehlt')[0], /Zum Labor „Labor Optik“ gehört NO \(Bereich Nord\)/);
+  assert.match(befunde('Laborbereich fehlt')[0], /Zu „Labor Optik“ gehört NO \(Bereich Nord\)/);
   assert.equal(befunde('Labor fehlt', 'E').length, 1);
 });
 
@@ -180,8 +180,8 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
   S.nutz = {ebene: 'elab', wahl: ''}; zeichne('org');
   assert.match(von('#nuTable'), /Labor Netze<\/a><br><span class="note">Cluster B › Musterbereich West</, 'Labor mit Cluster und Laborbereich');
   assert.match(von('#nuTable'), /Labor Regelungstechnik/, 'auch das Labor ohne Abkürzung zählt');
-  assert.match(get('freiCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
-  assert.match(get('forecastCsv')().split('\n')[0], /Laborbereich;Labor;SAP-OE/);
+  assert.match(get('freiCsv')().split('\n')[0], /Bereich;Labor\/Team;SAP-OE/);
+  assert.match(get('forecastCsv')().split('\n')[0], /Bereich;Labor\/Team;SAP-OE/);
   // Filter
   elemente.get('#dtElab').value = encodeURIComponent('Labor Robotik'); get('fillElabSelect')();
   const gefiltert = get('detailRows')();
@@ -200,6 +200,49 @@ test('Demodaten: jede Ansicht kennt die Ebene Labor mit vollem Namen, Filter und
   assert.deepEqual(plain(get('planRecords')().filter(r => r.plan).map(r => r.elab)), ['Labor Robotik', 'Labor Netze']);
   // absichtliche Fehler der Demodaten
   for (const c of ['Labor fehlt', 'Labor unbekannt', 'Labor passt nicht zum Laborbereich', 'Laborbereich weicht von Laborbereich_alt ab', 'Labor: Angabe fehlt', 'Labor: Leitung nicht gefunden']) assert.ok(PS.issues.some(i => i.sev === 'E' && i.check === c), c);
+});
+
+/* Spalte „Typ“ */
+const mitTyp = (rows, typen) => rows.map((z, i) => [...z, i ? typen[i - 1] ?? null : 'Typ']);
+const T_BEREICHE = [...BEREICHE, ['DE', 'Dekanat', '0003', null], ['ME', 'Mechanik', '0004', null]], T_LABORE = [...LABORE, ['STU', 'Studienbüro', '0003', 'DE'], ['FER', 'Fertigung', '0004', 'ME']];
+const T_PERSONEN = [...GUT, person('0003', 'Eibe', '', 'DE', 'STU'), person('0004', 'Linde', '', 'ME', 'FER')];
+const getypt = (o = {}) => lade({personen: T_PERSONEN, bereiche: mitTyp(T_BEREICHE, ['Laborbereich', null, 'dekanat', 'Werkstätten']), labore: mitTyp(T_LABORE, ['Labor', null, 'Team', 'Teams']), ...o});
+
+test('Typ: Einheiten heißen nach ihrem Typ, gemischte Listen „Bereich“ und „Labor/Team“, reine Listen nach dem einen Typ', () => {
+  const {get, S, PS, elemente, befunde, zeichne} = getypt(), wort = (e, n) => get('ebenenWort')(e, n).name, von = id => elemente.get(id).innerHTML;
+  assert.deepEqual([wort('labor'), wort('elab'), wort('elab', ['Studienbüro', 'Fertigung', '']), wort('elab', ['Labor Optik']), wort('laborbereich', ['Dekanat'])], ['Bereich', 'Labor/Team', 'Team', 'Labor', 'Dekanat']);
+  assert.deepEqual(['Bereich Nord', 'Dekanat', 'Mechanik', '(ohne Bereich)'].map(n => get('typTitel')('labor', n)), ['Laborbereich Bereich Nord', 'Dekanat', 'Werkstatt Mechanik', '(ohne Bereich)']);
+  assert.deepEqual(['Labor Optik', 'Studienbüro'].map(n => get('typTitel')('elab', n)), ['Labor Optik', 'Team Studienbüro']);
+  assert.deepEqual([get('funktionText')('labore', 'Studienbüro'), get('funktionText')('bereiche', 'Mechanik'), get('funktionText')('bereiche', 'Bereich Nord')], ['Leitung des Teams Studienbüro', 'Leitung der Werkstatt Mechanik', 'Sprecher*in des Laborbereichs Bereich Nord']);
+  assert.deepEqual([befunde('Labor: Typ fehlt', 'I').length, befunde('Laborbereich: Typ fehlt', 'I').length], [1, 1], 'leerer Typ ist nur ein Hinweis');
+  assert.deepEqual(plain(PS.issues.filter(i => i.field === 'Typ' && i.sev !== 'I')), []);
+  // Personenfenster, Fenster einer Einheit, Detailansicht
+  get('$')('#dtCluster').options = [];
+  for (const id of ['#pdClose', '#oeClose']) get('$')(id).focus = () => {};
+  get('showPerson')(PS.recs.find(r => r.pnr === '0003').row);
+  assert.match(von('#pdBody'), /<dt>Dekanat<\/dt><dd>Dekanat/); assert.match(von('#pdBody'), /<dt>Team<\/dt><dd>Studienbüro/); assert.match(von('#pdBody'), /Leitung des Teams Studienbüro/);
+  get('showLab')('C1', 'Mechanik', PS.today);
+  assert.match(von('#oeTitle'), /Werkstatt · /); assert.match(von('#oeBody'), /<th>Team<\/th>/);
+  get('DT').group = 'elab'; get('renderDetail')();
+  assert.match(von('#dtLists'), /› Team Studienbüro</); assert.match(von('#dtLab'), /Alle Bereiche/); assert.match(von('#dtElab'), /Alle Labore\/Teams/);
+  // Räume und Planung
+  zeichne('plan');
+  assert.match(von('#plElab'), /Alle Labore\/Teams/);
+  assert.match(get('freiCsv')().split('\n')[0], /Bereich;Labor\/Team;/);
+  assert.deepEqual(plain(get('gsMatches')('fertigung').filter(x => x.type === 'elab').map(x => x.u.name)), ['Fertigung']);
+});
+
+test('Typ: ohne die Spalte gelten Laborbereich und Labor ohne Befund; unbekannter Typ ist ein Fehler, die Einheit zählt trotzdem', () => {
+  const a = lade();
+  assert.deepEqual([a.get('ebenenWort')('labor').name, a.get('ebenenWort')('elab').mehrzahl], ['Laborbereich', 'Labore']);
+  assert.deepEqual(plain(a.PS.issues.filter(i => i.field === 'Typ')), []);
+  const b = getypt({labore: mitTyp(T_LABORE, ['Labor', 'Labor', 'Gruppe', 'Team'])});
+  assert.match(b.befunde('Labor: Typ unbekannt', 'E')[0], /Typ „Gruppe“ von „Studienbüro“ ist unbekannt\. Möglich sind Labor, Team\./);
+  assert.equal(b.rec('0003').elab, 'Studienbüro'); assert.equal(b.get('typWort')('elab', 'Studienbüro').name, 'Labor');
+  // eine neue Datei ohne Typ setzt die Bezeichnungen zurück
+  const wb = XLSX.utils.book_new(); for (const [rows, name] of [[[KOPF, ...GUT], 'Personal'], [BEREICHE, 'Laborbereiche'], [LABORE, 'Labore']]) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+  b.get('uebernehme')([{name: 'q.xlsx', data: new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'}))}]);
+  assert.equal(b.get('ebenenWort')('elab').name, 'Labor');
 });
 
 const CLUSTER = [['Abkürzung', 'Name'], ['C1', 'Cluster Eins'], ['C2', 'Cluster Zwei']];

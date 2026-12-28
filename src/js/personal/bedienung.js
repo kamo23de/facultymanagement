@@ -1,6 +1,7 @@
 // Bedienung des Bereichs Personal und der Stellenplanung: Laden, Entladen, Ereignisse
 import {$, $$, heuteNr} from '../kern/util.js';
 import {S} from '../kern/state.js';
+import {setzeTypen} from '../kern/typ.js';
 import {isoD, parseIso} from './util.js';
 import {PS} from './state.js';
 import {readWorkbook} from './parse.js';
@@ -46,16 +47,16 @@ function leere() {
   Object.assign(PS, {raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
   setGSel(null); planTouch(); renderPlanBadge();
-  $('#dtSearch').value = '';
+  $('#dtSearch').value = ''; setzeTypen(null);
 }
 /** Personaldatei übernehmen; datei = {name, data} oder null (keine Personalliste geladen). fremd: Blätter, die zur Raumplanung gehören. */
 export function uebernehmePersonal(datei, demo, fremd = []) {
   if (!datei) { leere(); return; }
   const vorher = {...PS};
-  try { readWorkbook(datei.data, datei.name); } catch (e) { Object.assign(PS, vorher); throw e; }   // die geladenen Daten bleiben dann unverändert
+  try { readWorkbook(datei.data, datei.name); } catch (e) { Object.assign(PS, vorher); setzeTypen(PS.raw?.einheiten); throw e; }   // die geladenen Daten bleiben dann unverändert
   const neu = Object.fromEntries(GELESEN.map(k => [k, PS[k]]));
   leere();
-  Object.assign(PS, neu);
+  Object.assign(PS, neu); setzeTypen(PS.raw.einheiten);
   PS.raw.sheetInfo = PS.raw.sheetInfo.filter(s => s.kind || !fremd.includes(s.sn));
   PS.isDemo = demo;
   PS.today ??= heuteNr();
