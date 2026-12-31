@@ -44,6 +44,7 @@ export function showTab(t) {
   zeichneBereiche(b.id);
   $('#tabs').classList.toggle('hidden', reiter.length < 2);   // ein einzelner Reiter braucht keine zweite Leiste
   $$('#tabs button').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.classList.toggle('hidden', !reiter.includes(x.dataset.t)); });
+  $('#wipCtl').classList.toggle('hidden', b.id === 'lehre');   // dort ist alles in Arbeit und immer sichtbar
   $('#psLeiste').classList.toggle('hidden', !PERSONAL_REITER.includes(t));
   $$('section.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   renderAll();

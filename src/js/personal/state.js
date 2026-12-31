@@ -3,7 +3,7 @@ export const PS = {
   raw: null, recs: [], students: [], issues: [], colMap: {}, missingCols: [],
   today: null, measure: 'koepfe', refill: false, excludeDup: true,
   catMap: {}, kreisOrder: [], clusters: [], sevFilter: 'all', checkFilter: null,
-  showWip: false,   // Bereiche in Arbeit (Kapazität, Lehrverpflichtung, Zielwerte der Planung) anzeigen
+  showWip: false,   // Auswertungen in Arbeit anzeigen: Zielwerte der Stellenplanung, Lehrverpflichtung und Zeitkonto im Personenfenster
   applyPlan: true   // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Personalleiste)
 };
 export const CATS = ['Professor/in', 'LfbA', 'WiMi', 'Sonstige'];

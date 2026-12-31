@@ -20,9 +20,9 @@ Die beiden bisherigen Anwendungen bleiben erreichbar, verweisen aber auf diese u
 
 1. https://kamo23de.github.io/facultymanagement/ öffnen, oder `Fakultaetsmanagement.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
 2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste**. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten.
-3. Die **Startseite** zeigt die Bereiche Personal und Räume mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
+3. Die **Startseite** zeigt die Bereiche Personal, Räume und Lehrkapazität mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
 
-Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Raumplanung, Raum-Forecast und Raumbelegung brauchen die Raumplanungstabelle, Personal und Stellenplanung die Personalliste.
+Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Räume (mit Raum-Forecast und Raumbelegung) braucht die Raumplanungstabelle, Personal (mit Stellenplanung) und Lehrkapazität brauchen die Personalliste.
 
 Zum Ausprobieren gibt es auf der Startseite eine Demo mit fiktiven Daten (`testdaten/Testdaten_Raumplanung.xlsx` und `Testdaten_Personalliste.xlsx`, mit absichtlich eingebauten Fehlern).
 
@@ -32,7 +32,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 
 | Bereich | Reiter | Inhalt |
 |---|---|---|
-| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Räume: genutzte Fläche und Zahl der Gebäude. Darunter „Organisationsebenen“: Auswahl, welche Ebenen (Bereich, Labor, SAP-OE, Professur) die Anwendung zeigt |
+| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Räume: genutzte Fläche und Zahl der Gebäude. Lehrkapazität: Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe und ohne Planmaßnahmen, dazu die Zahl der Lehrenden. Darunter „Organisationsebenen“: Auswahl, welche Ebenen (Bereich, Labor, SAP-OE, Professur) die Anwendung zeigt |
 | Datenprüfung | Raumdaten | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Datenprüfung | Personaldaten | Prüfung der Personaldatei: Verträge, Studierende, Ermäßigungen und Lehre; CSV |
 | Räume | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume; in der Tabelle öffnet die Personenzahl hinter dem Gebäude das Fenster mit allen Personen des Gebäudes |
@@ -40,18 +40,19 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Räume | Flächenbilanz | Flächen nach Nutzung (Eigennutzung, drittmittelfinanzierte Forschung, Vermietung), Rechtsverhältnis (Eigentum, Anmietung) und DIN 277, für die Fakultät oder die ganze Hochschule; Vergleich nach Gebäude, Liegenschaft oder Einheit; CSV und Druck |
 | Räume | Organisation | Genutzte Fläche, Räume und Plätze je Cluster, Bereich, Labor, SAP-OE oder Professur; in einer Tabelle mit Summenzeile und kompakten Balken für die genutzte Fläche (ein Klick auf einen Balken zeigt die Grafik vergrößert im Fenster); Klick auf eine Einheit zeigt darunter ihre Räume und Personen mit Flächenanteil, Gesamtfläche des Raums sowie vorhandenen und genutzten Arbeitsplätzen |
 | Räume | Freie Plätze | Freie Büroarbeitsplätze je Gebäude und Raum, filterbar; CSV |
+| Räume | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; rechnet geplante Stellen, Vertragsenden und Umzüge ein; filterbar nach Gebäude, Cluster (Bereiche und Professuren richten sich danach, Professuren auch nach dem Bereich; angeboten wird nur, was im gewählten Gebäude Räume mit Arbeitsplätzen nutzt), Bereich, Labor, Professur einschließlich „(ohne Professur)“ (wenn die Personalliste sie nennt; mit Cluster, Bereich oder Professur zählen die Kennzahlen zu freien Plätzen nur deren Räume, keine leeren Räume), Grund und Stelle; ein Klick auf die SAP-OE, den Bereich oder die Professur in den Listen zeigt alle Personen dieser Einheit mit aktivem Vertrag am Stichtag im Fenster wie in „Betreuung & WiMi“; CSV und Druck |
+| Räume | Raumbelegung | Personen und geplante Stellen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Belegung zu einem späteren Datum ansehen, Änderungen einzeln zurücknehmen; mit Personalliste nach Cluster, Bereich, Labor und Professur (einschließlich „(ohne Professur)“, wenn die Personalliste sie nennt) filterbar (passende Personen und neu angelegte Personen, Räume, die passende Personen heute oder geplant nutzen; leere Räume nur ohne Filter; angeboten werden nur Cluster, Bereiche und Professuren mit mindestens einem passenden Raum, z. B. mit freien Plätzen); in den Listen der Änderungen und geplanten Stellen zeigt ein Klick auf die SAP-OE alle Personen der SAP-OE mit aktivem Vertrag am Stichtag im Fenster wie in „Betreuung & WiMi“; Ausgabe als Excel und PDF (Druckdialog) |
 | Personal | Mitarbeiterkreise | Aktive Stellen der Fakultät und je Cluster |
 | Personal | Semesterverlauf | Bestand, Zu- und Abgänge je Semester |
 | Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur; WiMi-Ausstattung wahlweise je Cluster, Bereich, Labor oder SAP-OE |
 | Personal | Detailansicht | Personen nach Cluster, Bereich, Labor und SAP-OE (Professur in der erweiterten Ansicht), mit Personenfenster; es nennt auch den Raum laut Raumtabelle und einen geplanten Umzug |
-| Personal | Kapazität, Lehrverpflichtung | In Arbeit, einblendbar über „WIP-Bereiche“: Lehrangebot, LVVO, Zeitkonto, Dokumentation nach § 18 |
-| Planung | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte; gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
-| Planung | Raum-Forecast | Arbeitsplätze und Räume, die bis zu einem Semester oder Datum durch Vertragsende oder Ruhestand frei werden, mit Verlauf je Semester, betroffenen Räumen und Personen ohne Raum; rechnet geplante Stellen, Vertragsenden und Umzüge ein; filterbar nach Gebäude, Cluster (Bereiche und Professuren richten sich danach, Professuren auch nach dem Bereich; angeboten wird nur, was im gewählten Gebäude Räume mit Arbeitsplätzen nutzt), Bereich, Labor, Professur einschließlich „(ohne Professur)“ (wenn die Personalliste sie nennt; mit Cluster, Bereich oder Professur zählen die Kennzahlen zu freien Plätzen nur deren Räume, keine leeren Räume), Grund und Stelle; ein Klick auf die SAP-OE, den Bereich oder die Professur in den Listen zeigt alle Personen dieser Einheit mit aktivem Vertrag am Stichtag im Fenster wie in „Betreuung & WiMi“; CSV und Druck |
-| Planung | Raumbelegung | Personen und geplante Stellen per Ziehen oder Klick Räumen mit Arbeitsplätzen zuordnen, neue Personen anlegen, Belegung zu einem späteren Datum ansehen, Änderungen einzeln zurücknehmen; mit Personalliste nach Cluster, Bereich, Labor und Professur (einschließlich „(ohne Professur)“, wenn die Personalliste sie nennt) filterbar (passende Personen und neu angelegte Personen, Räume, die passende Personen heute oder geplant nutzen; leere Räume nur ohne Filter; angeboten werden nur Cluster, Bereiche und Professuren mit mindestens einem passenden Raum, z. B. mit freien Plätzen); in den Listen der Änderungen und geplanten Stellen zeigt ein Klick auf die SAP-OE alle Personen der SAP-OE mit aktivem Vertrag am Stichtag im Fenster wie in „Betreuung & WiMi“; Ausgabe als Excel und PDF (Druckdialog) |
+| Personal | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte (in Arbeit, einblendbar über „WIP-Bereiche“); gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
+| Lehrkapazität | Kapazität | In Arbeit: Lehrangebot je Cluster und SAP-OE, erforderliche Kapazität je Studiengang, Bilanz und Auslastung |
+| Lehrkapazität | Lehrverpflichtung | In Arbeit: LVVO, Zeitkonto, Dokumentation nach § 18 |
 
-Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung. Im Bereich Personal wechselt der Klick zwischen auf- und absteigend.
+Alle Tabellen und die Personenliste der Planung lassen sich per Klick auf die Überschrift sortieren: aufsteigend, absteigend, ursprüngliche Reihenfolge. CSV-Dateien übernehmen die Sortierung. In den Bereichen Personal und Lehrkapazität wechselt der Klick zwischen auf- und absteigend.
 
-Die Funktionen und Rechenregeln des Bereichs Personal beschreibt [docs/Personal.md](docs/Personal.md).
+Die Funktionen und Rechenregeln der Bereiche Personal und Lehrkapazität beschreibt [docs/Personal.md](docs/Personal.md).
 
 ## Erwarteter Aufbau der Excel-Datei
 
@@ -137,7 +138,7 @@ Angaben, die auf mehreren Blättern stehen, vergleicht die Datenprüfung je Raum
 - Überbelegung ist möglich und wird gekennzeichnet.
 - Die Excel-Ausgabe behält Aufbau und Spalten der eingelesenen Blätter und enthält die geplante Belegung, dazu die Blätter „Planung“ (Änderungen) und „Betroffene Räume“. Wieder eingelesen gilt die Planung als neuer Stand. Neue Personen ohne Raum stehen nur im Blatt „Planung“.
 - Die Excel-Ausgabe enthält aus der Personalliste nur die SAP-OE umziehender Personen (Blatt „Planung“) und die Namen, auf die sich geplante Nachbesetzungen beziehen (Blatt „Geplante Stellen“).
-- Die Reiter der Bereiche Räume und Datenprüfung zeigen weiter die eingelesenen Daten.
+- Die übrigen Reiter des Bereichs Räume und die Datenprüfung zeigen weiter die eingelesenen Daten.
 
 ## Gemeinsame Planung
 
@@ -163,7 +164,7 @@ Der Knopf **Feedback** in der Kopfzeile nimmt Fehler, Verbesserungen und allgeme
 ## Datenschutz
 
 - Eine Content-Security-Policy verbietet dem Browser jede Netzwerkverbindung; SheetJS und Chart.js sind eingebettet. Einzige Ausnahme ist die Adresse des Feedback-Dienstes, die nur der Feedback-Dialog nutzt. App-Symbole und Manifest lädt der Browser vom eigenen Speicherort.
-- Der Bereich Personal liest die ganze Personaldatei in den Arbeitsspeicher, auch Tarifgruppen, Deputate und Gründe für Ermäßigungen. „Neu beginnen“ oder das Schließen des Fensters entfernt alles. Im Browser gespeichert wird nur, ob die WIP-Bereiche eingeblendet sind.
+- Für die Bereiche Personal und Lehrkapazität liest die Anwendung die ganze Personaldatei in den Arbeitsspeicher, auch Tarifgruppen, Deputate und Gründe für Ermäßigungen. „Neu beginnen“ oder das Schließen des Fensters entfernt alles. Im Browser gespeichert wird nur, ob die WIP-Bereiche eingeblendet sind.
 - **Echte Excel-Dateien gehören nicht in dieses Repository**, es ist öffentlich. Die `.gitignore` schließt sie aus.
 
 ## Entwicklung
@@ -179,10 +180,10 @@ npm run testdaten  # erzeugt die fiktiven Testdaten neu
 |---|---|
 | `src/js/kern/` | Einlesen, Personen, Einheiten, Tabellen, Bereiche, Feedback; hängt von keinem Fachbereich ab |
 | `src/js/raeume/` | Raummodell, Flächenbilanz, Prüfungen, Forecast, Raumbelegung und ihre Ansichten |
-| `src/js/personal/` | Bereich Personal: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung |
+| `src/js/personal/` | Bereiche Personal und Lehrkapazität: Einlesen, Rechenkern, LVVO, Prüfungen, Ansichten, Stellenplanung (`plan/`). Der Quelltext stammt aus der Personalplanung |
 | `feedback-worker/` | Weiterleitungsdienst für Rückmeldungen (Cloudflare Worker) |
 | `icons/`, `manifest.webmanifest` | Symbole und Angaben für den Home-Bildschirm |
-| `docs/` | Beschreibung des Bereichs Personal |
+| `docs/` | Beschreibung der Bereiche Personal und Lehrkapazität |
 | `tests/referenz/` | Vergleichswerte beider Ausgangsanwendungen für die Demodaten, Stichtag 17.12.2026 |
 
 Ein neuer Bereich oder Reiter braucht einen Eintrag in `src/js/kern/bereiche.js`.

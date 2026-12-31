@@ -1,4 +1,4 @@
-// Startseite: Kacheln für die beiden Bereiche Personal und Räume mit ihren wichtigsten Kennzahlen
+// Startseite: Kacheln für die Bereiche Personal, Räume und Lehrkapazität mit ihren wichtigsten Kennzahlen
 import {$, esc, nf0, qm, sumBy} from './kern/util.js';
 import {S} from './kern/state.js';
 import {isActive} from './kern/vertrag.js';
@@ -8,14 +8,18 @@ import {ebenenName} from './kern/typ.js';
 import {FORSCHUNG, istIuI} from './raeume/bilanz.js';
 import {fmtD} from './personal/util.js';
 import {PS} from './personal/state.js';
-import {kreisColor, kreisOf} from './personal/parse.js';
+import {catColor, kreisColor, kreisOf} from './personal/parse.js';
 import {usedBase} from './personal/model.js';
+import {CAP_GROUPS} from './personal/ansichten/capacity.js';
+import {capStats} from './personal/teaching.js';
 
 /** Aktive Verträge am Stichtag je Mitarbeiterkreis (Ist-Daten ohne Planmaßnahmen; ruhende Verträge zählen nicht mit) */
 export function vertraegeJeKreis() {
   const aktiv = usedBase().filter(r => isActive(r, PS.today));
   return {gesamt: aktiv.length, kreise: PS.kreisOrder.map(k => ({kreis: k, n: aktiv.filter(r => kreisOf(r) === k).length}))};
 }
+/** Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe (Ist-Daten ohne Planmaßnahmen, sonst wie die Ansicht Kapazität) */
+export const lehrangebot = () => capStats(usedBase().filter(r => isActive(r, PS.today)), PS.today);
 /** Von der Fakultät selbst genutzte Fläche (Eigennutzung und drittmittelfinanzierte Forschung, ohne Vermietung) und ihre Gebäude.
  *  Ohne das Blatt IuI_Flaechen zählen die Räume der übrigen Blätter. */
 export function genutzteFlaeche() {
@@ -23,8 +27,10 @@ export function genutzteFlaeche() {
   return {flaeche: sumBy(liste, z => z.flaeche), gebaeude: new Set(liste.map(z => z.geb).filter(Boolean)).size, raeume: new Set(liste.map(z => z.key ?? z.raum)).size, ausFlaechenliste: eigen.length > 0};
 }
 
-const kachel = (bereich, titel, inhalt) => `<div class="card dkachel" data-bereich="${bereich}" role="link" tabindex="0" aria-label="Bereich ${titel} öffnen"><h2>${titel}</h2>${inhalt}<p class="dweiter">Bereich öffnen</p></div>`;
+const kachel = (bereich, titel, inhalt, zusatz = '') => `<div class="card dkachel" data-bereich="${bereich}" role="link" tabindex="0" aria-label="Bereich ${titel} öffnen"><h2>${titel}${zusatz}</h2>${inhalt}<p class="dweiter">Bereich öffnen</p></div>`;
 const fehlt = (titel, t) => `<div class="card dkachel leer"><h2>${titel}</h2><p class="note">${t} Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p></div>`;
+/** Waagerechte Balken: Zeilen [Name, Wert, Farbe] */
+const kachelBalken = (zeilen, fmt) => { const max = Math.max(1, ...zeilen.map(z => z[1])); return `<div class="dkreise">${zeilen.map(([n, v, f]) => `<span>${esc(n)}</span><i><b style="width:${v / max * 100}%;background:${f}"></b></i><span class="dn">${fmt.format(v)}</span>`).join('')}</div>`; };
 const zahl1 = (l, v, d) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
 
 /** Bereich „Organisationsebenen“: welche Ebenen die Anwendung zeigt (kern/ebenen.js) */
@@ -35,12 +41,16 @@ function renderEbenen() {
 }
 export function renderStart() {
   renderEbenen();
-  const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), max = p && Math.max(1, ...p.kreise.map(k => k.n));
+  const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), l = p && lehrangebot();
   $('#stKacheln').innerHTML = (p
     ? kachel('personal', 'Personal', `<div class="dzahlen">${zahl1('Aktive Verträge', nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` +
-      `<div class="dkreise">${p.kreise.map(k => `<span>${esc(k.kreis)}</span><i><b style="width:${k.n / max * 100}%;background:${kreisColor(k.kreis)}"></b></i><span class="dn">${nf0.format(k.n)}</span>`).join('')}</div>`)
+      kachelBalken(p.kreise.map(k => [k.kreis, k.n, kreisColor(k.kreis)]), nf0))
     : fehlt('Personal', 'Die Personalliste ist noch nicht geladen.')) +
     (r
       ? kachel('raeume', 'Räume', `<div class="dzahlen">${zahl1('Genutzte Fläche', qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ', ohne vermietete Flächen' : ''}`)}${zahl1('Gebäude', nf0.format(r.gebaeude), 'mit Räumen der Fakultät')}</div>`)
-      : fehlt('Räume', 'Die Raumplanungstabelle ist noch nicht geladen.'));
+      : fehlt('Räume', 'Die Raumplanungstabelle ist noch nicht geladen.')) +
+    (l
+      ? kachel('lehre', 'Lehrkapazität', `<div class="dzahlen">${zahl1('Lehrangebot je Semester', `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig`)}${zahl1('Lehrende', nf0.format(l.teach), 'mit Lehrverpflichtung')}</div>` +
+        kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name, kat]) => [name, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>')
+      : fehlt('Lehrkapazität', 'Die Personalliste ist noch nicht geladen.'));
 }

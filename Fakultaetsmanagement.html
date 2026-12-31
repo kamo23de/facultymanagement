@@ -205,7 +205,7 @@ dialog ul{margin:0;padding-left:18px}
 #plBericht{display:none}
 
 /* Startseite */
-.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;max-width:1100px;margin:20px auto}
+.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;max-width:1240px;margin:20px auto}
 .dkachel{display:flex;flex-direction:column;margin:0;padding:22px 24px}
 .dkachel[data-bereich]{cursor:pointer}
 .dkachel[data-bereich]:hover{border-color:var(--accent)}
@@ -405,7 +405,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   tr{break-inside:avoid}
 }
 /* Organisationsebenen: Auswahl auf der Startseite; abgewählte Ebenen (body.ohne-…) sind überall verborgen */
-#stEbenen{max-width:1100px;margin:20px auto}
+#stEbenen{max-width:1240px;margin:20px auto}
 .ebenen{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .ebenen label{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
 .ebenen label.fest{cursor:default}.ebenen .pfeil{color:var(--muted)}
@@ -435,15 +435,15 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <button data-t="bil">Flächenbilanz</button>
     <button data-t="org">Organisation</button>
     <button data-t="frei">Freie Plätze</button>
+    <button data-t="fc">Raum-Forecast</button>
+    <button data-t="plan">Raumbelegung</button>
     <button data-t="overview">Mitarbeiterkreise</button>
     <button data-t="semester">Semesterverlauf</button>
     <button data-t="ratio">Betreuung &amp; WiMi</button>
     <button data-t="detail">Detailansicht</button>
-    <button data-t="cap" data-wip>Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
-    <button data-t="lvvo" data-wip>Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
     <button data-t="forecast">Stellenplanung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
-    <button data-t="fc">Raum-Forecast</button>
-    <button data-t="plan">Raumbelegung</button>
+    <button data-t="cap">Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="lvvo">Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
   </nav>
   <div class="psleiste hidden" id="psLeiste">
     <div class="gs">
@@ -454,18 +454,18 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
-    <label class="ctl" title="Gilt für den Bereich Personal und die Stellenplanung. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
+    <label class="ctl" title="Gilt für die Bereiche Personal und Lehrkapazität. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
     <div class="ctl"><span>Maßeinheit</span>
       <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
     <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
-    <label class="ctl" title="Auswertungen, die noch in Arbeit sind (Kapazität, Lehrverpflichtung, Zielwerte), ein- oder ausblenden. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
+    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Der Bereich Lehrkapazität ist immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
   </div>
 </div>
 
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen der Bereich Personal, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal und Lehrkapazität, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -1878,9 +1878,9 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var BEREICHE = [
     { id: "start", name: "Startseite", reiter: ["home"], da: () => true },
     { id: "daten", name: "Datenprüfung", reiter: ["check", "pcheck"], da: () => true, nur: { check: (raw) => hatRaeume(raw) || !hatPersonal(raw), pcheck: hatPersonal } },
-    { id: "raeume", name: "Räume", reiter: ["campus", "geb", "bil", "org", "frei"], da: hatRaeume },
-    { id: "personal", name: "Personal", reiter: ["overview", "semester", "ratio", "detail", "cap", "lvvo"], da: hatPersonal },
-    { id: "planung", name: "Planung", reiter: ["forecast", "fc", "plan"], da: () => true, nur: { forecast: hatPersonal, fc: hatRaeume, plan: hatRaeume } }
+    { id: "raeume", name: "Räume", reiter: ["campus", "geb", "bil", "org", "frei", "fc", "plan"], da: hatRaeume },
+    { id: "personal", name: "Personal", reiter: ["overview", "semester", "ratio", "detail", "forecast"], da: hatPersonal },
+    { id: "lehre", name: "Lehrkapazität", reiter: ["cap", "lvvo"], da: hatPersonal }
   ];
   var bereicheFuer = (raw) => BEREICHE.filter((b) => b.da(raw));
   var reiterFuer = (bereich, raw) => bereich.reiter.filter((t) => !bereich.nur?.[t] || bereich.nur[t](raw));
@@ -2741,7 +2741,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     sevFilter: "all",
     checkFilter: null,
     showWip: false,
-    // Bereiche in Arbeit (Kapazität, Lehrverpflichtung, Zielwerte der Planung) anzeigen
+    // Auswertungen in Arbeit anzeigen: Zielwerte der Stellenplanung, Lehrverpflichtung und Zeitkonto im Personenfenster
     applyPlan: true
     // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Personalleiste)
   };
@@ -6428,12 +6428,17 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const aktiv = usedBase().filter((r) => isActive(r, PS.today));
     return { gesamt: aktiv.length, kreise: PS.kreisOrder.map((k) => ({ kreis: k, n: aktiv.filter((r) => kreisOf(r) === k).length })) };
   }
+  var lehrangebot = () => capStats(usedBase().filter((r) => isActive(r, PS.today)), PS.today);
   function genutzteFlaeche() {
     const eigen = S.bilanz.filter((z) => istIuI(z.org) && ["Eigennutzung", FORSCHUNG].includes(z.form)), liste2 = eigen.length ? eigen : S.raeume;
     return { flaeche: sumBy(liste2, (z) => z.flaeche), gebaeude: new Set(liste2.map((z) => z.geb).filter(Boolean)).size, raeume: new Set(liste2.map((z) => z.key ?? z.raum)).size, ausFlaechenliste: eigen.length > 0 };
   }
-  var kachel = (bereich, titel, inhalt) => `<div class="card dkachel" data-bereich="${bereich}" role="link" tabindex="0" aria-label="Bereich ${titel} öffnen"><h2>${titel}</h2>${inhalt}<p class="dweiter">Bereich öffnen</p></div>`;
+  var kachel = (bereich, titel, inhalt, zusatz = "") => `<div class="card dkachel" data-bereich="${bereich}" role="link" tabindex="0" aria-label="Bereich ${titel} öffnen"><h2>${titel}${zusatz}</h2>${inhalt}<p class="dweiter">Bereich öffnen</p></div>`;
   var fehlt = (titel, t) => `<div class="card dkachel leer"><h2>${titel}</h2><p class="note">${t} Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p></div>`;
+  var kachelBalken = (zeilen2, fmt) => {
+    const max = Math.max(1, ...zeilen2.map((z) => z[1]));
+    return `<div class="dkreise">${zeilen2.map(([n, v, f]) => `<span>${esc(n)}</span><i><b style="width:${v / max * 100}%;background:${f}"></b></i><span class="dn">${fmt.format(v)}</span>`).join("")}</div>`;
+  };
   var zahl1 = (l, v, d) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
   function renderEbenen() {
     const da = hatPersonal(S.raw), ohne = (e) => da && !usedBase().some((r) => r[e.id]);
@@ -6442,8 +6447,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   }
   function renderStart() {
     renderEbenen();
-    const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), max = p && Math.max(1, ...p.kreise.map((k) => k.n));
-    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div><div class="dkreise">${p.kreise.map((k) => `<span>${esc(k.kreis)}</span><i><b style="width:${k.n / max * 100}%;background:${kreisColor(k.kreis)}"></b></i><span class="dn">${nf0.format(k.n)}</span>`).join("")}</div>`) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen."));
+    const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), l = p && lehrangebot();
+    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` + kachelBalken(p.kreise.map((k) => [k.kreis, k.n, kreisColor(k.kreis)]), nf0)) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen.")) + (l ? kachel("lehre", "Lehrkapazität", `<div class="dzahlen">${zahl1("Lehrangebot je Semester", `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig`)}${zahl1("Lehrende", nf0.format(l.teach), "mit Lehrverpflichtung")}</div>` + kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name2, kat]) => [name2, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>') : fehlt("Lehrkapazität", "Die Personalliste ist noch nicht geladen."));
   }
 
   // src/js/render.js
@@ -6850,6 +6855,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       return;
     }
     $("#pdOverlay").dataset.row = r.row;
+    const mitLehre = PS.showWip || bereichVon(S.tab).id === "lehre";
     const T = PS.today, st = contractStatus(r), rest = restJahre(r);
     const iss = PS.issues.filter((i) => i.sheet === "Personal" && i.row === r.row);
     const others = r.pnr ? used().filter((x) => x.pnr === r.pnr && x.row !== r.row) : [];
@@ -6895,7 +6901,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["VZÄ", r.vz == null ? "" : nf1.format(r.vz) + (r.vzDerived ? ' <span class="note">(aus ArbAnteil abgeleitet)</span>' : "")],
       ["Wirksame VZÄ heute", inRestPeriod(r, T) ? `<b>${nf1.format(effVz(r, T))}</b> <span class="note">(${nf1.format(restVz(r, T))} VZÄ ruhen)</span>` : ""],
       ["Lehrdeputat", r.deputat == null ? "" : `${nf1.format(r.deputat)} SWS je Semester` + (inRestPeriod(r, T) && r.deputat > 0 ? ` <span class="note">– wirksam heute ${nf1.format(effDep(r, T))} SWS</span>` : "") + (r.deputat === 0 ? ' <span class="note">(nur unterstützend in der Lehre)</span>' : "")],
-      PS.showWip && ["Lehrverpflichtung (LVVO)", (() => {
+      mitLehre && ["Lehrverpflichtung (LVVO)", (() => {
         const x = lvvo(r, T);
         if (x.gruppe.art === "keine") return x.quelle === "Spalte" ? "keine (Spalte „LVVO-Gruppe“)" : "";
         const er = x.erm.map((e) => `${esc((x.F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw || "Grund unbekannt" }).kurz)} ${nf1.format(e.lvs)}${e.e.text ? ` (${esc(e.e.text)})` : ""}`).join(", ");
@@ -6907,7 +6913,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["Excel-Zeile", String(r.row)],
       ...extra.map(([h, i]) => [esc(h), esc(r.rawRow[i])])
     ])}</section>
-    </div>` + planHtml(r) + (PS.showWip ? kontoHtml(r) : "") + (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("")}</table></section>` : "") + (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map((o) => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(", "))}</td><td>${esc(kreisOf(o))}</td><td>${clusterKurzHtml(clusterOf(o))}</td><td class="n">${o.vz == null ? "–" : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? "unbefristet" : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join("")}</table></section>` : "");
+    </div>` + planHtml(r) + (mitLehre ? kontoHtml(r) : "") + (iss.length ? `<section><h3>Befunde der Datenprüfung</h3><table>${iss.map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("")}</table></section>` : "") + (others.length ? `<section><h3>Weitere Verträge mit derselben Personalnummer</h3><table><tr><th>Zeile</th><th>Name</th><th>Mitarbeiterkreis</th><th>Cluster</th><th class="n">VZÄ</th><th>Beginn</th><th>Ausscheiden</th><th>Status</th></tr>${others.map((o) => `<tr class="click" data-row="${o.row}"><td>${o.row}</td><td>${esc([o.name, o.vorname].filter(Boolean).join(", "))}</td><td>${esc(kreisOf(o))}</td><td>${clusterKurzHtml(clusterOf(o))}</td><td class="n">${o.vz == null ? "–" : nf1.format(o.vz)}</td><td>${fmtD(o.beginn)}</td><td>${o.ende == null ? "unbefristet" : fmtD(o.ende)}</td><td>${contractStatus(o).t}</td></tr>`).join("")}</table></section>` : "");
     $$("#pdBody [data-row]").forEach((el) => el.onclick = (e) => {
       e.preventDefault();
       showPerson(+el.dataset.row);
@@ -7888,7 +7894,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       localStorage.setItem(WIP_KEY, on ? "1" : "0");
     } catch (e) {
     }
-    if (PS.raw) showTab(!on && ["cap", "lvvo"].includes(S.tab) ? "overview" : S.tab);
+    if (PS.raw) showTab(S.tab);
   }
   var GELESEN = ["raw", "recs", "students", "reductions", "teaching", "colMap", "missingCols", "catMap", "kreisOrder", "kreisCounts", "parseIssues"];
   function leere() {
@@ -8151,6 +8157,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       x.classList.toggle("on", x.dataset.t === t);
       x.classList.toggle("hidden", !reiter.includes(x.dataset.t));
     });
+    $("#wipCtl").classList.toggle("hidden", b.id === "lehre");
     $("#psLeiste").classList.toggle("hidden", !PERSONAL_REITER.includes(t));
     $$("section.view").forEach((v) => v.classList.toggle("on", v.id === "v-" + t));
     renderAll();
