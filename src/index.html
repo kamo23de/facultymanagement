@@ -46,15 +46,15 @@
     <button data-t="bil">Flächenbilanz</button>
     <button data-t="org">Organisation</button>
     <button data-t="frei">Freie Plätze</button>
+    <button data-t="fc">Raum-Forecast</button>
+    <button data-t="plan">Raumbelegung</button>
     <button data-t="overview">Mitarbeiterkreise</button>
     <button data-t="semester">Semesterverlauf</button>
     <button data-t="ratio">Betreuung &amp; WiMi</button>
     <button data-t="detail">Detailansicht</button>
-    <button data-t="cap" data-wip>Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
-    <button data-t="lvvo" data-wip>Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
     <button data-t="forecast">Stellenplanung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
-    <button data-t="fc">Raum-Forecast</button>
-    <button data-t="plan">Raumbelegung</button>
+    <button data-t="cap">Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="lvvo">Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
   </nav>
   <div class="psleiste hidden" id="psLeiste">
     <div class="gs">
@@ -65,18 +65,18 @@
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
-    <label class="ctl" title="Gilt für den Bereich Personal und die Stellenplanung. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
+    <label class="ctl" title="Gilt für die Bereiche Personal und Lehrkapazität. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
     <div class="ctl"><span>Maßeinheit</span>
       <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
     <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
-    <label class="ctl" title="Auswertungen, die noch in Arbeit sind (Kapazität, Lehrverpflichtung, Zielwerte), ein- oder ausblenden. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
+    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Der Bereich Lehrkapazität ist immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
   </div>
 </div>
 
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen der Bereich Personal, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal und Lehrkapazität, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>

@@ -1,4 +1,4 @@
-// Bedienung des Bereichs Personal und der Stellenplanung: Laden, Entladen, Ereignisse
+// Bedienung der Bereiche Personal und Lehrkapazität: Laden, Entladen, Ereignisse
 import {$, $$, heuteNr} from '../kern/util.js';
 import {S} from '../kern/state.js';
 import {setzeTypen} from '../kern/typ.js';
@@ -27,9 +27,10 @@ import {initTableSort} from './tablesort.js';
 import {renderAll} from '../render.js';
 import {showTab} from '../main.js';
 
+/** Reiter mit der Leiste für Suche, Stichtag und Maßeinheit */
 export const PERSONAL_REITER = ['pcheck', 'overview', 'semester', 'ratio', 'detail', 'cap', 'lvvo', 'forecast'];
 
-/* Bereiche in Arbeit (WIP) ein- und ausblenden. Beim Ausblenden wird ein solcher Reiter verlassen; die Planung bleibt davon unberührt.
+/* Auswertungen in Arbeit (WIP) in den übrigen Bereichen ein- und ausblenden. Der Bereich Lehrkapazität ist immer sichtbar.
    Die Wahl merkt sich der Browser, sonst wird nichts gespeichert. */
 const WIP_KEY = 'fakultaetsmanagement.showWip';
 export function setWip(on, persist = true) {
@@ -37,7 +38,7 @@ export function setWip(on, persist = true) {
   document.body.classList.toggle('show-wip', on);
   $('#wipToggle').checked = on;
   if (persist) try { localStorage.setItem(WIP_KEY, on ? '1' : '0'); } catch (e) { /* Speicher nicht verfügbar */ }
-  if (PS.raw) showTab(!on && ['cap', 'lvvo'].includes(S.tab) ? 'overview' : S.tab);
+  if (PS.raw) showTab(S.tab);
 }
 const GELESEN = ['raw', 'recs', 'students', 'reductions', 'teaching', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
 function leere() {

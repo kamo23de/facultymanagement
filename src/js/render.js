@@ -21,7 +21,7 @@ import {renderStellen} from './personal/plan/view.js';
 import {zeichneBereiche} from './main.js';
 import {renderStart} from './startseite.js';
 
-/** Reiter des Bereichs Personal und der Stellenplanung: erst prüfen (verknüpft auch Vertretungen), dann zeichnen */
+/** Reiter, die auf der Personaldatei beruhen (Personal, Lehrkapazität, Datenprüfung): erst prüfen (verknüpft auch Vertretungen), dann zeichnen */
 const PERSONAL = {pcheck: renderPCheck, overview: renderOverview, semester: renderSemester, forecast: renderStellen, ratio: renderRatio, detail: renderDetail, cap: renderCapacity, lvvo: renderLvvo};
 
 export function renderAll() {

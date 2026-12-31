@@ -181,7 +181,7 @@ dialog ul{margin:0;padding-left:18px}
 #plBericht{display:none}
 
 /* Startseite */
-.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;max-width:1100px;margin:20px auto}
+.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;max-width:1240px;margin:20px auto}
 .dkachel{display:flex;flex-direction:column;margin:0;padding:22px 24px}
 .dkachel[data-bereich]{cursor:pointer}
 .dkachel[data-bereich]:hover{border-color:var(--accent)}
@@ -381,7 +381,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   tr{break-inside:avoid}
 }
 /* Organisationsebenen: Auswahl auf der Startseite; abgewählte Ebenen (body.ohne-…) sind überall verborgen */
-#stEbenen{max-width:1100px;margin:20px auto}
+#stEbenen{max-width:1240px;margin:20px auto}
 .ebenen{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .ebenen label{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer}
 .ebenen label.fest{cursor:default}.ebenen .pfeil{color:var(--muted)}

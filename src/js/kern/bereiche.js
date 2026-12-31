@@ -9,9 +9,9 @@ export const hatPersonal = raw => !!raw.blaetter.pl;
 export const BEREICHE = [
   {id: 'start', name: 'Startseite', reiter: ['home'], da: () => true},
   {id: 'daten', name: 'Datenprüfung', reiter: ['check', 'pcheck'], da: () => true, nur: {check: raw => hatRaeume(raw) || !hatPersonal(raw), pcheck: hatPersonal}},
-  {id: 'raeume', name: 'Räume', reiter: ['campus', 'geb', 'bil', 'org', 'frei'], da: hatRaeume},
-  {id: 'personal', name: 'Personal', reiter: ['overview', 'semester', 'ratio', 'detail', 'cap', 'lvvo'], da: hatPersonal},
-  {id: 'planung', name: 'Planung', reiter: ['forecast', 'fc', 'plan'], da: () => true, nur: {forecast: hatPersonal, fc: hatRaeume, plan: hatRaeume}}
+  {id: 'raeume', name: 'Räume', reiter: ['campus', 'geb', 'bil', 'org', 'frei', 'fc', 'plan'], da: hatRaeume},
+  {id: 'personal', name: 'Personal', reiter: ['overview', 'semester', 'ratio', 'detail', 'forecast'], da: hatPersonal},
+  {id: 'lehre', name: 'Lehrkapazität', reiter: ['cap', 'lvvo'], da: hatPersonal}
 ];
 export const bereicheFuer = raw => BEREICHE.filter(b => b.da(raw));
 /** Reiter eines Bereichs, für die Daten geladen sind */
