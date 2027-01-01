@@ -43,7 +43,7 @@ test('Schalter für genehmigte Freistellungen: wirkt auf Lehrangebot und Soll, n
     return {sws: c.sws, erm: c.erm, soll: v.soll, lehre: v.lehre, p9: v.ermP9, deputat: d.sws, konto: get('zeitkonto')(S.recs[0]).semester[0].soll, kachel: get('lehrangebot')().sws}; };
   assert.equal(S.mitErm, true);
   const an = werte();
-  assert.deepEqual(an, {sws: 22.5, erm: 8.5, soll: 18.5, lehre: 22.5, p9: 8.5, deputat: 27, konto: 14, kachel: 22.5});
+  assert.deepEqual(an, {sws: 22.5, erm: 8.5, soll: 18.5, lehre: 22.5, p9: 4, deputat: 27, konto: 14, kachel: 22.5});
   S.mitErm = false;
   assert.deepEqual(werte(), {...an, sws: 31, soll: 27, lehre: 31, kachel: 31});
   const x = get('lvvo')(S.recs[0], S.today, {mitErm: false});

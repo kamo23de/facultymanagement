@@ -33,7 +33,8 @@ test('Ermäßigungsgrund aus Freitext', () => {
   const k = loadApp()('grundKey');
   const cases = {'Vizepräsidentin': 'vp', 'Studienfachberatung Informatik': 'beratung', 'Schwerbehinderung (GdB 50)': 'sb', 'GdB 70': 'sb',
     'Forschungsprojekt XY': 'forschung', 'Wissens- und Technologietransfer': 'forschung', 'Leitung Rechenzentrum': 'funktion', 'Laborleitung': 'funktion',
-    'Praktikantenbetreuung': 'funktion', 'Studienreform': 'reform', 'Gewinnung (Bleibeverhandlung)': 'gewinnung', 'Tätigkeit außerhalb der Hochschule': 'extern'};
+    'Praktikantenbetreuung': 'funktion', 'Studienreform': 'reform', 'Dekan': 'dekanat', 'Dekanat': 'dekanat', 'Studiendekanin': 'dekanat', 'Forschungsdekan': 'dekanat',
+    'Prodekan': 'dekanat', 'Vizedekanin': 'dekanat', 'Beauftragter des Dekanats': 'funktion', 'Gewinnung (Bleibeverhandlung)': 'gewinnung', 'Tätigkeit außerhalb der Hochschule': 'extern'};
   for (const [v, key] of Object.entries(cases)) assert.equal(k(v), key, v);
   assert.equal(k('Sonstiges'), null);
 });
@@ -131,6 +132,14 @@ test('Prüfregeln: Deputat gegen LVVO', () => {
   assert.ok(has(issues(2), 'Deputat weicht von LVVO ab', 'W'));
   assert.ok(!has(issues(3), 'Deputat weicht von LVVO ab'));
   assert.ok(issues(4).some(i => i.check === 'Deputat weicht von LVVO ab' && /24 LVS/.test(i.msg)));
+});
+
+test('Dekanat: 13,5 LVS (Dekan) und 4,5 LVS (Prodekan) mindern das Soll, ohne Höchstgrenze und ohne Quote nach § 9', () => {
+  const {get, rec, S, issues} = setup([{pnr: 1, ...PROF, deputat: 4.5}, {pnr: 2, ...PROF, deputat: 14}, {pnr: 3, ...PROF, deputat: 13.5}], {reductions: [{pnr: 1, grund: 'Dekan', lvs: 13.5}, {pnr: 3, grund: 'Prodekanin', lvs: 4.5}, {pnr: 2, grund: 'Laborleitung', lvs: 4}]});
+  assert.equal(get('lvvo')(rec(1), S.today).soll, 4.5);
+  for (const p of [1, 3]) assert.equal(issues(p).filter(i => /Ermäßigung|Deputat/.test(i.check)).length, 0);
+  const st = get('lvvoStats')(S.recs, S.today);
+  assert.deepEqual([st.erm, st.ermP9, st.byGrund.dekanat], [22, 4, 18]);
 });
 
 test('Prüfregeln: Höchstgrenzen der Ermäßigungen', () => {
