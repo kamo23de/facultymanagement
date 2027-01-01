@@ -10,17 +10,19 @@ import {effDep, effVz, grpOf} from './model.js';
 /** Beitrag einer Person zum Lehrangebot am Stichtag D (LVS je Semester); null = keine Angabe.
  *  quelle 'lvvo' (Standard): Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen),
  *  WiMi und Personen ohne Lehrverpflichtung mit dem festgelegten Deputat (die LVVO nennt für sie kein Soll).
- *  quelle 'deputat': wirksames Deputat aus der Tabelle (bisherige Rechnung).
+ *  Ist der Schalter „Genehmigte Freistellungen berücksichtigen“ aus (PS.mitErm), zählt das Soll vor Ermäßigungen.
+ *  quelle 'deputat': wirksames Deputat aus der Tabelle (bisherige Rechnung); der Schalter wirkt hier nicht.
  *  nominal = true: voller vertraglicher Umfang ohne Laufzeit und Ruhen (für „nicht gezählt, da ruhend“). */
 export function capBeitrag(r, D, quelle = 'lvvo', nominal = false) {
   const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
   if (quelle !== 'lvvo') return dep;
-  const x = lvvo(r, D, {nominal});
+  const x = lvvo(r, D, {nominal, mitErm: PS.mitErm});
   return x.gruppe.art === 'regel' ? x.soll : dep;
 }
 
 /* Lehrangebot einer Personenliste am Stichtag D (LVS je Semester, nur nicht ruhende Anteile) je Personalgruppe,
-   Quelle wie bei capBeitrag; year = 2 × LVS je Semester (Jahreslehrangebot); erm = abgezogene Ermäßigungen (nur LVVO).
+   Quelle wie bei capBeitrag; year = 2 × LVS je Semester (Jahreslehrangebot); erm = eingetragene Ermäßigungen (nur LVVO),
+   abgezogen nur bei PS.mitErm.
    teach = Personen mit Beitrag > 0, support = Deputat 0 ohne Regellehrverpflichtung (nur unterstützend), none = ohne Angabe. */
 export function capStats(list, D, quelle = 'lvvo') {
   const o = {sws: 0, P: 0, L: 0, W: 0, O: 0, teach: 0, support: 0, none: 0, erm: 0, quelle};
@@ -62,26 +64,30 @@ export const ermaessigungenAm = (r, D) => (PS.reductions || []).filter(e => e.pk
  *  nominal = true: voller vertraglicher Umfang (VZÄ), unabhängig von Laufzeit und Ruhen – für den Vergleich mit der Spalte „Deputat“.
  *  Sonst nur der am Tag D wirksame Anteil (wie in allen anderen Auswertungen).
  *  basis: Regel- bzw. Höchstlehrverpflichtung anteilig (LVS); erm: Ermäßigungen in LVS; soll: zu erfüllende LVS
- *  (Regelgruppen: basis − Ermäßigungen, mindestens 0; WiMi: festgelegtes Deputat, da die LVVO nur eine Obergrenze nennt). */
-export function lvvo(r, D, {nominal = false} = {}) {
+ *  (Regelgruppen: basis − Ermäßigungen, mindestens 0; WiMi: festgelegtes Deputat, da die LVVO nur eine Obergrenze nennt).
+ *  mitErm = false: soll vor Ermäßigungen (nur für die Auswertungen der Lehrkapazität; Zeitkonto, Dokumentation nach § 18
+ *  und Datenprüfung rechnen immer mit Ermäßigungen). sollLvvo: Soll nach Ermäßigungen, unabhängig von mitErm. */
+export function lvvo(r, D, {nominal = false, mitErm = true} = {}) {
   const F = lvvoFassung(D), gr = lvvoGruppe(r), g = F.gruppen[gr.key];
   const anteil = nominal ? r2(r.vz || 0) : effVz(r, D);
   const basis = r2(g.lvs * anteil);
   const erm = g.art !== 'regel' ? [] : ermaessigungenAm(r, D).map(e => ({e, grund: e.grund, lvs: r2(e.lvs != null ? e.lvs : e.pct / 100 * basis)}));
   const ermSum = sumR(erm, x => x.lvs);
   const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
-  const soll = g.art === 'regel' ? r2(Math.max(0, basis - ermSum)) : g.art === 'hoechst' ? dep : 0;
-  return {...gr, gruppe: g, F, anteil, basis, erm, ermSum, soll, deputat: dep, ueberErmaessigt: g.art === 'regel' && ermSum > basis + 0.001};
+  const sollLvvo = g.art === 'regel' ? r2(Math.max(0, basis - ermSum)) : g.art === 'hoechst' ? dep : 0;
+  const soll = g.art === 'regel' && !mitErm ? basis : sollLvvo;
+  return {...gr, gruppe: g, F, anteil, basis, erm, ermSum, soll, sollLvvo, deputat: dep, ueberErmaessigt: g.art === 'regel' && ermSum > basis + 0.001};
 }
 
 /** Summen für eine Personenliste am Tag D (nur wirksame Anteile). regel: Regellehrverpflichtungen (Professuren, LfbA);
  *  wimi: festgelegte Lehre der WiMi; p9Quote: Ermäßigungen nach § 9 in Prozent der Regellehrverpflichtungen;
- *  p9Grenze: zulässige Quote (7 %, bis 10 % in dem Maß, in dem WiMi-Lehre nach § 5 Abs. 2 erbracht wird – Auslegung). */
+ *  p9Grenze: zulässige Quote (7 %, bis 10 % in dem Maß, in dem WiMi-Lehre nach § 5 Abs. 2 erbracht wird – Auslegung).
+ *  soll folgt dem Schalter für genehmigte Freistellungen (PS.mitErm); erm und die Quote nicht. */
 export function lvvoStats(list, D) {
   const F = lvvoFassung(D);
   const o = {regel: 0, erm: 0, ermP9: 0, soll: 0, wimi: 0, wimiHoechst: 0, n: 0, byGruppe: {}, byGrund: {}};
   for (const r of list) {
-    const x = lvvo(r, D);
+    const x = lvvo(r, D, {mitErm: PS.mitErm});
     if (x.gruppe.art === 'keine' || !(x.anteil > 0)) continue;
     o.n++;
     const b = o.byGruppe[x.key] = o.byGruppe[x.key] || {n: 0, basis: 0, erm: 0, soll: 0};

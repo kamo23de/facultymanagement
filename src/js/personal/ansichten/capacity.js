@@ -45,6 +45,7 @@ export function renderCapacity() {
   const oef = fillOEAuswahl('capOE', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && isActive(r, D));
   const pf = fillProfAuswahl('capProf', 'capProfCtl', r => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef));
   const Q = $('#capSource').value || 'lvvo', LV = Q === 'lvvo';
+  $('#capErm').checked = PS.mitErm; $('#capErm').disabled = !LV;   // die Spalte „Deputat“ kennt keine getrennten Freistellungen
   const hasDep = 'deputat' in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = 'cnw' in sm && 'pl' in sm;
   $('#capMissing').innerHTML = [!hasDep ? (LV ? '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO.' : '⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden.') : '',
     !hasReq ? '⚠ Im Studierendenblatt fehlen die Spalten <b>CNW</b> und/oder <b>Studienplätze</b> – die erforderliche Kapazität kann nicht berechnet werden.' : ''].filter(Boolean).join('<br>');
@@ -60,7 +61,7 @@ export function renderCapacity() {
   const utilPill = u => u == null ? '<span class="note">–</span>' : `<span class="pill ${u > 100 ? 'sev-E' : u >= 90 ? 'sev-W' : ''}" ${u < 90 ? 'style="border-color:var(--good)"' : ''}>${nf1.format(u)} %${u > 100 ? ' · Überlast' : u >= 90 ? ' · knapp' : ''}</span>`;
   const balTxt = b => `<span class="${b < 0 ? 'down' : 'up'}">${b < 0 ? '−' : '+'}${fmtS(Math.abs(b))}</span>`;
   $('#capKpis').innerHTML = [
-    ['Lehrangebot je Semester', fmtS(T.sws) + ' LVS', LV ? `${T.teach} Lehrende · Soll nach LVVO, Ermäßigungen ${fmtS(T.erm)} LVS abgezogen` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
+    ['Lehrangebot je Semester', fmtS(T.sws) + ' LVS', LV ? `${T.teach} Lehrende · Soll nach LVVO, ${PS.raw.erm ? `genehmigte Freistellungen ${fmtS(T.erm)} LVS ${PS.mitErm ? '' : 'nicht '}abgezogen` : 'kein Blatt „Ermäßigungen“ geladen'}` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
     ['Lehrangebot je Jahr', fmtS(T.year), 'Deputatstunden (2 × LVS je Semester)'],
     ['Erforderliche Kapazität je Jahr', fmtS(reqTot), `CNW × Studienplätze${intakes === 2 ? ' × 2 Aufnahmen' : ''}, ${sg.filter(s => s.req != null).length} Studiengänge`],
     ['Bilanz', balTxt(bal), bal < 0 ? 'Deputatstunden fehlen' : 'Deputatstunden Reserve'],
@@ -70,7 +71,7 @@ export function renderCapacity() {
   // Vertretungen: nur aktive Verträge zählen – die Vertretung zählt, der vertretene ruhende Vertrag nicht
   const vtAct = used().filter(r => r.vertretene && isActive(r, D));
   const vtDouble = vtAct.filter(r => !inRestPeriod(r.vertretene, D));
-  $('#capSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'} · nur Personen mit aktivem Vertrag · ${LV ? 'Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen), WiMi und sonstiges Personal mit dem Deputat' : 'Deputat aus der Tabelle (ohne LVVO)'} · Studierenden- und Studiengangsdaten unverändert.` +
+  $('#capSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'} · nur Personen mit aktivem Vertrag · ${LV ? 'Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig' + (PS.mitErm ? ' − Ermäßigungen' : ', genehmigte Freistellungen nicht berücksichtigt') + '), WiMi und sonstiges Personal mit dem Deputat' : 'Deputat aus der Tabelle (ohne LVVO)'} · Studierenden- und Studiengangsdaten unverändert.` +
     (restDep.length ? ` · Nicht gezählt, da ruhend: ${nf1.format(sumR(restDep, r => r2(capBeitrag(r, D, Q, true) - (capBeitrag(r, D, Q) || 0))))} LVS aus ${restDep.length} ${restDep.length === 1 ? 'Vertrag' : 'Verträgen'}${restDep.some(r => isPartlyResting(r, D)) ? ` (davon ${restDep.filter(r => isPartlyResting(r, D)).length} teilweise ruhend)` : ''}.` : '') +
     (vtAct.length ? ` · Gezählt als aktive Vertretung: ${vtAct.length} ${vtAct.length === 1 ? 'Vertrag' : 'Verträge'} mit ${nf1.format(sumR(vtAct, r => capBeitrag(r, D, Q) || 0))} LVS.` : '');
   $('#capDouble').innerHTML = vtDouble.length ? `⚠ ${vtDouble.length} ${vtDouble.length === 1 ? 'Vertretung bezieht' : 'Vertretungen beziehen'} sich auf ${vtDouble.length === 1 ? 'einen Vertrag, der' : 'Verträge, die'} am Stichtag nicht ruh${vtDouble.length === 1 ? 't' : 'en'} – beide Verträge sind aktiv und werden gezählt (${vtDouble.map(r => esc(r.name) + ' → ' + esc(r.vertretene.name)).join(', ')}). Bitte in der Datenprüfung klären.` : '';

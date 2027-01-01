@@ -554,6 +554,7 @@
     <div class="row">
       <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
       <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
       <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
     </div>
     <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
@@ -596,7 +597,7 @@
   </div>
   <div class="card">
     <h2>Berechnungsgrundlage</h2>
-    <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
+    <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. Ist der Schalter <b>Genehmigte Freistellungen berücksichtigen</b> aus, entfällt dieser Abzug. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
     Wie in der Kapazitätsverordnung wird das Jahreslehrangebot als 2 × Lehrangebot je Semester angesetzt und der Summe aus CNW × Studienplätze gegenübergestellt.
     Es zählen nur aktive Verträge und nur nicht ruhende Stellenanteile: Ruhende Verträge (Spalte „ruht bis“) zählen bis zum Ende des Ruhens nicht mit, bei teilweise ruhenden Verträgen (Spalte „Ruheanteil“) nur der aktive Anteil.
     Nicht berücksichtigt sind Lehraufträge, Dienstleistungen für andere Lehreinheiten, Schwundfaktoren und unbesetzte Stellen (die Kapazitätsverordnung rechnet mit Stellen, nicht mit Personen).</p>
@@ -623,6 +624,7 @@
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
     </div>
     <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
@@ -631,7 +633,7 @@
   <div class="grid2 mb">
     <div class="card">
       <h2>Lehrverpflichtung je Cluster</h2>
-      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung nach Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und die gewährten Ermäßigungen.</p>
+      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
       <div class="legend" id="lgLvCl" data-inhalt></div>
       <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
     </div>
@@ -644,7 +646,7 @@
   <div class="card"><h2>Lehrverpflichtung je Cluster – Tabelle</h2><div class="scroll" id="lvTable" data-inhalt></div></div>
   <div class="card">
     <h2>Lehrverpflichtung je Person</h2>
-    <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
+    <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO, immer nach Abzug der Ermäßigungen. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
     <div class="scroll" id="lvPersons" style="max-height:620px" data-inhalt></div>
   </div>
   <div class="card">
@@ -652,7 +654,7 @@
       <h2 style="margin:0">Gehaltene Lehre und Zeitkonto</h2>
       <div class="row"><label class="ctl">Semester <select id="lvSem" data-inhalt></select></label><button id="lvCsv" title="Zeitkonto aller Personen und Semester als CSV speichern (Grundlage für die Dokumentation nach § 18)">⤓ CSV</button></div>
     </div>
-    <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn.</p>
+    <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn, immer nach Abzug der Ermäßigungen.</p>
     <div class="kpis" id="lvLehreKpis" data-inhalt></div>
     <div class="scroll" id="lvKonto" style="max-height:620px" data-inhalt></div>
   </div>

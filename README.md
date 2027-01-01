@@ -32,7 +32,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 
 | Bereich | Reiter | Inhalt |
 |---|---|---|
-| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Räume: genutzte Fläche und Zahl der Gebäude. Lehrkapazität: Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe und ohne Planmaßnahmen, dazu die Zahl der Lehrenden. Darunter „Organisationsebenen“: Auswahl, welche Ebenen (Bereich, Labor, SAP-OE, Professur) die Anwendung zeigt |
+| Startseite | – | Personal: aktive Verträge je Mitarbeiterkreis am Stichtag, ohne ruhende Verträge und ohne Planmaßnahmen. Räume: genutzte Fläche und Zahl der Gebäude. Lehrkapazität: Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe und ohne Planmaßnahmen (mit oder ohne genehmigte Freistellungen, je nach Schalter im Bereich Lehrkapazität), dazu die Zahl der Lehrenden. Darunter „Organisationsebenen“: Auswahl, welche Ebenen (Bereich, Labor, SAP-OE, Professur) die Anwendung zeigt |
 | Datenprüfung | Raumdaten | Gefundene Blätter, Abgleich zwischen den Blättern und Analysebericht mit Fehlern, Warnungen und Hinweisen samt Excel-Zeile; Druck/PDF und CSV |
 | Datenprüfung | Personaldaten | Prüfung der Personaldatei: Verträge, Studierende, Ermäßigungen und Lehre; CSV |
 | Räume | Campus | Plan des Campus Westerberg, eingefärbt nach freien Arbeitsplätzen, Fläche oder Anzahl der Räume; in der Tabelle öffnet die Personenzahl hinter dem Gebäude das Fenster mit allen Personen des Gebäudes |

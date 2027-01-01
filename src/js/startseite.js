@@ -18,7 +18,7 @@ export function vertraegeJeKreis() {
   const aktiv = usedBase().filter(r => isActive(r, PS.today));
   return {gesamt: aktiv.length, kreise: PS.kreisOrder.map(k => ({kreis: k, n: aktiv.filter(r => kreisOf(r) === k).length}))};
 }
-/** Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe (Ist-Daten ohne Planmaßnahmen, sonst wie die Ansicht Kapazität) */
+/** Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe (Ist-Daten ohne Planmaßnahmen, sonst wie die Ansicht Kapazität, auch beim Schalter für genehmigte Freistellungen) */
 export const lehrangebot = () => capStats(usedBase().filter(r => isActive(r, PS.today)), PS.today);
 /** Von der Fakultät selbst genutzte Fläche (Eigennutzung und drittmittelfinanzierte Forschung, ohne Vermietung) und ihre Gebäude.
  *  Ohne das Blatt IuI_Flaechen zählen die Räume der übrigen Blätter. */
@@ -50,7 +50,7 @@ export function renderStart() {
       ? kachel('raeume', 'Räume', `<div class="dzahlen">${zahl1('Genutzte Fläche', qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ', ohne vermietete Flächen' : ''}`)}${zahl1('Gebäude', nf0.format(r.gebaeude), 'mit Räumen der Fakultät')}</div>`)
       : fehlt('Räume', 'Die Raumplanungstabelle ist noch nicht geladen.')) +
     (l
-      ? kachel('lehre', 'Lehrkapazität', `<div class="dzahlen">${zahl1('Lehrangebot je Semester', `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig`)}${zahl1('Lehrende', nf0.format(l.teach), 'mit Lehrverpflichtung')}</div>` +
+      ? kachel('lehre', 'Lehrkapazität', `<div class="dzahlen">${zahl1('Lehrangebot je Semester', `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig${PS.mitErm ? '' : ', ohne Abzug genehmigter Freistellungen'}`)}${zahl1('Lehrende', nf0.format(l.teach), 'mit Lehrverpflichtung')}</div>` +
         kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name, kat]) => [name, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>')
       : fehlt('Lehrkapazität', 'Die Personalliste ist noch nicht geladen.'));
 }
