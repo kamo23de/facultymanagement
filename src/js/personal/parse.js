@@ -8,6 +8,7 @@ import {setzeTypen} from '../kern/typ.js';
 import {css, parseSemester} from './util.js';
 import {CATS, PS} from './state.js';
 import {grundKey, lehrartKey, LVVO_FASSUNGEN, nichtAnwesend, parseLvvoGruppe} from './lvvo.js';
+import {ergaenzeRolle, leseRollen, ROLLEN_FIELDS} from './rollen.js';
 
 export const FIELDS = VERTRAG_SPALTEN;
 export const OPTIONAL_COLS = ['ruht bis', 'Ruheanteil', 'Ruhestand', 'Vertretung für', 'LVVO-Gruppe', 'Deputat', 'Professur', 'Labor'];
@@ -21,6 +22,10 @@ export const ERM_FIELDS = [
   ['von', 'von', ['von', 'gültigab', 'gueltigab']],
   ['bis', 'bis', ['bis', 'gültigbis', 'gueltigbis']],
   ['text', 'Beschreibung', ['beschreibung']],
+  ['rolle', 'Rolle', ['rolle']],
+  ['bezug', 'Bezug', ['bezug']],
+  ['abw', 'abweichende LVS', ['abweichendelvs']],
+  ['genehmigt', 'genehmigt am', ['genehmigtam']],
 ];
 /** Optionales Blatt „Lehre“ (LVVO): gehaltene Lehre, eine Zeile je Lehrveranstaltung und Semester. */
 export const LEHRE_FIELDS = [
@@ -67,11 +72,12 @@ export function nameMatches(text, r) {
   if (!e.some(w => w.length > 1 && nach.includes(w))) return false;                 // Nachname muss vorkommen
   return e.every(w => alle.includes(w) || (w.length === 1 && alle.some(a => a.startsWith(w))));
 }
-/** Blattart nach dem Blattnamen (nur als Hinweis): 'bereiche', 'labore', 'cluster', 'erm', 'lehre', 'stud', 'pers' oder null. */
+/** Blattart nach dem Blattnamen (nur als Hinweis): 'bereiche', 'labore', 'cluster', 'rollen', 'erm', 'lehre', 'stud', 'pers' oder null. */
 export function sheetHint(sn) {
   const einheit = einheitenHinweis(sn);
   if (einheit) return einheit;
   const s = normH(sn).replace(/[äöü]/g, c => ({ä: 'a', ö: 'o', ü: 'u'}[c]));
+  if (/^rollen?$/.test(s)) return 'rollen';
   if (/ermassig|ermaessig|reduktion|entlastung/.test(s)) return 'erm';
   if (/^lehre|lehrveranstalt|lehrleistung|lehrdeputatsnachweis|gehaltenelehre/.test(s)) return 'lehre';
   if (/studier|studieng/.test(s)) return 'stud';
@@ -80,11 +86,15 @@ export function sheetHint(sn) {
 }
 
 /* Spalten des Blatts „Ermäßigungen“ nach Inhalt der Überschrift erkennen (robuster als feste Namen).
-   Reihenfolge der Prüfung je Überschrift: Personalnummer, von, bis, Prozent, Umfang (LVS), Name, Beschreibung, Grund.
+   Reihenfolge der Prüfung je Überschrift: Personalnummer, Rolle, Bezug, Genehmigung, abweichender Umfang, von, bis, Prozent, Umfang (LVS), Name, Beschreibung, Grund.
    „Beschreibung“ ist ein Hilfstext und zählt nicht zur Erkennung des Grundes. */
 const fold = h => normH(h).replace(/[äöü]/g, c => ({ä: 'a', ö: 'o', ü: 'u'}[c]));
 const ERM_RULES = [
   ['pnr', h => /personalnummer|personalnr|persnr|^pnr$|^pernr$/.test(h)],
+  ['rolle', h => /^(rolle|rollenkurzel)$/.test(h)],
+  ['bezug', h => h === 'bezug'],
+  ['genehmigt', h => /^(genehmigt|genehmigung|bewilligt)(am|vom|sdatum)?$/.test(h)],
+  ['abw', h => /^abweichend/.test(h)],
   ['von', h => /^(von|ab|beginn|start|anfang|vondatum|beginndatum)$/.test(h) || /(gultig|gueltig|zeitraum|ermassigung|ermaessigung)(ab|von)$/.test(h)],
   ['bis', h => /^(bis|ende|enddatum|bisdatum)$/.test(h) || /(gultig|gueltig|zeitraum|ermassigung|ermaessigung)bis$/.test(h)],
   ['pct', (h, raw) => /prozent/.test(h) || String(raw ?? '').includes('%')],
@@ -158,15 +168,19 @@ export function readWorkbook(buf, fileName) {
     const e = leseEinheitenblatt(s.sn, blattZeilen(wb.Sheets[s.sn], {raw: true, blankrows: true, range: 0}).rows);
     if (e && !einheiten[e.art]) { einheiten[e.art] = e; s.kind = e.art; }
   }
-  let stud = null, erm = null, lehre = null;
+  let stud = null, erm = null, lehre = null, rollen = null;
   for (const s of sheets) {
     if (s.kind) continue;
+    if (!rollen && !['erm', 'lehre', 'stud'].includes(s.hint)) {
+      const t = findTableBy(s.rows, row => 'pnr' in mapErmHeaders(row) ? {} : mapHeaders(row, ROLLEN_FIELDS), {required: ['rolle', 'lvs'], minHits: 2});
+      if (t) { rollen = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'rollen'; continue; }
+    }
     if (!stud && s.hint !== 'erm' && s.hint !== 'lehre') {
       const t = findTableBy(s.rows, row => mapHeaders(row, STUD_FIELDS), {required: ['sg'], minHits: 2});
       if (t) { stud = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'stud'; continue; }
     }
     if (!erm && s.hint !== 'lehre') {
-      const t = findTableBy(s.rows, mapErmHeaders, {required: s.hint === 'erm' ? ['pnr'] : ['pnr', 'grund'], minHits: 2});
+      const suche = required => findTableBy(s.rows, mapErmHeaders, {required, minHits: 2}), t = s.hint === 'erm' ? suche(['pnr']) : suche(['pnr', 'grund']) || suche(['pnr', 'rolle']);
       if (t) { erm = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'erm'; continue; }
     }
     if (!lehre && s.hint !== 'erm') {
@@ -178,7 +192,7 @@ export function readWorkbook(buf, fileName) {
   // Formeln mit Fehlerwert, nur in den gelesenen Spalten: je Blatt und Spalte die Zellen
   const fehlerwerte = [];
   for (const s of sheets.filter(x => x.kind && x.kind !== 'bedarf' && x.fehlerwerte.length)) {
-    const map = {pers, stud, erm, lehre, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
+    const map = {pers, stud, erm, lehre, rollen, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
     for (const [feld, nr] of Object.entries(map)) {
       const zellen = s.fehlerwerte.filter(f => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
       if (zellen.length) fehlerwerte.push({sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen});
@@ -187,7 +201,7 @@ export function readWorkbook(buf, fileName) {
   if (!pers) throw new Error('Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …' +
     (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap(a => a.spalten).join(', ')}.` : ''));
   const sheetInfo = sheets.map(s => ({sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows)}));
-  PS.raw = {fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo};
+  PS.raw = {fileName, pers, stud, erm, lehre, rollen, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo};
   buildRecords();
 }
 
@@ -233,18 +247,21 @@ export function buildRecords() {
   setzeTypen(PS.raw.einheiten);
   setzeEinheiten(PS.students, PS.raw.einheiten);   // Cluster: Kürzel und voller Name meinen denselben
   // Ermäßigungen der Lehrverpflichtung (LVVO)
-  PS.reductions = [];
+  PS.reductions = []; PS.rollen = leseRollen(PS.raw.rollen);
   if (erm) {
     for (let i = erm.headerRow + 1; i < erm.rows.length; i++) {
       const row = erm.rows[i]; if (!row || row.every(c => c == null || String(c).trim() === '')) continue;
       const cell = k => erm.map[k] != null ? row[erm.map[k]] : null;
-      const lvs = parseNum(cell('lvs')), p = parseNum(cell('pct')), von = parseDate(cell('von')), bis = parseDate(cell('bis'));
+      // Vorbereitete Zeilen, in denen nur die Formeln für Grund und LVS stehen, sind leer
+      if (erm.map.rolle != null && !['pnr', 'name', 'rolle', 'bezug', 'text', 'abw', 'von', 'bis'].some(k => str(cell(k))) && !str(cell('grund')) && !parseNum(cell('lvs')).v) continue;
+      const abw = parseNum(cell('abw')), abweichend = abw.v != null || !!abw.err, lvs = abweichend ? abw : parseNum(cell('lvs')), p = parseNum(cell('pct')), von = parseDate(cell('von')), bis = parseDate(cell('bis')), genehmigt = parseDate(cell('genehmigt'));
       const grundRaw = str(cell('grund'));
-      PS.reductions.push({row: i + 1, pnr: str(cell('pnr')).replace(/\.0+$/, ''), pk: pnrKey(cell('pnr')), grundRaw, grund: grundKey(grundRaw),
+      PS.reductions.push(ergaenzeRolle({row: i + 1, pnr: str(cell('pnr')).replace(/\.0+$/, ''), pk: pnrKey(cell('pnr')), grundRaw, grund: grundKey(grundRaw),
         name: str(cell('name')), text: str(cell('text')),
         lvs: lvs.v == null ? null : r2(lvs.v), lvsErr: lvs.err,
         pct: p.v == null ? null : r2(p.pct || p.v > 1 ? p.v : p.v * 100), pctErr: p.err,   // 0,25 und 25 % bedeuten beide 25 %
-        von: von.v, vonErr: von.err, bis: bis.v, bisErr: bis.err});
+        von: von.v, vonErr: von.err, bis: bis.v, bisErr: bis.err,
+        rolleRaw: str(cell('rolle')), bezug: str(cell('bezug')), abweichend, genehmigt: genehmigt.v ?? null, genehmigtErr: genehmigt.err}));
     }
   }
   // Gehaltene Lehre (LVVO): angerechnete LVS je Zeile nach § 13 Abs. 5, § 14 und Anlage; § 15 (Deckel) in teaching.js

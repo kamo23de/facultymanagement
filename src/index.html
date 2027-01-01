@@ -128,6 +128,17 @@
           <tr><td>Grund</td><td>z. B. Forschung, Laborleitung, Studienfachberatung, Schwerbehinderung, Vizepräsidentschaft</td></tr>
           <tr><td>LVS oder Prozent</td><td>Umfang in LVS je Semester oder in Prozent der Lehrverpflichtung</td></tr>
           <tr><td>von, bis</td><td>Zeitraum; leer = unbegrenzt</td></tr>
+          <tr><td>Rolle</td><td>Kürzel aus dem Blatt „Rollen“; Grund und LVS dürfen dann leer bleiben <span class="pill">optional</span></td></tr>
+          <tr><td>abweichende LVS</td><td>geht dem Umfang der Rolle vor <span class="pill">optional</span></td></tr>
+          <tr><td>Bezug, genehmigt am</td><td>z. B. Studiengang oder Labor; Datum der Genehmigung <span class="pill">optional</span></td></tr>
+        </table>
+        <h3 class="layout-h">Blatt „Rollen“ <span class="note">(optional, eine Zeile je Rolle und Zeitraum)</span></h3>
+        <table class="layout">
+          <tr><td>Rolle, Bezeichnung</td><td>z. B. DEK, Dekan/in</td></tr>
+          <tr><td>LVS</td><td>übliche Freistellung je Semester</td></tr>
+          <tr><td>Grund, Rechtsgrundlage</td><td>wie im Blatt Ermäßigungen; Fundstelle für Listen und Dokumentation <span class="pill">optional</span></td></tr>
+          <tr><td>zählt zur Quote § 9</td><td>ja oder nein; leer = nach dem Grund <span class="pill">optional</span></td></tr>
+          <tr><td>gültig ab, gültig bis</td><td>ändert sich der Umfang, eine neue Zeile anlegen <span class="pill">optional</span></td></tr>
         </table>
         <h3 class="layout-h">Blatt 4 – Lehre <span class="note">(optional, eine Zeile je Lehrveranstaltung und Semester)</span></h3>
         <table class="layout">
@@ -633,7 +644,7 @@
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Stand auf Grundlage des Blatts „Ermäßigungen“. Freistellungen nach Rolle (z. B. Dekanat) und ihr Verlauf folgen mit dem neuen Datenmodell.</div>
+      <div class="wip-sub">Erster Stand auf Grundlage der Blätter „Rollen“ und „Ermäßigungen“ der Personaldatei.</div>
     </div>
   </div>
   <div class="card">
@@ -657,6 +668,11 @@
       </div>
       <p class="sub">Einträge des Blatts „Ermäßigungen“ mit Zeitraum und Stand am Stichtag. Klick auf den Namen öffnet das Personenfenster.</p>
       <div class="scroll" id="fsListe" style="max-height:620px" data-inhalt></div>
+    </div>
+    <div class="card">
+      <h2>Freistellungen im Verlauf</h2>
+      <p class="sub">LVS je Semester nach Rolle, ohne Rolle nach Grund. Es zählt der Stand am 1. März bzw. 1. September.</p>
+      <div class="scroll" id="fsVerlauf" data-inhalt></div>
     </div>
     <div class="card">
       <h2>Ermäßigungen nach Grund</h2>

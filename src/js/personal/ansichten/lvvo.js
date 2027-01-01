@@ -10,6 +10,7 @@ import {einheitenAuswahl} from './einheitenauswahl.js';
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {showPerson} from './person.js';
 import {axis, barDs, legendHtml, mkChart} from '../charts.js';
+import {ermName} from '../rollen.js';
 import {lvvo, lvvoStats} from '../teaching.js';
 
 export function renderLvvo() {
@@ -132,7 +133,7 @@ function drawLvPersons() {
     (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + '\u0000' + E.von(r))}" title="Personen ${E.wort([E.von(r)]).genitiv} anzeigen">${esc(E.von(r))}</a></td>` : '') +
     `<td>${esc(x.gruppe.label)}${x.quelle === 'Spalte' ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ''}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ''}</td>` +
     `<td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === 'hoechst' ? ' <span class="note">max.</span>' : ''}</td>` +
-    `<td>${x.erm.map(e => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(' – '))}">${esc((F.gruende.find(g => g.key === e.grund) || {kurz: e.e.grundRaw || 'unbekannt'}).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ''}`).join('<br>')}</td>` +
+    `<td>${x.erm.map(e => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(' – '))}">${esc(ermName(e.e, F))}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ''}`).join('<br>')}</td>` +
     `<td class="n">${x.soll == null ? '–' : nf(x.soll)}</td><td class="n">${x.deputat == null ? '–' : nf(x.deputat)}</td><td>${diffTxt(x)}</td></tr>`;
   const cls = [...new Set(people.map(o => clusterOf(o.r)))].sort((a, b) => (a.startsWith('(') - b.startsWith('(')) || a.localeCompare(b, 'de'));
   const sorted = sortLvPeople(people, F);

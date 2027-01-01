@@ -6,6 +6,7 @@ import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {tarifNum} from './parse.js';
 import {effDep, effVz, grpOf} from './model.js';
+import {zaehltP9} from './rollen.js';
 
 /** Beitrag einer Person zum Lehrangebot am Stichtag D (LVS je Semester); null = keine Angabe.
  *  quelle 'lvvo' (Standard): Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen),
@@ -96,7 +97,7 @@ export function lvvoStats(list, D) {
       o.regel = r2(o.regel + x.basis); o.erm = r2(o.erm + x.ermSum); o.soll = r2(o.soll + x.soll);
       for (const e of x.erm) {
         const k = e.grund || 'unbekannt'; o.byGrund[k] = r2((o.byGrund[k] || 0) + e.lvs);
-        if ((F.gruende.find(g => g.key === e.grund) || {}).p9) o.ermP9 = r2(o.ermP9 + e.lvs);
+        if (zaehltP9(e.e, F)) o.ermP9 = r2(o.ermP9 + e.lvs);
       }
     } else { o.wimi = r2(o.wimi + (x.soll || 0)); o.wimiHoechst = r2(o.wimiHoechst + x.basis); }
   }

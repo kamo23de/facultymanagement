@@ -43,12 +43,12 @@ export function setWip(on, persist = true) {
   if (persist) try { localStorage.setItem(WIP_KEY, on ? '1' : '0'); } catch (e) { /* Speicher nicht verfügbar */ }
   if (PS.raw) showTab(S.tab);
 }
-const GELESEN = ['raw', 'recs', 'students', 'reductions', 'teaching', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
+const GELESEN = ['raw', 'recs', 'students', 'reductions', 'rollen', 'teaching', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
 function leere() {
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
   closePerson(); closeOE(); closePlanForm(); gsClear();
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
-  Object.assign(PS, {raw: null, bedarf: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
+  Object.assign(PS, {raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
   setGSel(null); planTouch(); renderPlanBadge();
   $('#dtSearch').value = ''; setzeTypen(null);

@@ -517,6 +517,17 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
           <tr><td>Grund</td><td>z. B. Forschung, Laborleitung, Studienfachberatung, Schwerbehinderung, Vizepräsidentschaft</td></tr>
           <tr><td>LVS oder Prozent</td><td>Umfang in LVS je Semester oder in Prozent der Lehrverpflichtung</td></tr>
           <tr><td>von, bis</td><td>Zeitraum; leer = unbegrenzt</td></tr>
+          <tr><td>Rolle</td><td>Kürzel aus dem Blatt „Rollen“; Grund und LVS dürfen dann leer bleiben <span class="pill">optional</span></td></tr>
+          <tr><td>abweichende LVS</td><td>geht dem Umfang der Rolle vor <span class="pill">optional</span></td></tr>
+          <tr><td>Bezug, genehmigt am</td><td>z. B. Studiengang oder Labor; Datum der Genehmigung <span class="pill">optional</span></td></tr>
+        </table>
+        <h3 class="layout-h">Blatt „Rollen“ <span class="note">(optional, eine Zeile je Rolle und Zeitraum)</span></h3>
+        <table class="layout">
+          <tr><td>Rolle, Bezeichnung</td><td>z. B. DEK, Dekan/in</td></tr>
+          <tr><td>LVS</td><td>übliche Freistellung je Semester</td></tr>
+          <tr><td>Grund, Rechtsgrundlage</td><td>wie im Blatt Ermäßigungen; Fundstelle für Listen und Dokumentation <span class="pill">optional</span></td></tr>
+          <tr><td>zählt zur Quote § 9</td><td>ja oder nein; leer = nach dem Grund <span class="pill">optional</span></td></tr>
+          <tr><td>gültig ab, gültig bis</td><td>ändert sich der Umfang, eine neue Zeile anlegen <span class="pill">optional</span></td></tr>
         </table>
         <h3 class="layout-h">Blatt 4 – Lehre <span class="note">(optional, eine Zeile je Lehrveranstaltung und Semester)</span></h3>
         <table class="layout">
@@ -1022,7 +1033,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Stand auf Grundlage des Blatts „Ermäßigungen“. Freistellungen nach Rolle (z. B. Dekanat) und ihr Verlauf folgen mit dem neuen Datenmodell.</div>
+      <div class="wip-sub">Erster Stand auf Grundlage der Blätter „Rollen“ und „Ermäßigungen“ der Personaldatei.</div>
     </div>
   </div>
   <div class="card">
@@ -1046,6 +1057,11 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       </div>
       <p class="sub">Einträge des Blatts „Ermäßigungen“ mit Zeitraum und Stand am Stichtag. Klick auf den Namen öffnet das Personenfenster.</p>
       <div class="scroll" id="fsListe" style="max-height:620px" data-inhalt></div>
+    </div>
+    <div class="card">
+      <h2>Freistellungen im Verlauf</h2>
+      <p class="sub">LVS je Semester nach Rolle, ohne Rolle nach Grund. Es zählt der Stand am 1. März bzw. 1. September.</p>
+      <div class="scroll" id="fsVerlauf" data-inhalt></div>
     </div>
     <div class="card">
       <h2>Ermäßigungen nach Grund</h2>
@@ -2911,6 +2927,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     bedarf: null,
     // Tabelle „Lehrbedarf“: Studiengänge, Studienordnungen und Aufnahme (bedarf.js), null = nicht geladen
     raw: null,
+    rollen: [],
     recs: [],
     students: [],
     issues: [],
@@ -3086,6 +3103,126 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var nichtAnwesend = (raw, fassung = LVVO_FASSUNGEN[0]) => fassung.nichtAnwesend.muster.test(lvvoNorm(raw));
   var grundKey = (raw, fassung = LVVO_FASSUNGEN[0]) => (fassung.gruende.find((g) => g.muster.test(lvvoNorm(raw))) || {}).key || null;
 
+  // src/js/personal/rollen.js
+  var ROLLEN_FIELDS = [
+    ["rolle", "Rolle", ["rolle", "rollenkürzel"]],
+    ["bez", "Bezeichnung", ["bezeichnung", "rollenname", "name"]],
+    ["grund", "Grund", ["grund"]],
+    ["lvs", "LVS", ["lvs", "sws", "umfang", "freistellung"]],
+    ["ref", "Rechtsgrundlage", ["rechtsgrundlage"]],
+    ["p9", "zählt zur Quote § 9", ["zähltzurquote", "quote"]],
+    ["ab", "gültig ab", ["gültigab", "gueltigab", "von", "ab"]],
+    ["bis", "gültig bis", ["gültigbis", "gueltigbis", "bis"]],
+    ["text", "Bemerkung", ["bemerkung", "beschreibung"]]
+  ];
+  var rollenKey = (v) => normH(v);
+  function leseRollen(blatt) {
+    const aus = [];
+    if (!blatt) return aus;
+    for (let i = blatt.headerRow + 1; i < blatt.rows.length; i++) {
+      const row = blatt.rows[i];
+      if (!row || row.every((c) => str(c) === "")) continue;
+      const cell = (k) => blatt.map[k] != null ? row[blatt.map[k]] : null;
+      const lvs2 = parseNum(cell("lvs")), ab = parseDate(cell("ab")), bis = parseDate(cell("bis")), kz = str(cell("rolle")), bez = str(cell("bez")), p9Raw = str(cell("p9"));
+      const grundRaw = str(cell("grund")) || bez || kz;
+      aus.push({
+        row: i + 1,
+        kz,
+        bez: bez || kz,
+        key: rollenKey(kz),
+        bezKey: rollenKey(bez),
+        grundRaw,
+        grund: grundKey(grundRaw),
+        lvs: lvs2.v == null ? null : r2(lvs2.v),
+        lvsErr: lvs2.err,
+        ref: str(cell("ref")),
+        p9Raw,
+        p9: /^(ja|j|x|1|true|wahr)$/i.test(p9Raw) ? true : /^(nein|n|0|false|falsch)$/i.test(p9Raw) ? false : null,
+        ab: ab.v,
+        abErr: ab.err,
+        bis: bis.v,
+        bisErr: bis.err
+      });
+    }
+    return aus;
+  }
+  function rollenZeilen(raw, rollen = PS.rollen || []) {
+    const k = rollenKey(raw);
+    if (!k) return [];
+    const treffer = rollen.filter((z) => z.key === k);
+    return (treffer.length ? treffer : rollen.filter((z) => z.bezKey === k)).sort((a, b) => (a.ab ?? -Infinity) - (b.ab ?? -Infinity) || a.row - b.row);
+  }
+  var rolleAm = (zeilen2, D) => {
+    const ok = zeilen2.filter((z) => !z.abErr && !z.bisErr);
+    return (D == null ? ok[0] : ok.filter((z) => (z.ab == null || z.ab <= D) && (z.bis == null || z.bis >= D)).pop()) || null;
+  };
+  function ergaenzeRolle(e) {
+    if (!e.rolleRaw) return e;
+    const zeilen2 = rollenZeilen(e.rolleRaw), z = rolleAm(zeilen2, e.von), grundZeile = z || zeilen2[0];
+    e.rollenZeilen = zeilen2;
+    e.rolle = z;
+    e.rolleName = grundZeile?.bez || e.rolleRaw;
+    if (e.lvs === 0 && !e.abweichend) e.lvs = null;
+    if (e.lvs == null && e.pct == null && !e.lvsErr && !e.pctErr && z && !z.lvsErr && z.lvs != null) {
+      e.lvs = z.lvs;
+      e.ausRolle = true;
+    }
+    if (!e.grundRaw) {
+      e.grundRaw = grundZeile?.grundRaw || e.rolleRaw;
+      e.grund = grundZeile ? grundZeile.grund : grundKey(e.rolleRaw);
+    }
+    if (grundZeile && e.grund === grundZeile.grund) {
+      e.p9 = grundZeile.p9;
+      e.ref = grundZeile.ref;
+    }
+    return e;
+  }
+  var zaehltP9 = (e, F) => e.p9 ?? !!F.gruende.find((g) => g.key === e.grund)?.p9;
+  var ermName = (e, F, unbekannt = "unbekannt") => e.rolleName || F.gruende.find((g) => g.key === e.grund)?.kurz || e.grundRaw || unbekannt;
+  function pruefeRollen(add, F, nf) {
+    const gruppen2 = /* @__PURE__ */ new Map();
+    for (const z of PS.rollen || []) {
+      const ref = { row: z.row, pnr: "", name: z.bez, vorname: "", sheet: "Rollen" }, G = F.gruende.find((g) => g.key === z.grund);
+      if (!z.key) {
+        add("E", "Rolle: Pflichtfeld leer", ref, "Rolle", "Kürzel der Rolle fehlt.");
+        continue;
+      }
+      if (z.lvsErr) add("E", "Rolle: Wert nicht lesbar", ref, "LVS", "LVS ist keine Zahl – die Rolle hat keinen Umfang.");
+      if (z.lvs != null && z.lvs <= 0) add("E", "Wert außerhalb des Bereichs", ref, "LVS", `Freistellung ${nf(z.lvs)} LVS muss größer als 0 sein.`);
+      for (const [k, f] of [["abErr", "gültig ab"], ["bisErr", "gültig bis"]]) if (z[k]) add("E", "Rolle: Wert nicht lesbar", ref, f, `„${f}“ ist kein gültiges Datum – die Zeile wird nicht verwendet.`);
+      if (z.ab != null && z.bis != null && z.ab > z.bis) add("E", "Rolle: gültig ab nach gültig bis", ref, "gültig ab/bis", `Beginn ${fmtD(z.ab)} liegt nach dem Ende ${fmtD(z.bis)} – die Zeile gilt nie.`);
+      if (!G) add("W", "Rolle: Grund nicht erkannt", ref, "Grund", `„${z.grundRaw}“ keinem bekannten Grund zugeordnet – Höchstgrenzen werden nicht geprüft.`);
+      if (z.p9Raw && z.p9 == null) add("W", "Rolle: Wert nicht lesbar", ref, "zählt zur Quote § 9", `„${z.p9Raw}“ ist weder „ja“ noch „nein“ – es entscheidet der Grund.`);
+      if (G && z.p9 != null && z.p9 !== !!G.p9) add("I", "Rolle: Quote § 9 abweichend", ref, "zählt zur Quote § 9", `Laut Tabelle „${z.p9Raw}“, nach dem Regelwerk der App für „${G.label}“ (${G.ref}) „${G.p9 ? "ja" : "nein"}“. Es gilt die Tabelle.`);
+      if (!gruppen2.has(z.key)) gruppen2.set(z.key, []);
+      gruppen2.get(z.key).push(z);
+    }
+    for (const k of gruppen2.keys()) {
+      const l = rollenZeilen(k).filter((z) => !z.abErr && !z.bisErr);
+      l.forEach((z, i) => {
+        const v = l[i - 1];
+        if (v && (v.bis == null || z.ab == null || z.ab <= v.bis)) add("W", "Rolle: Zeiträume überschneiden sich", { row: z.row, pnr: "", name: z.bez, vorname: "", sheet: "Rollen" }, "gültig ab/bis", `Zeile ${v.row} gilt ${v.bis == null ? "ohne Ende" : `bis ${fmtD(v.bis)}`}. Im gemeinsamen Zeitraum zählt die spätere Zeile.`);
+      });
+    }
+  }
+  function pruefeRolleInErm(add, ref, e, nf) {
+    if (!e.rolleRaw) return;
+    if (!e.rollenZeilen.length) {
+      add("W", "Ermäßigung: Rolle nicht gefunden", ref, "Rolle", `„${e.rolleRaw}“ steht nicht im Blatt „Rollen“ – es zählen nur die Angaben dieser Zeile.`);
+      return;
+    }
+    const z = e.rolle, eigen = e.lvs != null && !e.ausRolle || e.pct != null;
+    if (!z) {
+      if (!e.vonErr) add(eigen ? "W" : "E", "Ermäßigung: Rolle gilt nicht am Beginn", ref, "Rolle", `Für „${e.rolleName}“ gibt es im Blatt „Rollen“ keine gültige Zeile${e.von == null ? "" : ` am ${fmtD(e.von)}`}.${eigen ? "" : " Der Umfang fehlt."}`);
+      return;
+    }
+    if (!e.abweichend && !e.ausRolle && e.lvs != null && z.lvs != null && Math.abs(e.lvs - z.lvs) > 5e-3) add("W", "Ermäßigung: LVS weicht von der Rolle ab", ref, "LVS", `${nf(e.lvs)} LVS eingetragen, „${e.rolleName}“ hat ${nf(z.lvs)} LVS. Es zählt der eingetragene Wert; ist er gewollt, gehört er in „abweichende LVS“.`);
+    if (e.grund !== z.grund) add("W", "Ermäßigung: Grund passt nicht zur Rolle", ref, "Grund", `„${e.grundRaw}“ eingetragen, „${e.rolleName}“ hat den Grund „${z.grundRaw}“. Es zählt der eingetragene Grund.`);
+    if (e.von == null && e.rollenZeilen.length > 1 && e.ausRolle) add("W", "Ermäßigung: Beginn fehlt", ref, "von", `Der Umfang von „${e.rolleName}“ hat sich geändert. Ohne „von“ zählt der erste Wert (${nf(z.lvs)} LVS).`);
+    const neu = e.ausRolle && e.von != null && e.rollenZeilen.find((x) => x.ab > e.von && (e.bis == null || x.ab <= e.bis) && x.lvs != null && x.lvs !== z.lvs);
+    if (neu) add("I", "Ermäßigung: Umfang der Rolle ändert sich", ref, "Rolle", `„${e.rolleName}“ hat ab ${fmtD(neu.ab)} ${nf(neu.lvs)} LVS. Hier bleiben ${nf(e.lvs)} LVS vom Beginn der Freistellung; soll der neue Umfang gelten, bitte ab dann eine neue Zeile anlegen.`);
+  }
+
   // src/js/personal/parse.js
   var FIELDS = VERTRAG_SPALTEN;
   var OPTIONAL_COLS = ["ruht bis", "Ruheanteil", "Ruhestand", "Vertretung für", "LVVO-Gruppe", "Deputat", "Professur", "Labor"];
@@ -3097,7 +3234,11 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     ["pct", "Prozent", ["prozent", "ermässigungprozent", "ermäßigungprozent", "anteilprozent"]],
     ["von", "von", ["von", "gültigab", "gueltigab"]],
     ["bis", "bis", ["bis", "gültigbis", "gueltigbis"]],
-    ["text", "Beschreibung", ["beschreibung"]]
+    ["text", "Beschreibung", ["beschreibung"]],
+    ["rolle", "Rolle", ["rolle"]],
+    ["bezug", "Bezug", ["bezug"]],
+    ["abw", "abweichende LVS", ["abweichendelvs"]],
+    ["genehmigt", "genehmigt am", ["genehmigtam"]]
   ];
   var LEHRE_FIELDS = [
     ["pnr", "Personalnummer", ["personalnummer", "persnr", "personalnr", "pnr"]],
@@ -3142,6 +3283,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const einheit = einheitenHinweis(sn);
     if (einheit) return einheit;
     const s = normH(sn).replace(/[äöü]/g, (c) => ({ ä: "a", ö: "o", ü: "u" })[c]);
+    if (/^rollen?$/.test(s)) return "rollen";
     if (/ermassig|ermaessig|reduktion|entlastung/.test(s)) return "erm";
     if (/^lehre|lehrveranstalt|lehrleistung|lehrdeputatsnachweis|gehaltenelehre/.test(s)) return "lehre";
     if (/studier|studieng/.test(s)) return "stud";
@@ -3151,6 +3293,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
   var fold = (h) => normH(h).replace(/[äöü]/g, (c) => ({ ä: "a", ö: "o", ü: "u" })[c]);
   var ERM_RULES = [
     ["pnr", (h) => /personalnummer|personalnr|persnr|^pnr$|^pernr$/.test(h)],
+    ["rolle", (h) => /^(rolle|rollenkurzel)$/.test(h)],
+    ["bezug", (h) => h === "bezug"],
+    ["genehmigt", (h) => /^(genehmigt|genehmigung|bewilligt)(am|vom|sdatum)?$/.test(h)],
+    ["abw", (h) => /^abweichend/.test(h)],
     ["von", (h) => /^(von|ab|beginn|start|anfang|vondatum|beginndatum)$/.test(h) || /(gultig|gueltig|zeitraum|ermassigung|ermaessigung)(ab|von)$/.test(h)],
     ["bis", (h) => /^(bis|ende|enddatum|bisdatum)$/.test(h) || /(gultig|gueltig|zeitraum|ermassigung|ermaessigung)bis$/.test(h)],
     ["pct", (h, raw) => /prozent/.test(h) || String(raw ?? "").includes("%")],
@@ -3237,9 +3383,17 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         s.kind = e.art;
       }
     }
-    let stud = null, erm = null, lehre = null;
+    let stud = null, erm = null, lehre = null, rollen = null;
     for (const s of sheets) {
       if (s.kind) continue;
+      if (!rollen && !["erm", "lehre", "stud"].includes(s.hint)) {
+        const t = findTableBy(s.rows, (row) => "pnr" in mapErmHeaders(row) ? {} : mapHeaders(row, ROLLEN_FIELDS), { required: ["rolle", "lvs"], minHits: 2 });
+        if (t) {
+          rollen = { sn: s.sn, rows: s.rows, ...t };
+          s.kind = "rollen";
+          continue;
+        }
+      }
       if (!stud && s.hint !== "erm" && s.hint !== "lehre") {
         const t = findTableBy(s.rows, (row) => mapHeaders(row, STUD_FIELDS), { required: ["sg"], minHits: 2 });
         if (t) {
@@ -3249,7 +3403,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         }
       }
       if (!erm && s.hint !== "lehre") {
-        const t = findTableBy(s.rows, mapErmHeaders, { required: s.hint === "erm" ? ["pnr"] : ["pnr", "grund"], minHits: 2 });
+        const suche = (required) => findTableBy(s.rows, mapErmHeaders, { required, minHits: 2 }), t = s.hint === "erm" ? suche(["pnr"]) : suche(["pnr", "grund"]) || suche(["pnr", "rolle"]);
         if (t) {
           erm = { sn: s.sn, rows: s.rows, ...t };
           s.kind = "erm";
@@ -3267,7 +3421,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const ausgeblendet = sheets.filter((s) => s.ausgeblendet.length).map((s) => ({ sn: s.sn, spalten: s.ausgeblendet }));
     const fehlerwerte = [];
     for (const s of sheets.filter((x) => x.kind && x.kind !== "bedarf" && x.fehlerwerte.length)) {
-      const map = { pers, stud, erm, lehre, ...einheiten }[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]["!ref"]).s.c;
+      const map = { pers, stud, erm, lehre, rollen, ...einheiten }[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]["!ref"]).s.c;
       for (const [feld, nr] of Object.entries(map)) {
         const zellen2 = s.fehlerwerte.filter((f) => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
         if (zellen2.length) fehlerwerte.push({ sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen: zellen2 });
@@ -3275,7 +3429,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     if (!pers) throw new Error("Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …" + (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap((a) => a.spalten).join(", ")}.` : ""));
     const sheetInfo = sheets.map((s) => ({ sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows) }));
-    PS.raw = { fileName, pers, stud, erm, lehre, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo };
+    PS.raw = { fileName, pers, stud, erm, lehre, rollen, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo };
     buildRecords();
   }
   function abschlussArt(artRaw) {
@@ -3334,14 +3488,16 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     setzeTypen(PS.raw.einheiten);
     setzeEinheiten(PS.students, PS.raw.einheiten);
     PS.reductions = [];
+    PS.rollen = leseRollen(PS.raw.rollen);
     if (erm) {
       for (let i = erm.headerRow + 1; i < erm.rows.length; i++) {
         const row = erm.rows[i];
         if (!row || row.every((c) => c == null || String(c).trim() === "")) continue;
         const cell = (k) => erm.map[k] != null ? row[erm.map[k]] : null;
-        const lvs2 = parseNum(cell("lvs")), p = parseNum(cell("pct")), von = parseDate(cell("von")), bis = parseDate(cell("bis"));
+        if (erm.map.rolle != null && !["pnr", "name", "rolle", "bezug", "text", "abw", "von", "bis"].some((k) => str(cell(k))) && !str(cell("grund")) && !parseNum(cell("lvs")).v) continue;
+        const abw = parseNum(cell("abw")), abweichend = abw.v != null || !!abw.err, lvs2 = abweichend ? abw : parseNum(cell("lvs")), p = parseNum(cell("pct")), von = parseDate(cell("von")), bis = parseDate(cell("bis")), genehmigt = parseDate(cell("genehmigt"));
         const grundRaw = str(cell("grund"));
-        PS.reductions.push({
+        PS.reductions.push(ergaenzeRolle({
           row: i + 1,
           pnr: str(cell("pnr")).replace(/\.0+$/, ""),
           pk: pnrKey(cell("pnr")),
@@ -3357,8 +3513,13 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           von: von.v,
           vonErr: von.err,
           bis: bis.v,
-          bisErr: bis.err
-        });
+          bisErr: bis.err,
+          rolleRaw: str(cell("rolle")),
+          bezug: str(cell("bezug")),
+          abweichend,
+          genehmigt: genehmigt.v ?? null,
+          genehmigtErr: genehmigt.err
+        }));
       }
     }
     PS.teaching = [];
@@ -5077,7 +5238,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         for (const e of x.erm) {
           const k = e.grund || "unbekannt";
           o.byGrund[k] = r2((o.byGrund[k] || 0) + e.lvs);
-          if ((F.gruende.find((g) => g.key === e.grund) || {}).p9) o.ermP9 = r2(o.ermP9 + e.lvs);
+          if (zaehltP9(e.e, F)) o.ermP9 = r2(o.ermP9 + e.lvs);
         }
       } else {
         o.wimi = r2(o.wimi + (x.soll || 0));
@@ -5447,7 +5608,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["ℹ Hinweise", nf0.format(n("I")), "informativ"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
     const P = PS.raw.pers;
-    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})`).join("") + [["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS]].map(([k, lbl, fields]) => {
+    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})`).join("") + [["rollen", "Rollen", ROLLEN_FIELDS], ["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS]].map(([k, lbl, fields]) => {
       const t = PS.raw[k];
       return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})` : "";
     }).join("");
@@ -5504,7 +5665,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const mitErm = new Set((PS.reductions || []).map((e) => e.pk)), A = einheitenAuswahl("fs", (r) => mitErm.has(r.pk));
     $("#fsSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${A.titel} · ${F.titel}, ${F.fassung}.`;
     $("#fsMissing").classList.toggle("hidden", !!PS.raw.erm);
-    $("#fsMissing").innerHTML = PS.raw.erm ? "" : "ℹ Kein Blatt <b>Ermäßigungen</b> gefunden, deshalb gibt es noch keine Freistellungen. Erwartete Spalten: Personalnummer, Grund, LVS oder Prozent, von, bis, optional Name und Beschreibung.";
+    $("#fsMissing").innerHTML = PS.raw.erm ? "" : "ℹ Kein Blatt <b>Ermäßigungen</b> gefunden, deshalb gibt es noch keine Freistellungen. Erwartete Spalten: Personalnummer, Rolle (mit dem Blatt „Rollen“) oder Grund und LVS, dazu von und bis.";
     $("#fsDaten").classList.toggle("hidden", !PS.raw.erm);
     const list = used().filter(A.inAuswahl), st = lvvoStats(list.filter((r) => inContract(r, D)), D), alle = freistellungen(list, D), lauf = alle.filter((z) => z.stand === "laeuft");
     const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
@@ -5517,15 +5678,25 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["Geplant", nf0.format(geplant), "beginnen nach dem Stichtag"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
     const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
-    const lbl = (k) => {
+    const lbl = (k, ref) => {
       const g = F.gruende.find((x) => x.key === k);
-      return g ? `${esc(g.label)} <span class="note">${g.ref}</span>` : "Grund nicht erkannt";
+      return g ? `${esc(g.label)} <span class="note">${esc(ref || g.ref)}</span>` : "Grund nicht erkannt" + (ref ? ` <span class="note">${esc(ref)}</span>` : "");
     };
     $("#fsGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
+    const sems = Array.from({ length: 8 }, (_, i) => semIdx(D) - 2 + i), verlauf = /* @__PURE__ */ new Map(), p9 = sems.map(() => 0), summe = sems.map(() => 0);
+    sems.forEach((s, i) => freistellungen(list, semStart(s)).filter((z) => z.stand === "laeuft").forEach(({ e, lvs: v }) => {
+      const name2 = ermName(e, F, "Grund nicht erkannt");
+      if (!verlauf.has(name2)) verlauf.set(name2, sems.map(() => 0));
+      verlauf.get(name2)[i] = r2(verlauf.get(name2)[i] + v);
+      summe[i] = r2(summe[i] + v);
+      if (zaehltP9(e, F)) p9[i] = r2(p9[i] + v);
+    }));
+    const werte = (l) => l.map((v) => `<td class="n">${v ? nf(v) : "–"}</td>`).join("");
+    $("#fsVerlauf").innerHTML = !verlauf.size ? '<p class="note">In diesen Semestern sind keine Freistellungen eingetragen.</p>' : `<table><tr><th>${PS.rollen?.length ? "Rolle oder Grund" : "Grund"}</th>${sems.map((s) => `<th class="n">${semLabel(s)}${s === cur ? " (laufend)" : ""}</th>`).join("")}</tr>` + [...verlauf].sort((a, b) => a[0].localeCompare(b[0], "de")).map(([n, l]) => `<tr><td>${esc(n)}</td>${werte(l)}</tr>`).join("") + `<tr class="tot"><td>davon nach § 9</td>${werte(p9)}</tr><tr class="tot"><td>Freistellungen gesamt</td>${werte(summe)}</tr></table>`;
     const beendet = alle.filter((z) => z.stand === "beendet").length, zeigeAlte = $("#fsAlte").checked;
-    const rang = ["laeuft", "ohne", "geplant", "beendet"];
+    const mitRolle = alle.some((z) => z.e.rolleRaw), rang = ["laeuft", "ohne", "geplant", "beendet"];
     const zeilen2 = alle.filter((z) => zeigeAlte || z.stand !== "beendet").sort((a, b) => rang.indexOf(a.stand) - rang.indexOf(b.stand) || clusterOf(a.r).localeCompare(clusterOf(b.r), "de") || a.r.name.localeCompare(b.r.name, "de") || a.e.row - b.e.row);
-    $("#fsListe").innerHTML = (!zeilen2.length ? '<p class="note">In der Auswahl sind keine laufenden oder geplanten Freistellungen eingetragen.</p>' : `<table><tr><th>Name</th><th>Cluster</th><th>Grund</th><th>Beschreibung</th><th class="n">LVS</th><th>von</th><th>bis</th><th>Stand</th></tr>${zeilen2.map(({ r, e, lvs: v, stand }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td title="${esc(e.grundRaw)}">${lbl(e.grund)}</td><td>${esc(e.text)}</td><td class="n">${nf(v)}${e.lvs == null ? ` <span class="note">(${nf(e.pct)} %)</span>` : ""}</td><td>${e.von == null ? "–" : fmtD(e.von)}</td><td>${e.bis == null ? "offen" : fmtD(e.bis)}</td><td><span class="pill ${STAND[stand][1]}"${stand === "ohne" ? ' title="Der Zeitraum läuft, die Person hat am Stichtag aber keine wirksame Regellehrverpflichtung."' : ""}>${STAND[stand][0]}</span></td></tr>`).join("")}</table>`) + (beendet && !zeigeAlte ? `<p class="note">${nf0.format(beendet)} beendete ${beendet === 1 ? "Freistellung ist" : "Freistellungen sind"} ausgeblendet.</p>` : "");
+    $("#fsListe").innerHTML = (!zeilen2.length ? '<p class="note">In der Auswahl sind keine laufenden oder geplanten Freistellungen eingetragen.</p>' : `<table><tr><th>Name</th><th>Cluster</th>${mitRolle ? "<th>Rolle</th>" : ""}<th>Grund</th><th>Beschreibung</th><th class="n">LVS</th><th>von</th><th>bis</th><th>Stand</th></tr>${zeilen2.map(({ r, e, lvs: v, stand }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td>` + (mitRolle ? `<td>${esc(e.rolleName || "–")}${e.bezug ? ` <span class="note">${esc(e.bezug)}</span>` : ""}</td>` : "") + `<td title="${esc(e.grundRaw)}">${lbl(e.grund, e.ref)}</td><td>${esc(e.text)}</td><td class="n">${nf(v)}${e.lvs == null ? ` <span class="note">(${nf(e.pct)} %)</span>` : e.abweichend && e.rolle ? ' <span class="note" title="abweichend vom üblichen Umfang der Rolle">abw.</span>' : ""}</td><td>${e.von == null ? "–" : fmtD(e.von)}</td><td>${e.bis == null ? "offen" : fmtD(e.bis)}</td><td><span class="pill ${STAND[stand][1]}"${stand === "ohne" ? ' title="Der Zeitraum läuft, die Person hat am Stichtag aber keine wirksame Regellehrverpflichtung."' : ""}>${STAND[stand][0]}</span></td></tr>`).join("")}</table>`) + (beendet && !zeigeAlte ? `<p class="note">${nf0.format(beendet)} beendete ${beendet === 1 ? "Freistellung ist" : "Freistellungen sind"} ausgeblendet.</p>` : "");
     $$("#fsListe a[data-row]").forEach((a) => a.onclick = (ev) => {
       ev.preventDefault();
       showPerson(+a.dataset.row);
@@ -5645,7 +5816,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     };
     const arrow = (k) => LV_SORT.key === k ? LV_SORT.dir > 0 ? " ▲" : " ▼" : "";
     const head = `<tr>${lvCols().map(([k, l, , num]) => `<th class="sortable${num ? " n" : ""}" data-k="${k}" title="Sortieren – erneuter Klick kehrt die Richtung um">${l}${arrow(k)}</th>`).join("")}</tr>`;
-    const zeile = ({ r, x }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td>` + (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + "\0" + E.von(r))}" title="Personen ${E.wort([E.von(r)]).genitiv} anzeigen">${esc(E.von(r))}</a></td>` : "") + `<td>${esc(x.gruppe.label)}${x.quelle === "Spalte" ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ""}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ""}</td><td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === "hoechst" ? ' <span class="note">max.</span>' : ""}</td><td>${x.erm.map((e) => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(" – "))}">${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw || "unbekannt" }).kurz)}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ""}`).join("<br>")}</td><td class="n">${x.soll == null ? "–" : nf(x.soll)}</td><td class="n">${x.deputat == null ? "–" : nf(x.deputat)}</td><td>${diffTxt(x)}</td></tr>`;
+    const zeile = ({ r, x }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td>` + (E ? `<td><a href="#" data-lvoe="${encodeURIComponent(clusterOf(r) + "\0" + E.von(r))}" title="Personen ${E.wort([E.von(r)]).genitiv} anzeigen">${esc(E.von(r))}</a></td>` : "") + `<td>${esc(x.gruppe.label)}${x.quelle === "Spalte" ? ' <span class="pill" title="aus Spalte „LVVO-Gruppe“">Tabelle</span>' : ""}${x.annahme ? ` <span class="pill sev-I" title="${esc(x.annahme)}">angenommen</span>` : ""}</td><td class="n">${nf2.format(x.anteil)}</td><td class="n">${nf(x.basis)}${x.gruppe.art === "hoechst" ? ' <span class="note">max.</span>' : ""}</td><td>${x.erm.map((e) => `<span title="${esc([e.e.grundRaw, e.e.text].filter(Boolean).join(" – "))}">${esc(ermName(e.e, F))}: ${nf(e.lvs)}</span>${e.e.text ? ` <span class="note">${esc(e.e.text)}</span>` : ""}`).join("<br>")}</td><td class="n">${x.soll == null ? "–" : nf(x.soll)}</td><td class="n">${x.deputat == null ? "–" : nf(x.deputat)}</td><td>${diffTxt(x)}</td></tr>`;
     const cls = [...new Set(people.map((o) => clusterOf(o.r)))].sort((a, b) => a.startsWith("(") - b.startsWith("(") || a.localeCompare(b, "de"));
     const sorted = sortLvPeople(people, F);
     const offen = (c) => LV_OPEN.has(c) ? LV_OPEN.get(c) : cls.length === 1 || !!cf;
@@ -6059,12 +6230,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const stamm = `<dl><dt>Personalnummer</dt><dd>${esc(r.pnr)}</dd><dt>Mitarbeiterkreis</dt><dd>${esc(r.kreis)}${r.tarif ? " · " + esc(r.tarif) : ""}</dd>
       <dt>Cluster${zeigt("oe") ? " / SAP-OE" : ""}</dt><dd>${esc(p.cluster)}${r.oe && zeigt("oe") ? " · " + esc(r.oe) : ""}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : "ohne Beginn"} – ${r.ende != null ? fmtD(r.ende) : "unbefristet"} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? "teilweise " : ""}bis ${fmtD(r.ruht)}` : ""}</dd>
       <dt>Gruppe nach LVVO</dt><dd>${esc(p.gruppe.label)}: ${p.gruppe.art === "regel" ? `Regellehrverpflichtung ${p.gruppe.lvs} LVS` : p.gruppe.art === "hoechst" ? `Höchstlehrverpflichtung ${p.gruppe.lvs} LVS` : "keine Lehrverpflichtung"} (${p.gruppe.ref})${p.gruppeQuelle === "Spalte" ? " – laut Tabelle" : ""}${p.annahme ? ` – <span class="w">${esc(p.annahme)}</span>` : ""}</dd></dl>`;
-      const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` + p.ermaessigungen.map(({ e, grund }) => `<tr><td>${esc(e.grundRaw || "–")}</td><td class="note">${esc(e.text || "")}</td><td>${grund ? esc(grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + " LVS" : dkNum(e.pct) + " %"}</td><td>${e.von != null ? fmtD(e.von) : "offen"} – ${e.bis != null ? fmtD(e.bis) : "offen"}</td></tr>`).join("") + "</table>" : "";
+      const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` + p.ermaessigungen.map(({ e, grund }) => `<tr><td>${esc([e.rolleName, e.bezug].filter(Boolean).join(", ") || e.grundRaw || "–")}</td><td class="note">${esc([e.text, e.genehmigt != null && `genehmigt am ${fmtD(e.genehmigt)}`].filter(Boolean).join(" · "))}</td><td>${e.ref || grund ? esc(e.ref || grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + " LVS" : dkNum(e.pct) + " %"}</td><td>${e.von != null ? fmtD(e.von) : "offen"} – ${e.bis != null ? fmtD(e.bis) : "offen"}</td></tr>`).join("") + "</table>" : "";
       const sem = (q) => {
         const x = q.x, zeilen2 = q.L.zeilen;
         const art = (t) => F.lehrarten.find((a) => a.key === t.art) || {};
         const lv = zeilen2.length ? `<table><tr><th>Lehrveranstaltung</th><th>Art</th><th class="n">SWS</th><th class="n">Faktor</th><th class="n">Anteil</th><th class="n">Anzahl</th><th class="n">LVS</th><th>Grundlage</th></tr>` + zeilen2.map((t) => `<tr><td>${esc(t.titel || "–")}</td><td>${esc(t.artRaw || "–")}</td><td class="n">${t.sws == null ? "–" : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? "–" : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? "" : dkNum(t.anteil * 100) + " %"}</td><td class="n">${t.anzahl === 1 ? "" : dkNum(t.anzahl) + "×"}</td><td class="n">${dkNum(t.lvs)}</td><td class="note">${t.lvsEin != null ? "LVS eingetragen" : art(t).uebertrag ? "Übertrag, § 11 Abs. 3" : t.nichtAnwesend ? "§ 14 Abs. 2" : esc(art(t).ref || "Art nicht erkannt, Faktor 1")}${t.anteil !== 1 ? ", § 14 Abs. 3" : ""}${t.anzahl !== 1 ? ", § 13 Abs. 5" : ""}</td></tr>`).join("") + "</table>" : `<p class="note">${q.imVertrag && q.soll > 0 ? '<span class="w">Keine Lehre erfasst.</span>' : "Keine Lehre erfasst."}</p>`;
-        const erml = x.erm.length ? x.erm.map((e) => `${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw }).kurz)} ${dkNum(e.lvs)}`).join(", ") : "";
+        const erml = x.erm.length ? x.erm.map((e) => `${esc(ermName(e.e, F))} ${dkNum(e.lvs)}`).join(", ") : "";
         const rechnung = x.gruppe.art === "regel" ? `${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS${x.ermSum ? ` − Ermäßigungen ${dkNum(x.ermSum)} LVS (${erml})` : ""} = <b>${dkNum(q.soll)} LVS</b>` : x.gruppe.art === "hoechst" ? `festgelegtes Deputat <b>${dkNum(q.soll)} LVS</b> (höchstens ${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS)` : "keine Lehrverpflichtung";
         const k = q.konto;
         return `<h3>${lbl(q)}</h3><dl><dt>Soll</dt><dd>${rechnung}</dd>
@@ -6152,7 +6323,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const rs = used().filter((r) => !r.plan && zeitkonto(r)).sort((a2, b) => clusterOf(a2).localeCompare(clusterOf(b), "de") || a2.name.localeCompare(b.name, "de"));
     for (const r of rs) for (const e of zeitkonto(r).semester) {
       const x = lvvo(r, semStart(e.sem)), F = x.F;
-      const gr = x.erm.map((m) => `${(F.gruende.find((g) => g.key === m.grund) || { kurz: m.e.grundRaw }).kurz} ${n(m.lvs)}`).join(", ");
+      const gr = x.erm.map((m) => `${ermName(m.e, F)} ${n(m.lvs)}`).join(", ");
       const hinweise = [e.ohneEintrag ? "keine Lehre eingetragen" : "", e.unterHaelfte && !e.ohneEintrag ? "unter der Hälfte" : "", e.fehlbetragZuHoch ? "Fehlbetrag zu hoch" : "", e.betreuungGekappt ? "Betreuung gekappt (§ 15)" : ""].filter(Boolean).join(", ");
       const lv = e.zeilen.map((t) => `${t.titel || "(ohne Titel)"} (${t.artRaw || "Art ?"}${t.sws != null ? ", " + n(t.sws) + " SWS" : ""}${t.anteil !== 1 ? ", Anteil " + n(t.anteil * 100) + " %" : ""}${t.anzahl !== 1 ? ", " + n(t.anzahl) + "×" : ""}: ${n(t.lvs)} LVS)`).join(" | ");
       lines.push([
@@ -6431,8 +6602,9 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const ref = { row: null, pnr: "", name: "", vorname: "", sheet: sh.sn }, seen2 = sh.headers.length ? ` Gelesene Überschriften: ${sh.headers.map((h) => `„${h}“`).join(", ")}.` : " Es wurden keine Überschriften gefunden.";
       if (sh.hint in EINHEITEN_SPALTEN) add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map((f) => `„${f[1]}“`).join(", ")}.${seen2}`);
       else if (sh.hint === "erm") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen2}`);
+      else if (sh.hint === "rollen") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Rolle“ und „LVS“.${seen2}`);
       else if (sh.hint === "lehre") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen2}`);
-      else add("I", "Blatt nicht ausgewertet", ref, "Blatt", `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen2}`);
+      else add("I", "Blatt nicht ausgewertet", ref, "Blatt", `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen2}`);
     }
     for (const f of PS.raw.fehlerwerte || []) {
       if (f.kind === "pers" && ausgeblendeteEbenen().some((e) => e.id === f.feld)) continue;
@@ -6442,8 +6614,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     for (const a of PS.raw.ausgeblendet || []) add("I", "Ausgeblendete Spalten", { row: null, pnr: "", name: "", vorname: "", sheet: a.sn }, "Spalte", `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(", ")}.`);
     if (PS.raw.erm) {
       const m = PS.raw.erm.map, ref = { row: PS.raw.erm.headerRow + 1, pnr: "", name: "", vorname: "", sheet: PS.raw.erm.sn };
-      if (!("grund" in m)) add("W", "Spalte fehlt", ref, "Grund", `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
-      if (!("lvs" in m) && !("pct" in m)) add("E", "Spalte fehlt", ref, "LVS/Prozent", `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Umfang erkannt (z. B. „LVS“, „SWS“, „Stunden“ oder „Prozent“) – keine Ermäßigung kann angerechnet werden.`);
+      if (!("grund" in m) && !("rolle" in m)) add("W", "Spalte fehlt", ref, "Grund", `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
+      if (!("lvs" in m) && !("pct" in m) && !("abw" in m) && !("rolle" in m && PS.raw.rollen)) add("E", "Spalte fehlt", ref, "LVS/Prozent", `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Umfang erkannt (z. B. „LVS“, „SWS“, „Stunden“ oder „Prozent“) – keine Ermäßigung kann angerechnet werden.`);
     }
     const seen = /* @__PURE__ */ new Map();
     PS.recs.forEach((r) => {
@@ -6662,13 +6834,14 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         }
         if (x.ueberErmaessigt) add("W", "Ermäßigungen größer als Lehrverpflichtung", r, "Ermäßigungen", `Ermäßigungen ${nf(x.ermSum)} LVS übersteigen die Lehrverpflichtung von ${nf(x.basis)} LVS – es wird 0 gezählt.`);
         if (gr.key === "prof") {
-          const p9 = x.erm.filter((e) => (F.gruende.find((q) => q.key === e.grund) || {}).p9), sum = sumR(p9, (e) => e.lvs);
+          const p9 = x.erm.filter((e) => zaehltP9(e.e, F)), sum = sumR(p9, (e) => e.lvs);
           const ohneF = sumR(p9.filter((e) => e.grund !== "forschung"), (e) => e.lvs);
           if (sum > F.p9.profMaxForschung + 5e-3) add("W", "Ermäßigung über der Höchstgrenze", r, "Ermäßigungen", `Ermäßigungen nach § 9 zusammen ${nf(sum)} LVS – höchstens ${F.p9.profMaxForschung} LVS (${F.p9.ref}).`);
           else if (ohneF > F.p9.profMax + 5e-3) add("W", "Ermäßigung über der Höchstgrenze", r, "Ermäßigungen", `Ermäßigungen nach § 9 für Aufgaben und Funktionen ${nf(ohneF)} LVS – höchstens ${F.p9.profMax} LVS je Professur; nur für Forschung, Entwicklung und Transfer bis ${F.p9.profMaxForschung} LVS (${F.p9.ref}).`);
         }
       }
       if (qAnnahme.length) add("I", "LVVO-Gruppe angenommen", null, "LVVO-Gruppe", `${qAnnahme.length} befristete WiMi: Beschäftigung auch zur Weiterqualifikation angenommen – Höchstlehrverpflichtung 4 statt 8 LVS (§ 5 Abs. 2 Nr. 2). Abweichungen in der Spalte „LVVO-Gruppe“ eintragen.`);
+      pruefeRollen(add, F, nf);
       for (const e of PS.reductions || []) {
         const p = byPnr.get(e.pk), ref = { row: e.row, pnr: e.pnr, pk: e.pk, name: p ? p.name : e.name || e.grundRaw, vorname: p ? p.vorname : "", sheet: "Ermäßigungen" };
         const G = F.gruende.find((q) => q.key === e.grund);
@@ -6689,9 +6862,11 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
           "Name",
           `„${e.name}“ passt nicht zu Personalnummer ${e.pnr} – laut Personalblatt ${[p.vorname, p.name].filter(Boolean).join(" ")}. Die Ermäßigung wird dieser Person angerechnet.` + vorschlag(andere())
         );
+        pruefeRolleInErm(add, ref, e, nf);
+        if (e.genehmigtErr) add("W", "Ermäßigung: Wert nicht lesbar", ref, "genehmigt am", "„genehmigt am“ ist kein gültiges Datum. Auf die Rechnung hat das keinen Einfluss.");
         for (const [k, f] of [["lvsErr", "LVS"], ["pctErr", "Prozent"], ["vonErr", "von"], ["bisErr", "bis"]])
           if (e[k]) add("E", "Ermäßigung: Wert nicht lesbar", ref, f, `${f} ist ${f === "von" || f === "bis" ? "kein gültiges Datum" : "keine Zahl"} – Ermäßigung wird nicht berücksichtigt.`);
-        if (e.lvs == null && e.pct == null && !e.lvsErr && !e.pctErr) add("E", "Ermäßigung ohne Umfang", ref, "LVS/Prozent", "Weder LVS noch Prozent angegeben – Ermäßigung wird nicht berücksichtigt.");
+        if (e.lvs == null && e.pct == null && !e.lvsErr && !e.pctErr) add("E", "Ermäßigung ohne Umfang", ref, "LVS/Prozent", "Weder LVS noch Prozent angegeben" + (e.rolle ? `, und die Rolle „${e.rolleName}“ nennt keinen Umfang` : "") + " – Ermäßigung wird nicht berücksichtigt.");
         if (e.lvs != null && e.pct != null) add("W", "Ermäßigung doppelt angegeben", ref, "LVS/Prozent", `LVS (${nf(e.lvs)}) und Prozent (${nf(e.pct)} %) angegeben – es zählen die LVS.`);
         if (e.lvs != null && e.lvs <= 0) add("E", "Wert außerhalb des Bereichs", ref, "LVS", `Ermäßigung ${nf(e.lvs)} LVS muss größer als 0 sein.`);
         if (e.lvs == null && e.pct != null && (e.pct <= 0 || e.pct > 100)) add("E", "Wert außerhalb des Bereichs", ref, "Prozent", `Ermäßigung ${nf(e.pct)} % liegt außerhalb von 0–100 %.`);
@@ -7639,7 +7814,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       mitLehre && ["Lehrverpflichtung (LVVO)", (() => {
         const x = lvvo(r, T);
         if (x.gruppe.art === "keine") return x.quelle === "Spalte" ? "keine (Spalte „LVVO-Gruppe“)" : "";
-        const er = x.erm.map((e) => `${esc((x.F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw || "Grund unbekannt" }).kurz)} ${nf1.format(e.lvs)}${e.e.text ? ` (${esc(e.e.text)})` : ""}`).join(", ");
+        const er = x.erm.map((e) => `${esc(ermName(e.e, x.F, "Grund unbekannt"))} ${nf1.format(e.lvs)}${e.e.text ? ` (${esc(e.e.text)})` : ""}`).join(", ");
         return `${esc(x.gruppe.label)}: ${x.gruppe.art === "regel" ? `<b>${nf1.format(x.soll)} LVS</b> je Semester (${x.gruppe.lvs} LVS × ${nf1.format(x.anteil)} VZÄ` + (x.ermSum ? ` − Ermäßigungen ${nf1.format(x.ermSum)}: ${er}` : "") + ")" : `höchstens ${nf1.format(x.basis)} LVS (${x.gruppe.lvs} LVS × ${nf1.format(x.anteil)} VZÄ)`} <span class="note">${x.gruppe.ref}${x.quelle === "Spalte" ? ", Gruppe aus Spalte „LVVO-Gruppe“" : ""}${x.annahme ? " – " + esc(x.annahme) : ""}</span>`;
       })()]
     ])}</section>
@@ -8631,7 +8806,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     }
     if (PS.raw) showTab(S.tab);
   }
-  var GELESEN = ["raw", "recs", "students", "reductions", "teaching", "colMap", "missingCols", "catMap", "kreisOrder", "kreisCounts", "parseIssues"];
+  var GELESEN = ["raw", "recs", "students", "reductions", "rollen", "teaching", "colMap", "missingCols", "catMap", "kreisOrder", "kreisCounts", "parseIssues"];
   function leere() {
     closeDoku();
     closePerson();
@@ -8642,7 +8817,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       charts[id].destroy();
       delete charts[id];
     });
-    Object.assign(PS, { raw: null, bedarf: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true });
+    Object.assign(PS, { raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true });
     Object.assign(SPLAN, { name: "Planung 1", items: [], seq: 1, cache: null, saved: null });
     setGSel(null);
     planTouch();

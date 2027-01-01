@@ -11,6 +11,7 @@ import {effVz, grpOf, restVz} from './model.js';
 import {pruefeBedarf, studienjahrVon} from './bedarf.js';
 import {pruefeCurriculum} from './curriculum.js';
 import {pruefeEinheiten} from './einheitenpruefung.js';
+import {pruefeRolleInErm, pruefeRollen, zaehltP9} from './rollen.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
 
 export function runChecks() {
@@ -28,8 +29,9 @@ export function runChecks() {
     const ref = {row: null, pnr: '', name: '', vorname: '', sheet: sh.sn}, seen = sh.headers.length ? ` Gelesene Überschriften: ${sh.headers.map(h => `„${h}“`).join(', ')}.` : ' Es wurden keine Überschriften gefunden.';
     if (sh.hint in EINHEITEN_SPALTEN) add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
     else if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
+    else if (sh.hint === 'rollen') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Rolle“ und „LVS“.${seen}`);
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
-    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
+    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
   }
   // Formeln ohne Ergebnis: Die Zellen zählen als leer, die Ursache wäre sonst nicht zu erkennen
   for (const f of PS.raw.fehlerwerte || []) {
@@ -40,8 +42,8 @@ export function runChecks() {
   for (const a of PS.raw.ausgeblendet || []) add('I', 'Ausgeblendete Spalten', {row: null, pnr: '', name: '', vorname: '', sheet: a.sn}, 'Spalte', `Blatt „${a.sn}“: Ausgeblendete Spalten werden ignoriert: ${a.spalten.join(', ')}.`);
   if (PS.raw.erm) {
     const m = PS.raw.erm.map, ref = {row: PS.raw.erm.headerRow + 1, pnr: '', name: '', vorname: '', sheet: PS.raw.erm.sn};
-    if (!('grund' in m)) add('W', 'Spalte fehlt', ref, 'Grund', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
-    if (!('lvs' in m) && !('pct' in m)) add('E', 'Spalte fehlt', ref, 'LVS/Prozent', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Umfang erkannt (z. B. „LVS“, „SWS“, „Stunden“ oder „Prozent“) – keine Ermäßigung kann angerechnet werden.`);
+    if (!('grund' in m) && !('rolle' in m)) add('W', 'Spalte fehlt', ref, 'Grund', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Grund der Ermäßigung erkannt (z. B. „Grund“, „Anlass“, „Art der Ermäßigung“) – Höchstgrenzen können nicht geprüft werden.`);
+    if (!('lvs' in m) && !('pct' in m) && !('abw' in m) && !('rolle' in m && PS.raw.rollen)) add('E', 'Spalte fehlt', ref, 'LVS/Prozent', `Im Blatt „${PS.raw.erm.sn}“ wurde keine Spalte für den Umfang erkannt (z. B. „LVS“, „SWS“, „Stunden“ oder „Prozent“) – keine Ermäßigung kann angerechnet werden.`);
   }
 
   // exakte Duplikate
@@ -221,13 +223,14 @@ export function runChecks() {
       if (x.ueberErmaessigt) add('W', 'Ermäßigungen größer als Lehrverpflichtung', r, 'Ermäßigungen', `Ermäßigungen ${nf(x.ermSum)} LVS übersteigen die Lehrverpflichtung von ${nf(x.basis)} LVS – es wird 0 gezählt.`);
       // § 9 Satz 3: je Professur höchstens 4 LVS, für Forschung/Entwicklung/Transfer höchstens 9 LVS
       if (gr.key === 'prof') {
-        const p9 = x.erm.filter(e => (F.gruende.find(q => q.key === e.grund) || {}).p9), sum = sumR(p9, e => e.lvs);
+        const p9 = x.erm.filter(e => zaehltP9(e.e, F)), sum = sumR(p9, e => e.lvs);
         const ohneF = sumR(p9.filter(e => e.grund !== 'forschung'), e => e.lvs);
         if (sum > F.p9.profMaxForschung + 0.005) add('W', 'Ermäßigung über der Höchstgrenze', r, 'Ermäßigungen', `Ermäßigungen nach § 9 zusammen ${nf(sum)} LVS – höchstens ${F.p9.profMaxForschung} LVS (${F.p9.ref}).`);
         else if (ohneF > F.p9.profMax + 0.005) add('W', 'Ermäßigung über der Höchstgrenze', r, 'Ermäßigungen', `Ermäßigungen nach § 9 für Aufgaben und Funktionen ${nf(ohneF)} LVS – höchstens ${F.p9.profMax} LVS je Professur; nur für Forschung, Entwicklung und Transfer bis ${F.p9.profMaxForschung} LVS (${F.p9.ref}).`);
       }
     }
     if (qAnnahme.length) add('I', 'LVVO-Gruppe angenommen', null, 'LVVO-Gruppe', `${qAnnahme.length} befristete WiMi: Beschäftigung auch zur Weiterqualifikation angenommen – Höchstlehrverpflichtung 4 statt 8 LVS (§ 5 Abs. 2 Nr. 2). Abweichungen in der Spalte „LVVO-Gruppe“ eintragen.`);
+    pruefeRollen(add, F, nf);
     // Blatt „Ermäßigungen“
     for (const e of PS.reductions || []) {
       const p = byPnr.get(e.pk), ref = {row: e.row, pnr: e.pnr, pk: e.pk, name: p ? p.name : (e.name || e.grundRaw), vorname: p ? p.vorname : '', sheet: 'Ermäßigungen'};
@@ -238,9 +241,11 @@ export function runChecks() {
       if (!p) { add('E', 'Ermäßigung: Person nicht gefunden', ref, 'Personalnummer', `Personalnummer ${e.pnr} kommt im Personalblatt nicht vor – Ermäßigung wird nicht berücksichtigt.` + vorschlag(andere())); continue; }
       if (e.name && nameMatches(e.name, p) === false) add('W', 'Ermäßigung: Name passt nicht zur Personalnummer', ref, 'Name',
         `„${e.name}“ passt nicht zu Personalnummer ${e.pnr} – laut Personalblatt ${[p.vorname, p.name].filter(Boolean).join(' ')}. Die Ermäßigung wird dieser Person angerechnet.` + vorschlag(andere()));
+      pruefeRolleInErm(add, ref, e, nf);
+      if (e.genehmigtErr) add('W', 'Ermäßigung: Wert nicht lesbar', ref, 'genehmigt am', '„genehmigt am“ ist kein gültiges Datum. Auf die Rechnung hat das keinen Einfluss.');
       for (const [k, f] of [['lvsErr', 'LVS'], ['pctErr', 'Prozent'], ['vonErr', 'von'], ['bisErr', 'bis']])
         if (e[k]) add('E', 'Ermäßigung: Wert nicht lesbar', ref, f, `${f} ist ${f === 'von' || f === 'bis' ? 'kein gültiges Datum' : 'keine Zahl'} – Ermäßigung wird nicht berücksichtigt.`);
-      if (e.lvs == null && e.pct == null && !e.lvsErr && !e.pctErr) add('E', 'Ermäßigung ohne Umfang', ref, 'LVS/Prozent', 'Weder LVS noch Prozent angegeben – Ermäßigung wird nicht berücksichtigt.');
+      if (e.lvs == null && e.pct == null && !e.lvsErr && !e.pctErr) add('E', 'Ermäßigung ohne Umfang', ref, 'LVS/Prozent', 'Weder LVS noch Prozent angegeben' + (e.rolle ? `, und die Rolle „${e.rolleName}“ nennt keinen Umfang` : '') + ' – Ermäßigung wird nicht berücksichtigt.');
       if (e.lvs != null && e.pct != null) add('W', 'Ermäßigung doppelt angegeben', ref, 'LVS/Prozent', `LVS (${nf(e.lvs)}) und Prozent (${nf(e.pct)} %) angegeben – es zählen die LVS.`);
       if (e.lvs != null && e.lvs <= 0) add('E', 'Wert außerhalb des Bereichs', ref, 'LVS', `Ermäßigung ${nf(e.lvs)} LVS muss größer als 0 sein.`);
       if (e.lvs == null && e.pct != null && (e.pct <= 0 || e.pct > 100)) add('E', 'Wert außerhalb des Bereichs', ref, 'Prozent', `Ermäßigung ${nf(e.pct)} % liegt außerhalb von 0–100 %.`);
