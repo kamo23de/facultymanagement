@@ -8,6 +8,7 @@ import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf, kreisOf, nameMatches, OPTIONAL_COLS, str, STUD_FIELDS, tarifNum} from './parse.js';
 import {effVz, grpOf, restVz} from './model.js';
+import {pruefeBedarf} from './bedarf.js';
 import {pruefeEinheiten} from './einheitenpruefung.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
 
@@ -17,7 +18,7 @@ export function runChecks() {
 
   PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).forEach(c => add(c === 'Laborbereich' || c === 'SAP-OE' ? 'W' : 'E', 'Spalte fehlt', null, c, `Spalte „${c}“ wurde im Personalblatt nicht gefunden.`));
   if (!('deputat' in PS.colMap)) add('I', 'Spalte Deputat fehlt', null, 'Deputat', 'Ohne Spalte „Deputat“ zählt die Lehre der WiMi und des sonstigen Personals mit 0 LVS. Professuren und LfbA werden nach der LVVO gerechnet; für sie wird das Deputat nicht gebraucht.');
-  if (PS.raw.stud) STUD_FIELDS.filter(f => !(f[0] in PS.raw.stud.map)).forEach(f => add(['cnw', 'pl'].includes(f[0]) ? 'W' : f[0] === 'art' ? 'I' : 'E', 'Spalte fehlt', null, f[1], `Spalte „${f[1]}“ wurde im Studierendenblatt nicht gefunden.` + (['cnw', 'pl'].includes(f[0]) ? ' Die erforderliche Kapazität ist nicht berechenbar.' : '')));
+  if (PS.raw.stud) STUD_FIELDS.filter(f => !(f[0] in PS.raw.stud.map) && !(PS.bedarf && ['cnw', 'pl'].includes(f[0]))).forEach(f => add(['cnw', 'pl'].includes(f[0]) ? 'W' : f[0] === 'art' ? 'I' : 'E', 'Spalte fehlt', null, f[1], `Spalte „${f[1]}“ wurde im Studierendenblatt nicht gefunden.` + (['cnw', 'pl'].includes(f[0]) ? ' Die erforderliche Kapazität ist nicht berechenbar.' : '')));
   if (!PS.raw.stud) add('E', 'Studierendenblatt fehlt', null, '', 'Kein Tabellenblatt mit Studiengang/Cluster/Studierende gefunden – Betreuungsverhältnis nicht berechenbar.');
 
   // Blätter: nicht erkannte Blätter melden, fehlende Spalten der LVVO-Blätter
@@ -296,9 +297,10 @@ export function runChecks() {
       `Ermäßigungen nach § 9 der Fakultät: ${nf(st.ermP9)} LVS = ${nf(st.p9Quote)} % der Regellehrverpflichtungen (${nf(st.regel)} LVS). Zulässig sind hochschulweit ${F.p9.quote} %, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi-Lehre erbracht wird (hier ${nf(st.p9Grenze)} %) – ${F.p9.ref}.`);
   }
 
-  // Studierende
+  // Lehrbedarf und Studierende; mit der Tabelle „Lehrbedarf“ kommen CNW und Studienplätze von dort
   const staffCl = new Set(recs.map(clusterOf)), studCl = new Set();
   const sgSeen = {};
+  if (PS.bedarf) pruefeBedarf(PS.bedarf, add, staffCl);
   for (const s of PS.students) {
     const r = {row: s.row, pnr: '', name: s.sg, vorname: '', sg: s.sg};
     if (!s.sg) add('W', 'Studierende: Pflichtfeld leer', r, 'Studiengang', 'Studiengang fehlt.');
@@ -309,12 +311,12 @@ export function runChecks() {
     if (s.cluster) { studCl.add(s.cluster); if (!staffCl.has(s.cluster)) add('W', 'Cluster ohne Personal', r, 'Cluster', `Cluster „${s.cluster}“ kommt im Personalblatt nicht vor – Betreuungsrelation nicht berechenbar.`); }
     if (s.clusterCase) add('I', 'Schreibweise vereinheitlicht', r, 'Cluster', `„${s.clusterCase}“ als „${s.cluster}“ gezählt.`);
     const sm = PS.raw.stud.map;
-    if ('cnw' in sm) {
+    if ('cnw' in sm && !PS.bedarf) {
       if (s.cnwErr || s.cnw == null) add('E', 'Studierende: CNW fehlt/unlesbar', r, 'CNW', 'CNW fehlt oder ist keine Zahl – erforderliche Kapazität nicht berechenbar.');
       else if (s.cnw <= 0) add('E', 'Studierende: Wert unplausibel', r, 'CNW', `CNW ${nf2.format(s.cnw)} muss größer als 0 sein.`);
       else if (s.cnw > 15) add('W', 'Studierende: Wert unplausibel', r, 'CNW', `CNW ${nf2.format(s.cnw)} ist ungewöhnlich hoch.`);
     }
-    if ('pl' in sm) {
+    if ('pl' in sm && !PS.bedarf) {
       if (s.plErr || s.pl == null) add('E', 'Studierende: Studienplätze fehlen/unlesbar', r, 'Studienplätze', 'Anzahl Studienplätze fehlt oder ist keine Zahl – erforderliche Kapazität nicht berechenbar.');
       else if (s.pl < 0 || !Number.isInteger(s.pl)) add('E', 'Studierende: Wert unplausibel', r, 'Studienplätze', `Studienplätze ${s.pl} ist keine nichtnegative ganze Zahl.`);
     }

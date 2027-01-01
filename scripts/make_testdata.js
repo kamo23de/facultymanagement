@@ -161,3 +161,20 @@ XLSX.utils.book_append_sheet(wbP, XLSX.utils.aoa_to_sheet([['Studiengang', 'Clus
 wbP.Props = wb.Props;
 XLSX.writeFile(wbP, path.join(__dirname, '..', 'testdaten', 'Testdaten_Personalliste.xlsx'), {compression: true});
 console.log('Personalliste geschrieben:', pl.length - 1, 'Zeilen');
+
+// --- Lehrbedarf (testdaten/Testdaten_Lehrbedarf.xlsx): Studiengänge der Demo-Personalliste mit Ordnungen und Aufnahme im Verlauf ---
+const L_SG = [['Kürzel', 'Studiengang', 'Abschluss', 'Cluster'], ['MSN-BA', 'Musterstudiengang Nord', 'Bachelor', 'CLA'], ['MSS-BA', 'Musterstudiengang Süd', 'Bachelor', 'CLB'], ['MSW-MA', 'Musterstudiengang West', 'Master', 'CLB']];
+const L_SO = [['Studienordnung', 'Studiengang', 'Bezeichnung', 'Aufnahme ab', 'Aufnahme bis', 'Regelstudienzeit', 'CNW'],
+  ['MSN-BA-2018', 'MSN-BA', 'StO 2018', 'WS 2018/19', 'SS 2025', 6, 5.8], ['MSN-BA-2025', 'MSN-BA', 'StO 2025', 'WS 2025/26', null, 6, 5.5],
+  ['MSS-BA-2022', 'MSS-BA', 'StO 2022', 'WS 2022/23', null, 6, 5.2], ['MSW-MA-2021', 'MSW-MA', 'StO 2021', 'WS 2021/22', null, 4, 2.8]];
+const L_AU = [['Semester', 'Studiengang', 'Studienordnung', 'Studienplätze', 'Anfänger', 'Eingeschriebene', 'Bemerkung']];
+for (const [sem, kz, pl, anf, n] of [['WS 2024/25', 'MSN-BA', 45, 43], ['WS 2024/25', 'MSS-BA', 60, 57], ['WS 2024/25', 'MSW-MA', 12, 11], ['SS 2025', 'MSW-MA', 8, 7],
+  ['WS 2025/26', 'MSN-BA', 45, 38], ['WS 2025/26', 'MSS-BA', 60, 61], ['WS 2025/26', 'MSW-MA', 12, 12], ['SS 2026', 'MSW-MA', 8, 6],
+  ['WS 2026/27', 'MSN-BA', 40, 41, 130], ['WS 2026/27', 'MSS-BA', 60, 55, 190], ['WS 2026/27', 'MSW-MA', 12, 10, 35], ['SS 2027', 'MSW-MA', 8],
+  ['WS 2027/28', 'MSN-BA', 40], ['WS 2027/28', 'MSS-BA', 65]]) L_AU.push([sem, kz, null, pl, anf ?? null, n ?? null, null]);
+L_AU.push(['WS 2026/27', 'MSX-BA', null, 20, null, null, 'absichtlicher Fehler: unbekannter Studiengang']);
+const wbL = XLSX.utils.book_new();
+for (const [n, rows] of [['Studiengänge', L_SG], ['Studienordnungen', L_SO], ['Aufnahme', L_AU]]) XLSX.utils.book_append_sheet(wbL, XLSX.utils.aoa_to_sheet(rows), n);
+wbL.Props = wb.Props;
+XLSX.writeFile(wbL, path.join(__dirname, '..', 'testdaten', 'Testdaten_Lehrbedarf.xlsx'), {compression: true});
+console.log('Lehrbedarf geschrieben:', L_AU.length - 1, 'Aufnahmen');

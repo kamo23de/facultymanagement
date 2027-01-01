@@ -39,6 +39,7 @@ function buildHtml() {
   let app = bundle({entryPoints: [path.join(root, 'src/js/app.js')]});
   app = put(app, /(['"])\/\*DEMO_XLSX_B64\*\/\1/, demo('Testdaten_Raumplanung.xlsx'), 'src/js/main.js');
   app = put(app, /(['"])\/\*DEMO_PERSONAL_B64\*\/\1/, demo('Testdaten_Personalliste.xlsx'), 'src/js/main.js');
+  app = put(app, /(['"])\/\*DEMO_BEDARF_B64\*\/\1/, demo('Testdaten_Lehrbedarf.xlsx'), 'src/js/main.js');
   const fb = feedbackUrl();
   app = put(app, /(['"])\/\*FEEDBACK_URL\*\/\1/, JSON.stringify(fb), 'src/js/kern/feedback.js');
   let html = read('src/index.html');

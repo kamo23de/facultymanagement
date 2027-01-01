@@ -3,6 +3,7 @@ import {norm, text} from './util.js';
 import {istAlt, vertragsKopf} from './vertrag.js';
 import {blattZeilen, LESEN} from './blatt.js';
 import {leseEinheitenblatt} from './labor.js';
+import {bedarfZeilen, erkenneBedarf} from './bedarf.js';
 
 /** Erwartete Blätter. Spalten: Muster auf der vereinheitlichten Überschrift (norm); pflicht = zum Erkennen nötig. */
 export const BLAETTER = {
@@ -69,16 +70,25 @@ function markiereDoppelte(rows, daten) {
 
 /** Dateien [{name, data: Uint8Array}] einlesen. Mehrere Dateien ergänzen sich (z. B. Modell + Flächenliste). */
 export function leseDateien(dateien) {
-  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], ausgeblendet: []}, einheiten = new Map();
+  const raw = {dateien: dateien.map(d => d.name), blaetter: {}, unbekannt: [], doppelt: [], ausgeblendet: [], bedarf: {blaetter: {}, doppelt: [], weitere: []}}, einheiten = new Map();
   for (const d of dateien) {
-    const wb = XLSX.read(d.data, LESEN);
+    const wb = XLSX.read(d.data, LESEN), unbekannt = raw.unbekannt.length, versteckt = raw.ausgeblendet.length;
+    let bedarf = false, anderes = false;
     for (const sn of wb.SheetNames) {
       // blankrows + range: 0 hält die Zeilennummern deckungsgleich mit Excel
-      const {rows, ausgeblendet} = blattZeilen(wb.Sheets[sn], {blankrows: true, range: 0});
+      const {rows, ausgeblendet, fehlerwerte} = blattZeilen(wb.Sheets[sn], {blankrows: true, range: 0});
       if (!rows.some(r => r.some(c => text(c)))) continue;
       if (text(rows[0]?.[0]).startsWith(PLAN_TITEL)) continue;
-      const erk = erkenneBlatt(rows);
       const ort = {datei: d.name, blatt: sn};
+      const be = erkenneBedarf(rows);   // Tabelle „Lehrbedarf“
+      if (be) {
+        bedarf = true;
+        if (raw.bedarf.blaetter[be.art]) raw.bedarf.doppelt.push({...ort, art: be.art});
+        else raw.bedarf.blaetter[be.art] = {...ort, ...be, ausgeblendet, fehlerwerte: fehlerwerte.filter(f => Object.values(be.map).includes(XLSX.utils.decode_cell(f.zelle).c)), zeilen: bedarfZeilen(rows, be)};
+        continue;
+      }
+      const erk = erkenneBlatt(rows);
+      if (erk) anderes = true;
       if (ausgeblendet.length) raw.ausgeblendet.push({...ort, spalten: ausgeblendet});
       if (!erk) {
         const e = leseEinheitenblatt(sn, rows), je = einheiten.get(d.name) || {};
@@ -92,6 +102,8 @@ export function leseDateien(dateien) {
         raw.blaetter[erk.art] = {...ort, ...erk, rows: erk.art === 'pl' ? [] : rows, zeilen: daten};
       }
     }
+    // Eigene Datei für den Lehrbedarf: Ihre übrigen Blätter nennt die Datenprüfung des Bereichs Personal, nicht die der Räume
+    if (bedarf && !anderes) { raw.bedarf.weitere.push(...raw.unbekannt.splice(unbekannt).map(u => u.blatt)); raw.ausgeblendet.splice(versteckt); }
   }
   if (raw.blaetter.pl) raw.blaetter.pl.einheiten = einheiten.get(raw.blaetter.pl.datei) || {};
   // Die übrigen Blätter der Personaldatei (Laborbereiche, Labore, Studierende, Ermäßigungen, Lehre) und ihre ausgeblendeten Spalten prüft der Bereich Personal

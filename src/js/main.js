@@ -32,6 +32,7 @@ import {renderAll} from './render.js';
 
 const DEMO = '/*DEMO_XLSX_B64*/';
 const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
+const DEMO_BEDARF = '/*DEMO_BEDARF_B64*/';
 
 /** Bereichsleiste: nur Bereiche, für die Daten geladen sind */
 export function zeichneBereiche(aktiv = bereichVon(S.tab).id) {
@@ -54,8 +55,10 @@ export function showTab(t) {
 function zeigeBereich(id) { showTab(S.zuletzt[id] || reiterFuer(BEREICHE.find(b => b.id === id), S.raw)[0]); $('#bereiche .on')?.focus({preventScroll: true}); }
 /** Neue Dateien zu den geladenen: Was nur andere Blätter enthält, ergänzt sie, sonst ersetzt die neue Datei die alte. */
 export function ergaenze(alt, neu) {
-  const arten = l => Object.keys(leseDateien(l).blaetter), da = arten(neu);
-  return da.length ? [...neu, ...alt.filter(d => !neu.some(n => n.name === d.name) && !arten([d]).some(a => da.includes(a)))] : null;
+  // Eine Personaldatei, die auch Blätter zum Lehrbedarf enthält, bleibt beim Ergänzen einer Lehrbedarfsdatei stehen
+  const lies = l => { const r = leseDateien(l), blaetter = Object.keys(r.blaetter); return {blaetter, bedarf: Object.keys(r.bedarf.blaetter)}; }, da = lies(neu);
+  const ersetzt = d => { const a = lies([d]); return a.blaetter.length ? a.blaetter.some(x => da.blaetter.includes(x)) : a.bedarf.some(x => da.bedarf.includes(x)); };
+  return da.blaetter.length || da.bedarf.length ? [...neu, ...alt.filter(d => !neu.some(n => n.name === d.name) && !ersetzt(d))] : null;
 }
 /** Datenprüfung und Blattabgleich der geladenen Tabellen */
 function pruefeRaumdaten() {
@@ -64,9 +67,9 @@ function pruefeRaumdaten() {
 }
 export function uebernehme(dateien, demo = false) {
   const raw = leseDateien(dateien);
-  if (!Object.keys(raw.blaetter).length) throw new Error('Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
+  if (!Object.keys(raw.blaetter).length) throw new Error(Object.keys(raw.bedarf.blaetter).length ? 'Die Tabelle zum Lehrbedarf wird zusammen mit der Personalliste ausgewertet. Bitte beide Dateien auswählen.' : 'Keines der erwarteten Blätter gefunden. Bitte prüfen, ob es die richtige Datei ist.');
   const heute = heuteNr(), raeume = baueRaeume(raw), personal = raw.blaetter.pl ? lesePersonal(raw, heute) : null, abgl = personal && verknuepfe(raeume, personal);
-  uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt));
+  uebernehmePersonal(personal && dateien.find(d => d.name === raw.blaetter.pl.datei), demo, Object.values(raw.blaetter).map(b => b.blatt), raw.bedarf);
   Object.assign(S, {raw, heute, raeume, personal, abgleichP: abgl, dateien, bilanz: bilanzZeilen(raw)});
   pruefeRaumdaten();
   setzeBezeichnungen(); zeigeEbenenwahl();
@@ -195,7 +198,7 @@ export function init() {
   document.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   document.addEventListener('dragleave', () => drop.classList.remove('over'));
   document.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); ladeDateien(e.dataTransfer.files); });
-  $('#demo').onclick = () => uebernehme([['Testdaten_Raumplanung.xlsx', DEMO], ['Testdaten_Personalliste.xlsx', DEMO_PERSONAL]].map(([name, b64]) => ({name, data: Uint8Array.from(atob(b64), c => c.charCodeAt(0))})), true);
+  $('#demo').onclick = () => uebernehme([['Testdaten_Raumplanung.xlsx', DEMO], ['Testdaten_Personalliste.xlsx', DEMO_PERSONAL], ['Testdaten_Lehrbedarf.xlsx', DEMO_BEDARF]].map(([name, b64]) => ({name, data: Uint8Array.from(atob(b64), c => c.charCodeAt(0))})), true);
   $('#reload').onclick = entladen;
   document.addEventListener('click', klick);
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[tabindex]')) { e.preventDefault(); klick(e); } });
