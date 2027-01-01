@@ -8,6 +8,7 @@ import {setzeTypen} from '../kern/typ.js';
 import {css, parseSemester} from './util.js';
 import {CATS, PS} from './state.js';
 import {grundKey, lehrartKey, LVVO_FASSUNGEN, nichtAnwesend, parseLvvoGruppe} from './lvvo.js';
+import {KONTO_FIELDS, kontoFormeln, leseKontoblatt} from './kontoblatt.js';
 import {ergaenzeRolle, leseRollen, ROLLEN_FIELDS} from './rollen.js';
 
 export const FIELDS = VERTRAG_SPALTEN;
@@ -78,6 +79,7 @@ export function sheetHint(sn) {
   if (einheit) return einheit;
   const s = normH(sn).replace(/[äöü]/g, c => ({ä: 'a', ö: 'o', ü: 'u'}[c]));
   if (/^rollen?$/.test(s)) return 'rollen';
+  if (/zeitkont/.test(s)) return 'konto';
   if (/ermassig|ermaessig|reduktion|entlastung/.test(s)) return 'erm';
   if (/^lehre|lehrveranstalt|lehrleistung|lehrdeputatsnachweis|gehaltenelehre/.test(s)) return 'lehre';
   if (/studier|studieng/.test(s)) return 'stud';
@@ -168,9 +170,14 @@ export function readWorkbook(buf, fileName) {
     const e = leseEinheitenblatt(s.sn, blattZeilen(wb.Sheets[s.sn], {raw: true, blankrows: true, range: 0}).rows);
     if (e && !einheiten[e.art]) { einheiten[e.art] = e; s.kind = e.art; }
   }
-  let stud = null, erm = null, lehre = null, rollen = null;
+  let stud = null, erm = null, lehre = null, rollen = null, konto = null;
   for (const s of sheets) {
     if (s.kind) continue;
+    if (!konto) {
+      const t = findTableBy(s.rows, row => mapHeaders(row, KONTO_FIELDS), {required: ['pnr', 'sem', 'ende'], minHits: 4});
+      if (t) { konto = {sn: s.sn, rows: s.rows, ...t, formeln: kontoFormeln(wb.Sheets[s.sn], t.map)}; s.kind = 'konto'; continue; }
+    }
+    if (s.hint === 'konto') continue;   // nicht lesbar: nicht für ein anderes Blatt halten
     if (!rollen && !['erm', 'lehre', 'stud'].includes(s.hint)) {
       const t = findTableBy(s.rows, row => 'pnr' in mapErmHeaders(row) ? {} : mapHeaders(row, ROLLEN_FIELDS), {required: ['rolle', 'lvs'], minHits: 2});
       if (t) { rollen = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'rollen'; continue; }
@@ -192,7 +199,7 @@ export function readWorkbook(buf, fileName) {
   // Formeln mit Fehlerwert, nur in den gelesenen Spalten: je Blatt und Spalte die Zellen
   const fehlerwerte = [];
   for (const s of sheets.filter(x => x.kind && x.kind !== 'bedarf' && x.fehlerwerte.length)) {
-    const map = {pers, stud, erm, lehre, rollen, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
+    const map = {pers, stud, erm, lehre, rollen, konto, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
     for (const [feld, nr] of Object.entries(map)) {
       const zellen = s.fehlerwerte.filter(f => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
       if (zellen.length) fehlerwerte.push({sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen});
@@ -201,7 +208,7 @@ export function readWorkbook(buf, fileName) {
   if (!pers) throw new Error('Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …' +
     (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap(a => a.spalten).join(', ')}.` : ''));
   const sheetInfo = sheets.map(s => ({sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows)}));
-  PS.raw = {fileName, pers, stud, erm, lehre, rollen, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo};
+  PS.raw = {fileName, pers, stud, erm, lehre, rollen, konto, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo};
   buildRecords();
 }
 
@@ -265,7 +272,7 @@ export function buildRecords() {
     }
   }
   // Gehaltene Lehre (LVVO): angerechnete LVS je Zeile nach § 13 Abs. 5, § 14 und Anlage; § 15 (Deckel) in teaching.js
-  PS.teaching = [];
+  PS.teaching = []; PS.konten = leseKontoblatt(PS.raw.konto);
   if (lehre) {
     const F = LVVO_FASSUNGEN[0];
     for (let i = lehre.headerRow + 1; i < lehre.rows.length; i++) {

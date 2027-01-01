@@ -6,6 +6,7 @@ import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {tarifNum} from './parse.js';
 import {effDep, effVz, grpOf} from './model.js';
+import {festeSemester, festeWerte} from './kontoblatt.js';
 import {zaehltP9} from './rollen.js';
 
 /** Beitrag einer Person zum Lehrangebot am Stichtag D (LVS je Semester); null = keine Angabe.
@@ -124,15 +125,16 @@ export function lehreIst(r, s, rows = lehreVon(r)) {
   return {ist: r2(lehre + betreuung), lehre, betreuung, betreuungRoh, betreuungGekappt: betreuungRoh > betreuung + 0.005, uebertrag, zeilen: im};
 }
 
-/** Zeitkonto einer Person über alle Semester mit Einträgen im Blatt „Lehre“ (lückenlos vom ersten bis zum letzten).
+/** Zeitkonto einer Person über alle Semester mit Einträgen im Blatt „Lehre“ oder festgestelltem Stand im Blatt „Zeitkonto“ (lückenlos vom ersten bis zum letzten).
+ *  Ein festgestelltes Semester behält seine Werte (fest = Zeile des Blatts, gerechnet = heutige Rechnung), sein Endstand geht ins nächste Semester über.
  *  Je Semester: Soll (LVVO am Semesterbeginn), Ist, Saldo, Kontostand am Anfang und Ende, verfallene LVS.
  *  Nur für Gruppen mit Regellehrverpflichtung wird ein Konto geführt (§ 11 Abs. 3): Guthaben über kappung × Regel
  *  verfällt am Semesterende; ein Fehlbetrag über fehlbetrag × Regel und Lehre unter der Hälfte des Solls werden markiert.
  *  Bei WiMi wird nur Ist und Soll (Deputat) je Semester verglichen. */
 export function zeitkonto(r) {
-  const rows = lehreVon(r);
-  if (!rows.length) return null;
-  const sems = rows.map(t => t.sem), von = Math.min(...sems), bis = Math.max(...sems);
+  const rows = lehreVon(r), feste = lvvoFassung(PS.today).gruppen[lvvoGruppe(r).key].art === 'regel' ? festeSemester(r) : new Map();
+  if (!rows.length && !feste.size) return null;
+  const sems = [...rows.map(t => t.sem), ...feste.keys()], von = Math.min(...sems), bis = Math.max(...sems);
   const out = [];
   let konto = 0;
   for (let s = von; s <= bis; s++) {
@@ -142,11 +144,13 @@ export function zeitkonto(r) {
       saldo: r2(L.ist - soll), zeilen: L.zeilen, ohneEintrag: !L.zeilen.length, imVertrag: inContract(r, D) || inContract(r, semEnd(s))};
     if (regel) {
       e.anfang = r2(konto + L.uebertrag); e.uebertrag = L.uebertrag;
-      let ende = r2(e.anfang + e.saldo), verfallen = 0;
-      const kappung = r2(F.erfuellung.kappung * x.basis), fehl = r2(F.erfuellung.fehlbetrag * x.basis);
-      if (ende > kappung) { verfallen = r2(ende - kappung); ende = kappung; }
+      const z = feste.get(s);
+      if (z) Object.assign(e, festeWerte(z, {soll, ist: L.ist, regel: x.basis}), {gerechnet: {soll, ist: L.ist}, ohneEintrag: false});
+      let ende = z ? e.ende : r2(e.anfang + e.saldo), verfallen = z ? e.verfallen : 0;
+      const kappung = r2(F.erfuellung.kappung * e.regelLvs), fehl = r2(F.erfuellung.fehlbetrag * e.regelLvs);
+      if (!z && ende > kappung) { verfallen = r2(ende - kappung); ende = kappung; }
       Object.assign(e, {ende, verfallen, kappung, fehlbetragZuHoch: ende < -fehl - 0.005, fehlGrenze: fehl,
-        unterHaelfte: soll > 0 && L.ist < F.erfuellung.mindestanteil * soll - 0.005});
+        unterHaelfte: e.soll > 0 && e.ist < F.erfuellung.mindestanteil * e.soll - 0.005});
       konto = ende;
     }
     out.push(e);
@@ -154,7 +158,7 @@ export function zeitkonto(r) {
   return {von, bis, semester: out, konto: out[out.length - 1].ende ?? null};
 }
 
-/** Summen für Semester s über eine Personenliste: nur Personen mit Einträgen im Blatt „Lehre“. */
+/** Summen für Semester s über eine Personenliste: nur Personen mit Lehre oder festgestelltem Zeitkonto. */
 export function lehreStats(list, s) {
   const o = {n: 0, soll: 0, ist: 0, saldo: 0, guthaben: 0, fehlbetrag: 0, verfallen: 0, personen: []};
   for (const r of list) {

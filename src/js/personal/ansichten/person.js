@@ -120,14 +120,14 @@ function planHtml(r) {
     '</table><p class="note">Die Angaben oben zeigen die Ist-Daten aus der Tabelle.</p></section>';
 }
 
-/* Zeitkonto der Person über alle Semester mit Einträgen im Blatt „Lehre“ (§ 11) */
+/* Zeitkonto der Person über alle Semester mit Lehre oder festgestelltem Stand (§ 11) */
 function kontoHtml(r) {
   const k = zeitkonto(r); if (!k) return '';
   const n = v => nf1.format(v), sg = v => v == null ? '<span class="note">–</span>' : `<span class="${v < 0 ? 'down' : 'up'}">${v < 0 ? '−' : v > 0 ? '+' : ''}${n(Math.abs(v))}</span>`;
   const regel = k.semester.some(e => e.ende != null);
   const lv = e => e.zeilen.map(t => `${esc(t.titel || t.artRaw || '–')} <span class="note">${esc(t.artRaw)}${t.sws != null ? ', ' + n(t.sws) + ' SWS' : ''}${t.anteil !== 1 ? ', ' + n(t.anteil * 100) + ' %' : ''}${t.anzahl !== 1 ? ', ' + n(t.anzahl) + '×' : ''} → ${n(t.lvs)}</span>`).join('<br>');
   return `<section><h3>Gehaltene Lehre und Zeitkonto</h3><table><tr><th>Semester</th><th class="n">Soll</th><th class="n">Gehalten</th><th class="n">Saldo</th>${regel ? '<th class="n">Konto Ende</th>' : ''}<th>Lehrveranstaltungen (LVS)</th></tr>` +
-    k.semester.map(e => `<tr><td>${semLabel(e.sem)}</td><td class="n">${n(e.soll)}</td><td class="n">${n(e.ist)}</td><td class="n">${sg(e.saldo)}</td>` +
+    k.semester.map(e => `<tr><td>${semLabel(e.sem)}${e.fest ? `<div class="note">festgestellt${e.fest.am != null ? ' am ' + fmtD(e.fest.am) : ''}</div>` : ''}</td><td class="n">${n(e.soll)}</td><td class="n">${n(e.ist)}</td><td class="n">${sg(e.saldo)}</td>` +
       (regel ? `<td class="n">${sg(e.ende)}${e.verfallen ? `<div class="note">${n(e.verfallen)} verfallen</div>` : ''}${e.fehlbetragZuHoch ? '<div class="pill sev-W">Fehlbetrag zu hoch</div>' : ''}</td>` : '') +
       `<td>${e.ohneEintrag ? '<span class="pill sev-W">keine Lehre eingetragen</span>' : lv(e)}</td></tr>`).join('') + '</table>' +
     (regel ? `<p class="note">Zeitkonto nach § 11 Abs. 3: Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende.</p>` : '<p class="note">Ohne Regellehrverpflichtung wird kein Zeitkonto geführt; Soll = festgelegtes Deputat.</p>') + '</section>';

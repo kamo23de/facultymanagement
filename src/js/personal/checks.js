@@ -11,6 +11,7 @@ import {effVz, grpOf, restVz} from './model.js';
 import {pruefeBedarf, studienjahrVon} from './bedarf.js';
 import {pruefeCurriculum} from './curriculum.js';
 import {pruefeEinheiten} from './einheitenpruefung.js';
+import {erfassteSemester, pruefeKontoblatt} from './kontoblatt.js';
 import {pruefeRolleInErm, pruefeRollen, zaehltP9} from './rollen.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
 
@@ -30,8 +31,9 @@ export function runChecks() {
     if (sh.hint in EINHEITEN_SPALTEN) add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map(f => `„${f[1]}“`).join(', ')}.${seen}`);
     else if (sh.hint === 'erm') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen}`);
     else if (sh.hint === 'rollen') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Rolle“ und „LVS“.${seen}`);
+    else if (sh.hint === 'konto') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Personalnummer“, „Semester“, „Endstand“ und „Status“.${seen}`);
     else if (sh.hint === 'lehre') add('W', 'Blatt nicht erkannt', ref, 'Blatt', `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen}`);
-    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen}`);
+    else add('I', 'Blatt nicht ausgewertet', ref, 'Blatt', `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre, Zeitkonto) und wird nicht ausgewertet.${seen}`);
   }
   // Formeln ohne Ergebnis: Die Zellen zählen als leer, die Ursache wäre sonst nicht zu erkennen
   for (const f of PS.raw.fehlerwerte || []) {
@@ -280,11 +282,12 @@ export function runChecks() {
       if (t.ok && !(inContract(p, semStart(t.sem)) || inContract(p, semEnd(t.sem)))) add('W', 'Lehre außerhalb der Vertragslaufzeit', ref, 'Semester', `${semLabel(t.sem)} liegt außerhalb des Vertrags (${fmtD(p.beginn)}–${fmtD(p.ende)}).`);
     }
     // Zeitkonto je Person (§ 11, § 15)
-    if (PS.raw.lehre) {
-      const mitLehre = new Set((PS.teaching || []).filter(t => t.ok).map(t => t.pk));
+    if (PS.raw.konto) pruefeKontoblatt(add, byPnr, nfL);
+    if (PS.raw.lehre || PS.raw.konto) {
+      const mitLehre = new Set(erfassteSemester().map(t => t.pk));
       for (const r of recs) {
         if (!mitLehre.has(r.pk) || byPnr.get(r.pk) !== r) continue;   // je Personalnummer einmal
-        const k = zeitkonto(r);
+        const k = zeitkonto(r); if (!k) continue;
         for (const e of k.semester) {
           const sl = semLabel(e.sem);
           if (e.ohneEintrag && e.imVertrag) add('W', 'Zeitkonto: Semester ohne Lehre', r, 'Lehre', `${sl}: keine Lehre eingetragen – zählt als 0 LVS (Soll ${nfL(e.soll)} LVS).`);
@@ -295,7 +298,7 @@ export function runChecks() {
         }
       }
       const ohne = current.filter(r => F.gruppen[lvvoGruppe(r).key].art === 'regel' && isActive(r, T) && !mitLehre.has(r.pk));
-      if (ohne.length) add('I', 'Lehre nicht erfasst', null, 'Lehre', `${ohne.length} Professuren und LfbA mit aktivem Vertrag haben keine Einträge im Blatt „Lehre“ – für sie wird kein Zeitkonto geführt.`);
+      if (ohne.length) add('I', 'Lehre nicht erfasst', null, 'Lehre', `${ohne.length} Professuren und LfbA mit aktivem Vertrag haben keine Einträge im Blatt „Lehre“${PS.raw.konto ? ' und kein festgestelltes Semester im Blatt „Zeitkonto“' : ''} – für sie wird kein Zeitkonto geführt.`);
     }
     // § 9 Satz 2: Ermäßigungsquote (gilt für die ganze Hochschule – hier nur der Anteil der Fakultät)
     const st = lvvoStats(recs, T);

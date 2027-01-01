@@ -15,7 +15,7 @@ import {closeOE, fensterKlick, OEF} from './ansichten/oe-fenster.js';
 import {closePerson} from './ansichten/person.js';
 import {renderRatio} from './ansichten/ratio.js';
 import {renderSemDetail, renderSemester} from './ansichten/semester.js';
-import {closeDoku, printDoku, renderKonto, saveDoku, showDoku, zeitkontoCsv} from './ansichten/zeitkonto.js';
+import {closeDoku, printDoku, renderKonto, saveDoku, saveKontoblatt, showDoku, zeitkontoCsv} from './ansichten/zeitkonto.js';
 import {baueBedarf} from './bedarf.js';
 import {chartDefaults, charts} from './charts.js';
 import {runChecks} from './checks.js';
@@ -43,12 +43,12 @@ export function setWip(on, persist = true) {
   if (persist) try { localStorage.setItem(WIP_KEY, on ? '1' : '0'); } catch (e) { /* Speicher nicht verfügbar */ }
   if (PS.raw) showTab(S.tab);
 }
-const GELESEN = ['raw', 'recs', 'students', 'reductions', 'rollen', 'teaching', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
+const GELESEN = ['raw', 'recs', 'students', 'reductions', 'rollen', 'teaching', 'konten', 'colMap', 'missingCols', 'catMap', 'kreisOrder', 'kreisCounts', 'parseIssues'];
 function leere() {
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
   closePerson(); closeOE(); closePlanForm(); gsClear();
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
-  Object.assign(PS, {raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
+  Object.assign(PS, {raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], konten: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
   setGSel(null); planTouch(); renderPlanBadge();
   $('#dtSearch').value = ''; setzeTypen(null);
@@ -106,7 +106,7 @@ export function initPersonal() {
   ['#ktCluster', '#ktLab', '#ktElab', '#ktOE', '#ktProf', '#lvSem', '#dkJahr'].forEach(x => $(x).onchange = renderKonto);
   ['#capErm', '#lvErm'].forEach(x => $(x).onchange = e => { PS.mitErm = e.target.checked; renderAll(); });   // ein Schalter, in beiden Ansichten
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
-  $('#lvCsv').onclick = zeitkontoCsv;
+  $('#lvCsv').onclick = zeitkontoCsv; $('#ktBlatt').onclick = saveKontoblatt;
   $$('#dtGroup button').forEach(b => b.onclick = () => { DT.group = b.dataset.v; $$('#dtGroup button').forEach(x => x.classList.toggle('on', x === b)); renderDetailList(); });
   $('#dtAll').onchange = renderDetail;   // auch die Auswahl der Laborbereiche hängt davon ab
   $('#dtSoon').onchange = renderDetailList;

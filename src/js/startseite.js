@@ -23,12 +23,12 @@ export function vertraegeJeKreis() {
 }
 /** Lehrangebot am Stichtag in LVS je Semester nach LVVO, je Personalgruppe (Ist-Daten ohne Planmaßnahmen, sonst wie die Ansicht Kapazität, auch beim Schalter für genehmigte Freistellungen) */
 export const lehrangebot = () => capStats(usedBase().filter(r => isActive(r, PS.today)), PS.today);
-/** Freistellungen am Stichtag (Blatt „Ermäßigungen“) und letzte Stände der LVVO-Zeitkonten (Blatt „Lehre“), Ist-Daten ohne Planmaßnahmen. null = Blatt fehlt */
+/** Freistellungen am Stichtag (Blatt „Ermäßigungen“) und letzte Stände der LVVO-Zeitkonten (Blätter „Lehre“ und „Zeitkonto“), Ist-Daten ohne Planmaßnahmen. null = Blatt fehlt */
 export function freistellungUndKonten() {
   const D = PS.today, list = usedBase(), frei = freistellungen(list, D).filter(z => z.stand === 'laeuft'), st = lvvoStats(list.filter(r => inContract(r, D)), D), konten = kontoVerlauf(list);
   return {
     frei: PS.raw.erm ? {lvs: st.erm, personen: new Set(frei.map(z => z.r.pk)).size, gruende: Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]).map(([k, v]) => [lvvoFassung(D).gruende.find(g => g.key === k)?.kurz || 'Grund nicht erkannt', v])} : null,
-    konten: PS.raw.lehre ? {n: konten.length, minus: konten.filter(o => o.konto < 0).length} : null
+    konten: PS.raw.lehre || PS.raw.konto ? {n: konten.length, minus: konten.filter(o => o.konto < 0).length} : null
   };
 }
 /** Von der Fakultät selbst genutzte Fläche (Eigennutzung und drittmittelfinanzierte Forschung, ohne Vermietung) und ihre Gebäude.

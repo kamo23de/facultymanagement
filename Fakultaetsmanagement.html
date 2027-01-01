@@ -537,6 +537,12 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
           <tr><td>Anteil, Anzahl</td><td>Lehrbeteiligung (z. B. 50 %) und Zahl der Durchführungen im Semester <span class="pill">optional</span></td></tr>
           <tr><td>LVS</td><td>bereits angerechnete LVS; ersetzt die Rechnung aus SWS <span class="pill">optional</span></td></tr>
         </table>
+        <h3 class="layout-h">Blatt „Zeitkonto“ <span class="note">(optional, eine Zeile je Person und Semester)</span></h3>
+        <table class="layout">
+          <tr><td>Personalnummer, Semester</td><td>wie im Blatt Lehre</td></tr>
+          <tr><td>Endstand, Status</td><td>Bei „festgestellt“ bleibt der Endstand stehen und geht ins nächste Semester über; „vorläufige“ Semester rechnet die App selbst</td></tr>
+          <tr><td>Anfangsstand, Regellehrverpflichtung, Ermäßigung, Soll, Ist, Saldo, verfallen, festgestellt am</td><td>Werte des festgestellten Semesters. Das fertige Blatt gibt es unter „LVVO-Zeitkonten“ <span class="pill">optional</span></td></tr>
+        </table>
         <h3 class="layout-h">Blätter „Cluster“, „Laborbereiche“ und „Labore“ <span class="note">(optional, eine Zeile je Einheit)</span></h3>
         <table class="layout">
           <tr><td>Abkürzung</td><td>Kürzel, das im Blatt Personal steht</td></tr>
@@ -1121,7 +1127,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Stand: Die Zeitkonten werden aus dem Blatt „Lehre“ gerechnet. Wie sie künftig je Semester fortgeschrieben werden, legt das neue Datenmodell fest.</div>
+      <div class="wip-sub">Erster Stand auf Grundlage der Blätter „Lehre“ und „Zeitkonto“ der Personaldatei.</div>
     </div>
   </div>
   <div class="card">
@@ -1138,7 +1144,8 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div id="ktDaten">
   <div class="card">
     <h2>Zeitkonten im Überblick</h2>
-    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, ✓ = festgestellt (Blatt „Zeitkonto“), – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <div class="row"><button id="ktBlatt" title="Alle Personen und Semester mit festen Werten als Excel-Datei">⤓ Blatt „Zeitkonto“</button><span class="note">Damit ersetzt du das Blatt in der Personaltabelle. Abgeschlossene Semester setzt du dort auf „festgestellt“, ihr Stand ändert sich dann nicht mehr.</span></div>
     <div class="scroll" id="ktVerlauf" style="max-height:620px" data-inhalt></div>
   </div>
   <div class="card">
@@ -2928,6 +2935,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     // Tabelle „Lehrbedarf“: Studiengänge, Studienordnungen und Aufnahme (bedarf.js), null = nicht geladen
     raw: null,
     rollen: [],
+    konten: [],
     recs: [],
     students: [],
     issues: [],
@@ -3223,6 +3231,312 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (neu) add("I", "Ermäßigung: Umfang der Rolle ändert sich", ref, "Rolle", `„${e.rolleName}“ hat ab ${fmtD(neu.ab)} ${nf(neu.lvs)} LVS. Hier bleiben ${nf(e.lvs)} LVS vom Beginn der Freistellung; soll der neue Umfang gelten, bitte ab dann eine neue Zeile anlegen.`);
   }
 
+  // src/js/personal/teaching.js
+  function capBeitrag(r, D, quelle = "lvvo", nominal = false) {
+    const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
+    if (quelle !== "lvvo") return dep;
+    const x = lvvo(r, D, { nominal, mitErm: PS.mitErm });
+    return x.gruppe.art === "regel" ? x.soll : dep;
+  }
+  function capStats(list, D, quelle = "lvvo") {
+    const o = { sws: 0, P: 0, L: 0, W: 0, O: 0, teach: 0, support: 0, none: 0, erm: 0, quelle };
+    for (const r of list) {
+      const b = capBeitrag(r, D, quelle);
+      if (quelle === "lvvo") {
+        const x = lvvo(r, D);
+        if (x.gruppe.art === "regel") o.erm = r2(o.erm + x.ermSum);
+      }
+      if (b > 0) {
+        const g = grpOf(r);
+        o[g] = r2(o[g] + b);
+        o.sws = r2(o.sws + b);
+        o.teach++;
+      } else if (r.deputat === 0 && !r.deputatErr && !(quelle === "lvvo" && lvvo(r, D).gruppe.art === "regel")) o.support++;
+      else o.none++;
+    }
+    o.year = r2(2 * o.sws);
+    return o;
+  }
+  function lvvoGruppe(r) {
+    if (r.lvvoSpalte) return { key: r.lvvoSpalte, quelle: "Spalte", annahme: null };
+    const g = grpOf(r);
+    if (g === "P") return { key: "prof", quelle: "abgeleitet", annahme: null };
+    if (g === "L") {
+      const tn = tarifNum(r.tarif);
+      if (tn == null) return { key: "lfba20", quelle: "abgeleitet", annahme: "Tarifgruppe fehlt – zweites Einstiegsamt (20 LVS) angenommen" };
+      return { key: tn >= 13 ? "lfba20" : "lfba24", quelle: "abgeleitet", annahme: null };
+    }
+    if (g === "W") return r.fixedTerm ? { key: "wimiQ", quelle: "abgeleitet", annahme: "befristet – Beschäftigung auch zur Weiterqualifikation angenommen" } : { key: "wimi", quelle: "abgeleitet", annahme: null };
+    return { key: "keine", quelle: "abgeleitet", annahme: null };
+  }
+  var ermaessigungenAm = (r, D) => (PS.reductions || []).filter((e) => e.pk && e.pk === r.pk && !e.lvsErr && !e.pctErr && !e.vonErr && !e.bisErr && (e.lvs != null || e.pct != null) && (e.von == null || e.von <= D) && (e.bis == null || e.bis >= D));
+  function lvvo(r, D, { nominal = false, mitErm = true } = {}) {
+    const F = lvvoFassung(D), gr = lvvoGruppe(r), g = F.gruppen[gr.key];
+    const anteil2 = nominal ? r2(r.vz || 0) : effVz(r, D);
+    const basis = r2(g.lvs * anteil2);
+    const erm = g.art !== "regel" ? [] : ermaessigungenAm(r, D).map((e) => ({ e, grund: e.grund, lvs: r2(e.lvs != null ? e.lvs : e.pct / 100 * basis) }));
+    const ermSum = sumR(erm, (x) => x.lvs);
+    const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
+    const sollLvvo = g.art === "regel" ? r2(Math.max(0, basis - ermSum)) : g.art === "hoechst" ? dep : 0;
+    const soll = g.art === "regel" && !mitErm ? basis : sollLvvo;
+    return { ...gr, gruppe: g, F, anteil: anteil2, basis, erm, ermSum, soll, sollLvvo, deputat: dep, ueberErmaessigt: g.art === "regel" && ermSum > basis + 1e-3 };
+  }
+  function lvvoStats(list, D) {
+    const F = lvvoFassung(D);
+    const o = { regel: 0, erm: 0, ermP9: 0, soll: 0, wimi: 0, wimiHoechst: 0, n: 0, byGruppe: {}, byGrund: {} };
+    for (const r of list) {
+      const x = lvvo(r, D, { mitErm: PS.mitErm });
+      if (x.gruppe.art === "keine" || !(x.anteil > 0)) continue;
+      o.n++;
+      const b = o.byGruppe[x.key] = o.byGruppe[x.key] || { n: 0, basis: 0, erm: 0, soll: 0 };
+      b.n++;
+      b.basis = r2(b.basis + x.basis);
+      b.erm = r2(b.erm + x.ermSum);
+      b.soll = r2(b.soll + (x.soll || 0));
+      if (x.gruppe.art === "regel") {
+        o.regel = r2(o.regel + x.basis);
+        o.erm = r2(o.erm + x.ermSum);
+        o.soll = r2(o.soll + x.soll);
+        for (const e of x.erm) {
+          const k = e.grund || "unbekannt";
+          o.byGrund[k] = r2((o.byGrund[k] || 0) + e.lvs);
+          if (zaehltP9(e.e, F)) o.ermP9 = r2(o.ermP9 + e.lvs);
+        }
+      } else {
+        o.wimi = r2(o.wimi + (x.soll || 0));
+        o.wimiHoechst = r2(o.wimiHoechst + x.basis);
+      }
+    }
+    o.lehre = r2(o.soll + o.wimi);
+    o.p9Quote = o.regel ? r2(o.ermP9 / o.regel * 100) : null;
+    o.p9Grenze = o.regel ? r2(Math.min(F.p9.quoteErweitert, F.p9.quote + o.wimi / o.regel * 100)) : F.p9.quote;
+    return o;
+  }
+  var lehreVon = (r) => (PS.teaching || []).filter((t) => t.ok && t.pk === r.pk);
+  function lehreIst(r, s, rows = lehreVon(r)) {
+    const F = lvvoFassung(semStart(s)), art = (k) => F.lehrarten.find((a) => a.key === k) || {};
+    const im = rows.filter((t) => t.sem === s);
+    const betreuungRoh = sumR(im.filter((t) => art(t.art).betreuung), (t) => t.lvs);
+    const betreuung = Math.min(betreuungRoh, F.betreuungMax.lvs);
+    const lehre = sumR(im.filter((t) => !art(t.art).betreuung && !art(t.art).uebertrag), (t) => t.lvs);
+    const uebertrag = sumR(im.filter((t) => art(t.art).uebertrag), (t) => t.lvs);
+    return { ist: r2(lehre + betreuung), lehre, betreuung, betreuungRoh, betreuungGekappt: betreuungRoh > betreuung + 5e-3, uebertrag, zeilen: im };
+  }
+  function zeitkonto(r) {
+    const rows = lehreVon(r), feste = lvvoFassung(PS.today).gruppen[lvvoGruppe(r).key].art === "regel" ? festeSemester(r) : /* @__PURE__ */ new Map();
+    if (!rows.length && !feste.size) return null;
+    const sems = [...rows.map((t) => t.sem), ...feste.keys()], von = Math.min(...sems), bis = Math.max(...sems);
+    const out = [];
+    let konto = 0;
+    for (let s = von; s <= bis; s++) {
+      const D = semStart(s), F = lvvoFassung(D), x = lvvo(r, D), L = lehreIst(r, s, rows);
+      const regel = x.gruppe.art === "regel", soll = regel ? x.soll : x.soll ?? 0;
+      const e = {
+        sem: s,
+        gruppe: x.gruppe,
+        regelLvs: x.basis,
+        soll,
+        ist: L.ist,
+        lehre: L.lehre,
+        betreuung: L.betreuung,
+        betreuungGekappt: L.betreuungGekappt,
+        saldo: r2(L.ist - soll),
+        zeilen: L.zeilen,
+        ohneEintrag: !L.zeilen.length,
+        imVertrag: inContract(r, D) || inContract(r, semEnd(s))
+      };
+      if (regel) {
+        e.anfang = r2(konto + L.uebertrag);
+        e.uebertrag = L.uebertrag;
+        const z = feste.get(s);
+        if (z) Object.assign(e, festeWerte(z, { soll, ist: L.ist, regel: x.basis }), { gerechnet: { soll, ist: L.ist }, ohneEintrag: false });
+        let ende = z ? e.ende : r2(e.anfang + e.saldo), verfallen = z ? e.verfallen : 0;
+        const kappung = r2(F.erfuellung.kappung * e.regelLvs), fehl = r2(F.erfuellung.fehlbetrag * e.regelLvs);
+        if (!z && ende > kappung) {
+          verfallen = r2(ende - kappung);
+          ende = kappung;
+        }
+        Object.assign(e, {
+          ende,
+          verfallen,
+          kappung,
+          fehlbetragZuHoch: ende < -fehl - 5e-3,
+          fehlGrenze: fehl,
+          unterHaelfte: e.soll > 0 && e.ist < F.erfuellung.mindestanteil * e.soll - 5e-3
+        });
+        konto = ende;
+      }
+      out.push(e);
+    }
+    return { von, bis, semester: out, konto: out[out.length - 1].ende ?? null };
+  }
+  function lehreStats(list, s) {
+    const o = { n: 0, soll: 0, ist: 0, saldo: 0, guthaben: 0, fehlbetrag: 0, verfallen: 0, personen: [] };
+    for (const r of list) {
+      const k = zeitkonto(r);
+      if (!k) continue;
+      const e = k.semester.find((x) => x.sem === s);
+      if (!e) continue;
+      o.n++;
+      o.soll = r2(o.soll + e.soll);
+      o.ist = r2(o.ist + e.ist);
+      o.saldo = r2(o.saldo + e.saldo);
+      if (e.ende != null) {
+        if (e.ende > 0) o.guthaben = r2(o.guthaben + e.ende);
+        else o.fehlbetrag = r2(o.fehlbetrag + e.ende);
+        o.verfallen = r2(o.verfallen + e.verfallen);
+      }
+      o.personen.push({ r, e, k });
+    }
+    return o;
+  }
+
+  // src/js/personal/kontoblatt.js
+  var KONTO_FIELDS = [
+    ["pnr", "Personalnummer", ["personalnummer", "persnr", "personalnr", "pnr"]],
+    ["name", "Name", ["name"]],
+    ["sem", "Semester", ["semester", "sem"]],
+    ["anfang", "Anfangsstand", ["anfangsstand", "kontoanfang", "anfang"]],
+    ["regel", "Regellehrverpflichtung", ["regellehrverpflichtung"]],
+    ["erm", "Ermäßigung", ["ermässigung", "ermaessigung"]],
+    ["soll", "Soll", ["soll"]],
+    ["ist", "Ist", ["ist", "gehalten"]],
+    ["saldo", "Saldo", ["saldo"]],
+    ["verfallen", "verfallen", ["verfallen"]],
+    ["ende", "Endstand", ["endstand", "kontoende", "kontostand"]],
+    ["status", "Status", ["status"]],
+    ["am", "festgestellt am", ["festgestelltam"]]
+  ];
+  var KONTO_ZAHLEN = ["anfang", "regel", "erm", "soll", "ist", "saldo", "verfallen", "ende"];
+  var istFest = (v) => /^festgestellt/i.test(str(v));
+  function leseKontoblatt(blatt) {
+    const aus = [], belegt = /* @__PURE__ */ new Set();
+    if (!blatt) return aus;
+    for (let i = blatt.headerRow + 1; i < blatt.rows.length; i++) {
+      const row = blatt.rows[i];
+      if (!row) continue;
+      const cell = (k) => blatt.map[k] != null ? row[blatt.map[k]] : null;
+      if (!["pnr", "name", "sem", "status", "am"].some((k) => str(cell(k)))) continue;
+      const am = parseDate(cell("am")), statusRaw = str(cell("status")), semRaw = str(cell("sem"));
+      const z = {
+        row: i + 1,
+        pnr: str(cell("pnr")).replace(/\.0+$/, ""),
+        pk: pnrKey(cell("pnr")),
+        name: str(cell("name")),
+        semRaw,
+        sem: parseSemester(semRaw),
+        statusRaw,
+        fest: statusRaw ? istFest(statusRaw) : am.v != null,
+        am: am.v ?? null,
+        amErr: am.err,
+        fehler: []
+      };
+      for (const k of KONTO_ZAHLEN) {
+        const p = parseNum(cell(k));
+        z[k] = p.v == null ? null : r2(p.v);
+        if (p.err) z.fehler.push(k);
+      }
+      z.ok = z.fest && !!z.pk && z.sem != null && z.ende != null && !z.fehler.length;
+      const key2 = z.pk + "|" + z.sem;
+      if (z.ok && belegt.has(key2)) {
+        z.doppelt = true;
+        z.ok = false;
+      }
+      if (z.ok) belegt.add(key2);
+      aus.push(z);
+    }
+    return aus;
+  }
+  function kontoFormeln(ws, map) {
+    if (map.status == null) return [];
+    const { s, e } = XLSX.utils.decode_range(ws["!ref"]), zelle = (r, k) => XLSX.utils.encode_cell({ r, c: map[k] + s.c });
+    return Array.from({ length: e.r - s.r + 1 }, (_, i) => s.r + i).filter((r) => istFest(ws[zelle(r, "status")]?.v) && ws[zelle(r, "ende")]?.f).map((r) => zelle(r, "ende"));
+  }
+  var festeSemester = (r) => new Map((PS.konten || []).filter((z) => z.ok && z.pk === r.pk).map((z) => [z.sem, z]));
+  var erfassteSemester = () => [...PS.teaching || [], ...PS.konten || []].filter((t) => t.ok).map((t) => ({ pk: t.pk, sem: t.sem }));
+  function festeWerte(z, { soll: sollNeu, ist: istNeu, regel }) {
+    const soll = z.soll ?? sollNeu, ist = z.ist ?? (z.saldo != null ? r2(soll + z.saldo) : istNeu), saldo = r2(ist - soll), verfallen = z.verfallen ?? 0;
+    return { fest: z, regelLvs: z.regel ?? regel, soll, ist, saldo, verfallen, ende: z.ende, anfang: z.anfang ?? r2(z.ende + verfallen - saldo) };
+  }
+  function pruefeKontoblatt(add, byPnr, nf) {
+    const sn = PS.raw.konto.sn, ungenutzt = "Der festgestellte Stand wird nicht verwendet, die App rechnet dieses Semester selbst.", anders = (a, b) => a != null && b != null && Math.abs(a - b) > 5e-3;
+    if (PS.raw.konto.formeln.length) add(
+      "W",
+      "Zeitkonto: Formel im festgestellten Stand",
+      { row: null, pnr: "", name: "", vorname: "", sheet: sn },
+      "Endstand",
+      `${PS.raw.konto.formeln.length} festgestellte Semester enthalten im Endstand eine Formel: ${PS.raw.konto.formeln.slice(0, 8).join(", ")}${PS.raw.konto.formeln.length > 8 ? " …" : ""}. Excel rechnet sie bei jeder Änderung neu. Damit der Stand fest bleibt, bitte als Werte einfügen oder das Blatt aus dem Reiter LVVO-Zeitkonten übernehmen.`
+    );
+    for (const z of PS.konten) {
+      const p = byPnr.get(z.pk), ref = { row: z.row, pnr: z.pnr, pk: z.pk, name: p ? p.name : z.name, vorname: p ? p.vorname : "", sheet: sn };
+      if (z.statusRaw && !z.fest && !/^(vorläufig|vorlaeufig|offen|geplant|laufend)/i.test(z.statusRaw)) add("W", "Zeitkonto: Status nicht erkannt", ref, "Status", `„${z.statusRaw}“ ist weder „festgestellt“ noch „vorläufig“. Die Zeile zählt als vorläufig, die App rechnet das Semester selbst.`);
+      if (!z.fest) continue;
+      if (!z.pk) {
+        add("E", "Zeitkonto: Pflichtfeld leer", ref, "Personalnummer", `Personalnummer fehlt. ${ungenutzt}`);
+        continue;
+      }
+      if (z.sem == null) {
+        add("E", "Zeitkonto: Semester nicht erkannt", ref, "Semester", `„${z.semRaw || "(leer)"}“ ist keine Semesterangabe (erwartet z. B. „WS 2026/27“). ${ungenutzt}`);
+        continue;
+      }
+      if (!p) {
+        add("W", "Zeitkonto: Person nicht gefunden", ref, "Personalnummer", `Personalnummer ${z.pnr} kommt im Personalblatt nicht vor. Die Zeile bleibt beim Fortschreiben erhalten, erscheint aber in keiner Ansicht.`);
+        continue;
+      }
+      const sl = semLabel(z.sem);
+      for (const k2 of z.fehler) {
+        const f = KONTO_FIELDS.find((q) => q[0] === k2)[1];
+        add("E", "Zeitkonto: Zahl nicht lesbar", ref, f, `${sl}: ${f} ist keine Zahl. ${ungenutzt}`);
+      }
+      if (z.ende == null && !z.fehler.includes("ende")) add("E", "Zeitkonto: Endstand fehlt", ref, "Endstand", `${sl} ist festgestellt, hat aber keinen Endstand. ${ungenutzt}`);
+      if (z.doppelt) add("E", "Zeitkonto: Semester doppelt", ref, "Semester", `${sl} ist für diese Person schon weiter oben festgestellt. Es zählt die erste Zeile.`);
+      if (z.amErr) add("W", "Zeitkonto: Datum nicht lesbar", ref, "festgestellt am", "„festgestellt am“ ist kein gültiges Datum. Auf die Rechnung hat das keinen Einfluss.");
+      if (!z.ok) continue;
+      if (lvvoFassung(semStart(z.sem)).gruppen[lvvoGruppe(p).key].art !== "regel") {
+        add("W", "Zeitkonto: Person ohne Konto", ref, "Personalnummer", "Ein Zeitkonto führen nur Professuren und LfbA (§ 11 Abs. 3). Die Zeile wird nicht verwendet.");
+        continue;
+      }
+      if (semEnd(z.sem) >= PS.today) add("W", "Zeitkonto: Semester noch nicht abgeschlossen", ref, "Status", `${sl} endet erst am ${fmtD(semEnd(z.sem))}, ist aber schon festgestellt.`);
+      const saldo = z.soll != null && z.ist != null ? r2(z.ist - z.soll) : z.saldo;
+      if (anders(z.saldo, saldo) || z.anfang != null && saldo != null && anders(z.ende, r2(z.anfang + saldo - (z.verfallen ?? 0))))
+        add("W", "Zeitkonto: Rechnung geht nicht auf", ref, "Endstand", `${sl}: Anfangsstand + Ist − Soll − verfallen ergibt nicht den Endstand ${nf(z.ende)} LVS. Es zählt der festgestellte Endstand.`);
+      const k = zeitkonto(p), i = k.semester.findIndex((e2) => e2.sem === z.sem), e = k.semester[i], vor = k.semester[i - 1];
+      if (vor && anders(z.anfang, r2(vor.ende + e.uebertrag))) add("W", "Zeitkonto: Anfangsstand passt nicht", ref, "Anfangsstand", `${sl}: Anfangsstand ${nf(z.anfang)} LVS, das Vorsemester endet mit ${nf(vor.ende)} LVS${vor.fest ? "" : " (von der App gerechnet)"}. Es zählt der festgestellte Stand.`);
+      const abw = [anders(z.soll, e.gerechnet.soll) && `Soll ${nf(z.soll)} statt ${nf(e.gerechnet.soll)} LVS`, e.zeilen.length && anders(z.ist, e.gerechnet.ist) && `Ist ${nf(z.ist)} statt ${nf(e.gerechnet.ist)} LVS`].filter(Boolean);
+      if (abw.length) add("W", "Zeitkonto: Angaben später geändert", ref, "Soll/Ist", `${sl} ist festgestellt, nach den heutigen Blättern ergäbe sich etwas anderes: festgestellt sind ${abw.join(", ")}. Es bleibt beim festgestellten Stand.`);
+    }
+    for (const p of byPnr.values()) {
+      const k = festeSemester(p).size ? zeitkonto(p) : null;
+      k?.semester.forEach((e, i) => {
+        if (e.uebertrag && !e.fest && k.semester.slice(0, i).some((v) => v.fest)) add("W", "Zeitkonto: Übertrag nach Feststellung", p, "Lehre", `${semLabel(e.sem)}: Der Übertrag von ${nf(e.uebertrag)} LVS kommt zum festgestellten Endstand hinzu. Ist er darin schon enthalten, bitte die Zeile im Blatt „Lehre“ löschen.`);
+      });
+    }
+  }
+  function kontoblattZeilen() {
+    const gesehen = /* @__PURE__ */ new Set(), zeilen2 = [], aus = (pnr, name2, sem, w, status2, am) => zeilen2.push({ name: name2, sem, z: [pnr, name2, semLabel(sem), w.anfang, w.regel, w.erm, w.soll, w.ist, w.saldo, w.verfallen, w.ende, status2, am == null ? null : fmtD(am)] });
+    const ausFest = (z, name2) => aus(z.pnr, name2, z.sem, z, "festgestellt", z.am);
+    for (const r of usedBase()) {
+      if (gesehen.has(r.pk)) continue;
+      const k = zeitkonto(r);
+      if (k?.konto == null) continue;
+      gesehen.add(r.pk);
+      const name2 = [r.name, r.vorname].filter(Boolean).join(", ");
+      for (const e of k.semester) {
+        if (e.fest) ausFest({ ...e.fest, regel: e.regelLvs, soll: e.soll, ist: e.ist, saldo: e.saldo, verfallen: e.verfallen, anfang: e.anfang }, name2);
+        else aus(r.pnr, name2, e.sem, { ...e, regel: e.regelLvs, erm: lvvo(r, semStart(e.sem)).ermSum }, "vorläufig", null);
+      }
+    }
+    for (const z of PS.konten || []) if (z.ok && !gesehen.has(z.pk)) ausFest(z, z.name);
+    zeilen2.sort((a, b) => a.name.localeCompare(b.name, "de") || String(a.z[0]).localeCompare(String(b.z[0])) || a.sem - b.sem);
+    return [KONTO_FIELDS.map((f) => f[1]), ...zeilen2.map((x) => x.z)];
+  }
+  function kontoblattDatei() {
+    const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(kontoblattZeilen());
+    ws["!cols"] = KONTO_FIELDS.map((f) => ({ wch: f[0] === "name" ? 26 : Math.max(11, f[1].length + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, "Zeitkonto");
+    return new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx", compression: true }));
+  }
+
   // src/js/personal/parse.js
   var FIELDS = VERTRAG_SPALTEN;
   var OPTIONAL_COLS = ["ruht bis", "Ruheanteil", "Ruhestand", "Vertretung für", "LVVO-Gruppe", "Deputat", "Professur", "Labor"];
@@ -3284,6 +3598,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     if (einheit) return einheit;
     const s = normH(sn).replace(/[äöü]/g, (c) => ({ ä: "a", ö: "o", ü: "u" })[c]);
     if (/^rollen?$/.test(s)) return "rollen";
+    if (/zeitkont/.test(s)) return "konto";
     if (/ermassig|ermaessig|reduktion|entlastung/.test(s)) return "erm";
     if (/^lehre|lehrveranstalt|lehrleistung|lehrdeputatsnachweis|gehaltenelehre/.test(s)) return "lehre";
     if (/studier|studieng/.test(s)) return "stud";
@@ -3383,9 +3698,18 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         s.kind = e.art;
       }
     }
-    let stud = null, erm = null, lehre = null, rollen = null;
+    let stud = null, erm = null, lehre = null, rollen = null, konto = null;
     for (const s of sheets) {
       if (s.kind) continue;
+      if (!konto) {
+        const t = findTableBy(s.rows, (row) => mapHeaders(row, KONTO_FIELDS), { required: ["pnr", "sem", "ende"], minHits: 4 });
+        if (t) {
+          konto = { sn: s.sn, rows: s.rows, ...t, formeln: kontoFormeln(wb.Sheets[s.sn], t.map) };
+          s.kind = "konto";
+          continue;
+        }
+      }
+      if (s.hint === "konto") continue;
       if (!rollen && !["erm", "lehre", "stud"].includes(s.hint)) {
         const t = findTableBy(s.rows, (row) => "pnr" in mapErmHeaders(row) ? {} : mapHeaders(row, ROLLEN_FIELDS), { required: ["rolle", "lvs"], minHits: 2 });
         if (t) {
@@ -3421,7 +3745,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     const ausgeblendet = sheets.filter((s) => s.ausgeblendet.length).map((s) => ({ sn: s.sn, spalten: s.ausgeblendet }));
     const fehlerwerte = [];
     for (const s of sheets.filter((x) => x.kind && x.kind !== "bedarf" && x.fehlerwerte.length)) {
-      const map = { pers, stud, erm, lehre, rollen, ...einheiten }[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]["!ref"]).s.c;
+      const map = { pers, stud, erm, lehre, rollen, konto, ...einheiten }[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]["!ref"]).s.c;
       for (const [feld, nr] of Object.entries(map)) {
         const zellen2 = s.fehlerwerte.filter((f) => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
         if (zellen2.length) fehlerwerte.push({ sn: s.sn, kind: s.kind, feld, spalte: XLSX.utils.encode_col(nr + erste), zellen: zellen2 });
@@ -3429,7 +3753,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     }
     if (!pers) throw new Error("Kein Tabellenblatt mit Personaldaten gefunden. Erwartet werden Überschriften wie Personalnummer, Name, Mitarbeiterkreis, VZÄ, Vertragsende, Cluster …" + (ausgeblendet.length ? ` Ausgeblendete Spalten werden ignoriert: ${ausgeblendet.flatMap((a) => a.spalten).join(", ")}.` : ""));
     const sheetInfo = sheets.map((s) => ({ sn: s.sn, hint: s.hint, kind: s.kind || null, headers: s.kind ? [] : headerGuess(s.rows) }));
-    PS.raw = { fileName, pers, stud, erm, lehre, rollen, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo };
+    PS.raw = { fileName, pers, stud, erm, lehre, rollen, konto, einheiten, ausgeblendet, fehlerwerte, sheetNames: wb.SheetNames, sheetInfo };
     buildRecords();
   }
   function abschlussArt(artRaw) {
@@ -3523,6 +3847,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       }
     }
     PS.teaching = [];
+    PS.konten = leseKontoblatt(PS.raw.konto);
     if (lehre) {
       const F = LVVO_FASSUNGEN[0];
       for (let i = lehre.headerRow + 1; i < lehre.rows.length; i++) {
@@ -5169,164 +5494,6 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     $("#capCurMod").innerHTML = block("Gemeinsame Veranstaltungen mehrerer Studiengänge", gemeinsam, true) + block("Veranstaltungen eines Studiengangs", einzeln, false);
   }
 
-  // src/js/personal/teaching.js
-  function capBeitrag(r, D, quelle = "lvvo", nominal = false) {
-    const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
-    if (quelle !== "lvvo") return dep;
-    const x = lvvo(r, D, { nominal, mitErm: PS.mitErm });
-    return x.gruppe.art === "regel" ? x.soll : dep;
-  }
-  function capStats(list, D, quelle = "lvvo") {
-    const o = { sws: 0, P: 0, L: 0, W: 0, O: 0, teach: 0, support: 0, none: 0, erm: 0, quelle };
-    for (const r of list) {
-      const b = capBeitrag(r, D, quelle);
-      if (quelle === "lvvo") {
-        const x = lvvo(r, D);
-        if (x.gruppe.art === "regel") o.erm = r2(o.erm + x.ermSum);
-      }
-      if (b > 0) {
-        const g = grpOf(r);
-        o[g] = r2(o[g] + b);
-        o.sws = r2(o.sws + b);
-        o.teach++;
-      } else if (r.deputat === 0 && !r.deputatErr && !(quelle === "lvvo" && lvvo(r, D).gruppe.art === "regel")) o.support++;
-      else o.none++;
-    }
-    o.year = r2(2 * o.sws);
-    return o;
-  }
-  function lvvoGruppe(r) {
-    if (r.lvvoSpalte) return { key: r.lvvoSpalte, quelle: "Spalte", annahme: null };
-    const g = grpOf(r);
-    if (g === "P") return { key: "prof", quelle: "abgeleitet", annahme: null };
-    if (g === "L") {
-      const tn = tarifNum(r.tarif);
-      if (tn == null) return { key: "lfba20", quelle: "abgeleitet", annahme: "Tarifgruppe fehlt – zweites Einstiegsamt (20 LVS) angenommen" };
-      return { key: tn >= 13 ? "lfba20" : "lfba24", quelle: "abgeleitet", annahme: null };
-    }
-    if (g === "W") return r.fixedTerm ? { key: "wimiQ", quelle: "abgeleitet", annahme: "befristet – Beschäftigung auch zur Weiterqualifikation angenommen" } : { key: "wimi", quelle: "abgeleitet", annahme: null };
-    return { key: "keine", quelle: "abgeleitet", annahme: null };
-  }
-  var ermaessigungenAm = (r, D) => (PS.reductions || []).filter((e) => e.pk && e.pk === r.pk && !e.lvsErr && !e.pctErr && !e.vonErr && !e.bisErr && (e.lvs != null || e.pct != null) && (e.von == null || e.von <= D) && (e.bis == null || e.bis >= D));
-  function lvvo(r, D, { nominal = false, mitErm = true } = {}) {
-    const F = lvvoFassung(D), gr = lvvoGruppe(r), g = F.gruppen[gr.key];
-    const anteil2 = nominal ? r2(r.vz || 0) : effVz(r, D);
-    const basis = r2(g.lvs * anteil2);
-    const erm = g.art !== "regel" ? [] : ermaessigungenAm(r, D).map((e) => ({ e, grund: e.grund, lvs: r2(e.lvs != null ? e.lvs : e.pct / 100 * basis) }));
-    const ermSum = sumR(erm, (x) => x.lvs);
-    const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
-    const sollLvvo = g.art === "regel" ? r2(Math.max(0, basis - ermSum)) : g.art === "hoechst" ? dep : 0;
-    const soll = g.art === "regel" && !mitErm ? basis : sollLvvo;
-    return { ...gr, gruppe: g, F, anteil: anteil2, basis, erm, ermSum, soll, sollLvvo, deputat: dep, ueberErmaessigt: g.art === "regel" && ermSum > basis + 1e-3 };
-  }
-  function lvvoStats(list, D) {
-    const F = lvvoFassung(D);
-    const o = { regel: 0, erm: 0, ermP9: 0, soll: 0, wimi: 0, wimiHoechst: 0, n: 0, byGruppe: {}, byGrund: {} };
-    for (const r of list) {
-      const x = lvvo(r, D, { mitErm: PS.mitErm });
-      if (x.gruppe.art === "keine" || !(x.anteil > 0)) continue;
-      o.n++;
-      const b = o.byGruppe[x.key] = o.byGruppe[x.key] || { n: 0, basis: 0, erm: 0, soll: 0 };
-      b.n++;
-      b.basis = r2(b.basis + x.basis);
-      b.erm = r2(b.erm + x.ermSum);
-      b.soll = r2(b.soll + (x.soll || 0));
-      if (x.gruppe.art === "regel") {
-        o.regel = r2(o.regel + x.basis);
-        o.erm = r2(o.erm + x.ermSum);
-        o.soll = r2(o.soll + x.soll);
-        for (const e of x.erm) {
-          const k = e.grund || "unbekannt";
-          o.byGrund[k] = r2((o.byGrund[k] || 0) + e.lvs);
-          if (zaehltP9(e.e, F)) o.ermP9 = r2(o.ermP9 + e.lvs);
-        }
-      } else {
-        o.wimi = r2(o.wimi + (x.soll || 0));
-        o.wimiHoechst = r2(o.wimiHoechst + x.basis);
-      }
-    }
-    o.lehre = r2(o.soll + o.wimi);
-    o.p9Quote = o.regel ? r2(o.ermP9 / o.regel * 100) : null;
-    o.p9Grenze = o.regel ? r2(Math.min(F.p9.quoteErweitert, F.p9.quote + o.wimi / o.regel * 100)) : F.p9.quote;
-    return o;
-  }
-  var lehreVon = (r) => (PS.teaching || []).filter((t) => t.ok && t.pk === r.pk);
-  function lehreIst(r, s, rows = lehreVon(r)) {
-    const F = lvvoFassung(semStart(s)), art = (k) => F.lehrarten.find((a) => a.key === k) || {};
-    const im = rows.filter((t) => t.sem === s);
-    const betreuungRoh = sumR(im.filter((t) => art(t.art).betreuung), (t) => t.lvs);
-    const betreuung = Math.min(betreuungRoh, F.betreuungMax.lvs);
-    const lehre = sumR(im.filter((t) => !art(t.art).betreuung && !art(t.art).uebertrag), (t) => t.lvs);
-    const uebertrag = sumR(im.filter((t) => art(t.art).uebertrag), (t) => t.lvs);
-    return { ist: r2(lehre + betreuung), lehre, betreuung, betreuungRoh, betreuungGekappt: betreuungRoh > betreuung + 5e-3, uebertrag, zeilen: im };
-  }
-  function zeitkonto(r) {
-    const rows = lehreVon(r);
-    if (!rows.length) return null;
-    const sems = rows.map((t) => t.sem), von = Math.min(...sems), bis = Math.max(...sems);
-    const out = [];
-    let konto = 0;
-    for (let s = von; s <= bis; s++) {
-      const D = semStart(s), F = lvvoFassung(D), x = lvvo(r, D), L = lehreIst(r, s, rows);
-      const regel = x.gruppe.art === "regel", soll = regel ? x.soll : x.soll ?? 0;
-      const e = {
-        sem: s,
-        gruppe: x.gruppe,
-        regelLvs: x.basis,
-        soll,
-        ist: L.ist,
-        lehre: L.lehre,
-        betreuung: L.betreuung,
-        betreuungGekappt: L.betreuungGekappt,
-        saldo: r2(L.ist - soll),
-        zeilen: L.zeilen,
-        ohneEintrag: !L.zeilen.length,
-        imVertrag: inContract(r, D) || inContract(r, semEnd(s))
-      };
-      if (regel) {
-        e.anfang = r2(konto + L.uebertrag);
-        e.uebertrag = L.uebertrag;
-        let ende = r2(e.anfang + e.saldo), verfallen = 0;
-        const kappung = r2(F.erfuellung.kappung * x.basis), fehl = r2(F.erfuellung.fehlbetrag * x.basis);
-        if (ende > kappung) {
-          verfallen = r2(ende - kappung);
-          ende = kappung;
-        }
-        Object.assign(e, {
-          ende,
-          verfallen,
-          kappung,
-          fehlbetragZuHoch: ende < -fehl - 5e-3,
-          fehlGrenze: fehl,
-          unterHaelfte: soll > 0 && L.ist < F.erfuellung.mindestanteil * soll - 5e-3
-        });
-        konto = ende;
-      }
-      out.push(e);
-    }
-    return { von, bis, semester: out, konto: out[out.length - 1].ende ?? null };
-  }
-  function lehreStats(list, s) {
-    const o = { n: 0, soll: 0, ist: 0, saldo: 0, guthaben: 0, fehlbetrag: 0, verfallen: 0, personen: [] };
-    for (const r of list) {
-      const k = zeitkonto(r);
-      if (!k) continue;
-      const e = k.semester.find((x) => x.sem === s);
-      if (!e) continue;
-      o.n++;
-      o.soll = r2(o.soll + e.soll);
-      o.ist = r2(o.ist + e.ist);
-      o.saldo = r2(o.saldo + e.saldo);
-      if (e.ende != null) {
-        if (e.ende > 0) o.guthaben = r2(o.guthaben + e.ende);
-        else o.fehlbetrag = r2(o.fehlbetrag + e.ende);
-        o.verfallen = r2(o.verfallen + e.verfallen);
-      }
-      o.personen.push({ r, e, k });
-    }
-    return o;
-  }
-
   // src/js/personal/ansichten/capacity.js
   var CAP_GROUPS = [["P", "Professor/innen", "Professor/in"], ["L", "LfbA", "LfbA"], ["W", "WiMi", "WiMi"], ["O", "Sonstige", "Sonstige"]];
   var ART_COL = { Bachelor: "--s7", Master: "--s5", Sonstige: "--muted", "": "--muted" };
@@ -5608,7 +5775,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       ["ℹ Hinweise", nf0.format(n("I")), "informativ"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
     const P = PS.raw.pers;
-    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})`).join("") + [["rollen", "Rollen", ROLLEN_FIELDS], ["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS]].map(([k, lbl, fields]) => {
+    $("#colInfo").innerHTML = `Personalblatt: <b>${esc(P.sn)}</b> (Überschriften in Zeile ${P.headerRow + 1}) · Studierendenblatt: <b>${PS.raw.stud ? esc(PS.raw.stud.sn) : "— nicht gefunden"}</b>` + (PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter((c) => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some((e) => e.name === c)).map(esc).join(", ")}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) + PS.missingCols.filter((c) => OPTIONAL_COLS.includes(c)).map((c) => ` · ohne Spalte „${c}“ (optional)`).join("") + Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})`).join("") + [["rollen", "Rollen", ROLLEN_FIELDS], ["erm", "Ermäßigungen", ERM_FIELDS], ["lehre", "Lehre", LEHRE_FIELDS], ["konto", "Zeitkonto", KONTO_FIELDS]].map(([k, lbl, fields]) => {
       const t = PS.raw[k];
       return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter((f) => f[0] in t.map).map((f) => esc(f[1])).join(", ")})` : "";
     }).join("");
@@ -6105,7 +6272,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   };
   function studienjahre() {
     const ws = /* @__PURE__ */ new Set([sjStart(semIdx(PS.today))]);
-    for (const t of PS.teaching || []) if (t.ok) ws.add(sjStart(t.sem));
+    for (const t of erfassteSemester()) ws.add(sjStart(t.sem));
     return [...ws].sort((a, b) => b - a);
   }
   var BEFUND = /^(LVVO|Deputat|Ermäßigung|Lehre|Zeitkonto|Betreuung|Lehrperson ohne Deputat)/;
@@ -6125,12 +6292,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const k = zweit ? null : zeitkonto(r);
       const semester = sems.map((s) => {
         const D = semStart(s), imVertrag = overlaps(r.beginn, r.ende, D, semEnd(s));
-        const x = lvvo(r, D), L = zweit ? { ist: 0, lehre: 0, betreuung: 0, betreuungRoh: 0, betreuungGekappt: false, uebertrag: 0, zeilen: [] } : lehreIst(r, s);
+        const x = lvvo(r, D), gehalten = zweit ? { ist: 0, lehre: 0, betreuung: 0, betreuungRoh: 0, betreuungGekappt: false, uebertrag: 0, zeilen: [] } : lehreIst(r, s);
         const e = k ? k.semester.find((q) => q.sem === s) || null : null;
-        const soll = x.gruppe.art === "regel" ? x.soll : x.soll ?? 0;
+        const soll = e?.fest ? e.soll : x.soll ?? 0, L = e?.fest ? { ...gehalten, ist: e.ist } : gehalten;
         const hinweise = [];
-        if (imVertrag && soll > 0 && !L.zeilen.filter((t) => !(F.lehrarten.find((a) => a.key === t.art) || {}).uebertrag).length) hinweise.push("keine Lehre erfasst");
-        if (e && e.unterHaelfte && L.zeilen.length) hinweise.push("weniger als die Hälfte des Solls (§ 11)");
+        if (imVertrag && soll > 0 && !e?.fest && !L.zeilen.filter((t) => !(F.lehrarten.find((a) => a.key === t.art) || {}).uebertrag).length) hinweise.push("keine Lehre erfasst");
+        if (e && e.unterHaelfte && (e.fest || L.zeilen.length)) hinweise.push("weniger als die Hälfte des Solls (§ 11)");
         if (e && e.fehlbetragZuHoch) hinweise.push("Fehlbetrag über der Regellehrverpflichtung (§ 11 Abs. 3)");
         if (e && e.verfallen) hinweise.push(`${nf2.format(e.verfallen)} LVS Guthaben verfallen (§ 11 Abs. 3)`);
         if (L.betreuungGekappt) hinweise.push(`Betreuung ${nf2.format(L.betreuungRoh)} LVS, angerechnet ${nf2.format(L.betreuung)} LVS (§ 15)`);
@@ -6220,7 +6387,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     <table><tr><th>Name</th><th>Cluster</th><th>Gruppe</th><th class="n">Soll<br>${semLabel(ws)}</th><th class="n">Ist<br>${semLabel(ws)}</th><th class="n">Soll<br>${semLabel(ss)}</th><th class="n">Ist<br>${semLabel(ss)}</th><th class="n">Saldo</th><th class="n">Zeit&shy;konto</th><th></th></tr>
     ${d.personen.map((p) => `<tr><td>${esc([p.r.name, p.r.vorname].filter(Boolean).join(", "))}${p.weitererVertrag ? ' <span class="note">(weiterer Vertrag)</span>' : ""}</td><td>${esc(p.cluster)}</td><td>${esc(p.gruppe.label)}</td>
       <td class="n">${dkNum(p.semester[0].soll)}</td><td class="n">${dkNum(p.semester[0].L.ist)}</td><td class="n">${dkNum(p.semester[1].soll)}</td><td class="n">${dkNum(p.semester[1].L.ist)}</td>
-      <td class="n">${dkSig(p.saldo)}</td><td class="n">${p.kontoEnde == null ? "–" : dkSig(p.kontoEnde)}</td><td>${p.auffaellig ? '<span class="w" title="Hinweise im Einzelnachweis">⚠</span>' : p.semester.some((q) => q.L.zeilen.length) ? '<span class="ok">✓</span>' : ""}</td></tr>`).join("")}
+      <td class="n">${dkSig(p.saldo)}</td><td class="n">${p.kontoEnde == null ? "–" : dkSig(p.kontoEnde)}</td><td>${p.auffaellig ? '<span class="w" title="Hinweise im Einzelnachweis">⚠</span>' : p.semester.some((q) => q.L.zeilen.length || q.konto?.fest) ? '<span class="ok">✓</span>' : ""}</td></tr>`).join("")}
     <tr class="sum"><td>Summe</td><td></td><td></td><td class="n">${dkNum(d.summen[0].soll)}</td><td class="n">${dkNum(d.summen[0].ist)}</td><td class="n">${dkNum(d.summen[1].soll)}</td><td class="n">${dkNum(d.summen[1].ist)}</td><td class="n">${dkSig(r2(d.summen[0].saldo + d.summen[1].saldo))}</td><td></td><td></td></tr></table>
     <p class="note">LVS je Semester. Soll: Regellehrverpflichtung nach § 5 Abs. 1, anteilig nach VZÄ, abzüglich Ermäßigungen, jeweils am Semesterbeginn; bei WiMi das festgelegte Deputat (Höchstlehrverpflichtung nach § 5 Abs. 2). Ist: angerechnete Lehre nach §§ 13–15. Zeitkonto: Stand am Ende des Studienjahres (§ 11 Abs. 3). ⚠ = Hinweise im Einzelnachweis, ✓ = Lehre erfasst und ohne Hinweise.</p>`;
     const gr = Object.entries(d.grundSummen);
@@ -6233,13 +6400,13 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` + p.ermaessigungen.map(({ e, grund }) => `<tr><td>${esc([e.rolleName, e.bezug].filter(Boolean).join(", ") || e.grundRaw || "–")}</td><td class="note">${esc([e.text, e.genehmigt != null && `genehmigt am ${fmtD(e.genehmigt)}`].filter(Boolean).join(" · "))}</td><td>${e.ref || grund ? esc(e.ref || grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + " LVS" : dkNum(e.pct) + " %"}</td><td>${e.von != null ? fmtD(e.von) : "offen"} – ${e.bis != null ? fmtD(e.bis) : "offen"}</td></tr>`).join("") + "</table>" : "";
       const sem = (q) => {
         const x = q.x, zeilen2 = q.L.zeilen;
+        const k = q.konto, z = k?.fest, heute = (neu, alt) => Math.abs(neu - alt) > 5e-3 ? ` <span class="note">(nach den heutigen Blättern ${dkNum(neu)} LVS)</span>` : "";
         const art = (t) => F.lehrarten.find((a) => a.key === t.art) || {};
-        const lv = zeilen2.length ? `<table><tr><th>Lehrveranstaltung</th><th>Art</th><th class="n">SWS</th><th class="n">Faktor</th><th class="n">Anteil</th><th class="n">Anzahl</th><th class="n">LVS</th><th>Grundlage</th></tr>` + zeilen2.map((t) => `<tr><td>${esc(t.titel || "–")}</td><td>${esc(t.artRaw || "–")}</td><td class="n">${t.sws == null ? "–" : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? "–" : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? "" : dkNum(t.anteil * 100) + " %"}</td><td class="n">${t.anzahl === 1 ? "" : dkNum(t.anzahl) + "×"}</td><td class="n">${dkNum(t.lvs)}</td><td class="note">${t.lvsEin != null ? "LVS eingetragen" : art(t).uebertrag ? "Übertrag, § 11 Abs. 3" : t.nichtAnwesend ? "§ 14 Abs. 2" : esc(art(t).ref || "Art nicht erkannt, Faktor 1")}${t.anteil !== 1 ? ", § 14 Abs. 3" : ""}${t.anzahl !== 1 ? ", § 13 Abs. 5" : ""}</td></tr>`).join("") + "</table>" : `<p class="note">${q.imVertrag && q.soll > 0 ? '<span class="w">Keine Lehre erfasst.</span>' : "Keine Lehre erfasst."}</p>`;
+        const lv = zeilen2.length ? `<table><tr><th>Lehrveranstaltung</th><th>Art</th><th class="n">SWS</th><th class="n">Faktor</th><th class="n">Anteil</th><th class="n">Anzahl</th><th class="n">LVS</th><th>Grundlage</th></tr>` + zeilen2.map((t) => `<tr><td>${esc(t.titel || "–")}</td><td>${esc(t.artRaw || "–")}</td><td class="n">${t.sws == null ? "–" : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? "–" : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? "" : dkNum(t.anteil * 100) + " %"}</td><td class="n">${t.anzahl === 1 ? "" : dkNum(t.anzahl) + "×"}</td><td class="n">${dkNum(t.lvs)}</td><td class="note">${t.lvsEin != null ? "LVS eingetragen" : art(t).uebertrag ? "Übertrag, § 11 Abs. 3" : t.nichtAnwesend ? "§ 14 Abs. 2" : esc(art(t).ref || "Art nicht erkannt, Faktor 1")}${t.anteil !== 1 ? ", § 14 Abs. 3" : ""}${t.anzahl !== 1 ? ", § 13 Abs. 5" : ""}</td></tr>`).join("") + "</table>" : `<p class="note">${q.imVertrag && q.soll > 0 && !z ? '<span class="w">Keine Lehre erfasst.</span>' : "Keine Lehre erfasst."}</p>`;
         const erml = x.erm.length ? x.erm.map((e) => `${esc(ermName(e.e, F))} ${dkNum(e.lvs)}`).join(", ") : "";
         const rechnung = x.gruppe.art === "regel" ? `${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS${x.ermSum ? ` − Ermäßigungen ${dkNum(x.ermSum)} LVS (${erml})` : ""} = <b>${dkNum(q.soll)} LVS</b>` : x.gruppe.art === "hoechst" ? `festgelegtes Deputat <b>${dkNum(q.soll)} LVS</b> (höchstens ${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS)` : "keine Lehrverpflichtung";
-        const k = q.konto;
-        return `<h3>${lbl(q)}</h3><dl><dt>Soll</dt><dd>${rechnung}</dd>
-        <dt>Ist</dt><dd>Lehre ${dkNum(q.L.lehre)} LVS${q.L.betreuungRoh ? ` + Betreuung ${dkNum(q.L.betreuung)} LVS${q.L.betreuungGekappt ? ` (von ${dkNum(q.L.betreuungRoh)}, höchstens ${F.betreuungMax.lvs} LVS nach § 15)` : ""}` : ""} = <b>${dkNum(q.L.ist)} LVS</b> · Saldo ${dkSig(q.saldo)} LVS</dd>
+        return `<h3>${lbl(q)}</h3><dl><dt>Soll</dt><dd>${z ? `<b>${dkNum(q.soll)} LVS</b>, festgestellt${z.am != null ? " am " + fmtD(z.am) : ""}${heute(k.gerechnet.soll, q.soll)}` : rechnung}</dd>
+        <dt>Ist</dt><dd>${z ? `<b>${dkNum(q.L.ist)} LVS</b>, festgestellt${zeilen2.length ? heute(k.gerechnet.ist, q.L.ist) : ""}` : `Lehre ${dkNum(q.L.lehre)} LVS${q.L.betreuungRoh ? ` + Betreuung ${dkNum(q.L.betreuung)} LVS${q.L.betreuungGekappt ? ` (von ${dkNum(q.L.betreuungRoh)}, höchstens ${F.betreuungMax.lvs} LVS nach § 15)` : ""}` : ""} = <b>${dkNum(q.L.ist)} LVS</b>`} · Saldo ${dkSig(q.saldo)} LVS</dd>
         ${k && k.ende != null ? `<dt>Zeitkonto (§ 11 Abs. 3)</dt><dd>Anfang ${dkSig(k.anfang)}${k.uebertrag ? ` (inkl. Übertrag ${dkNum(k.uebertrag)})` : ""} · Ende ${dkSig(k.ende)} LVS${k.verfallen ? ` · ${dkNum(k.verfallen)} LVS verfallen (Kappung ${dkNum(k.kappung)})` : ""}</dd>` : ""}
         ${q.hinweise.length ? `<dt>Hinweise</dt><dd class="w">${q.hinweise.map(esc).join("; ")}</dd>` : ""}</dl>${lv}`;
       };
@@ -6259,12 +6426,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
 
   // src/js/personal/ansichten/zeitkonto.js
   function renderKonto() {
-    const mitLehre = new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.pk));
+    const erfasst = erfassteSemester(), mitLehre = new Set(erfasst.map((t) => t.pk)), fest = (PS.konten || []).filter((z) => z.ok).length;
     const A = einheitenAuswahl("kt", (r) => mitLehre.has(r.pk));
     renderDokuAuswahl();
-    const sems = [...new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.sem))].sort((a, b) => a - b);
+    const sems = [...new Set(erfasst.map((t) => t.sem))].sort((a, b) => a - b);
     const sel = $("#lvSem"), prev = sel.value;
-    $("#ktSub").textContent = sems.length ? `${semLabel(sems[0])} bis ${semLabel(sems[sems.length - 1])}${A.titel}. Grundlage ist das Blatt „Lehre“ der Personaldatei.` : "";
+    $("#ktSub").textContent = sems.length ? `${semLabel(sems[0])} bis ${semLabel(sems[sems.length - 1])}${A.titel}. Grundlage ${PS.raw.konto ? `sind die Blätter „Lehre“ und „Zeitkonto“ der Personaldatei; ${fest === 1 ? "ein Semesterstand ist" : `${nf0.format(fest)} Semesterstände sind`} festgestellt` : "ist das Blatt „Lehre“ der Personaldatei"}.` : "";
     $("#ktDaten").classList.toggle("hidden", !sems.length);
     if (!sems.length) {
       sel.innerHTML = "";
@@ -6295,6 +6462,14 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     drawKonto();
     drawVerlauf(list, sems, cur);
   }
+  var kontoStand = (e) => e.ende == null ? "" : e.fest ? "festgestellt" : "vorläufig";
+  function saveKontoblatt() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([kontoblattDatei()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = "Zeitkonto.xlsx";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
+  }
   function zeitkontoCsv() {
     const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"', n = (v) => v == null ? "" : nf1.format(v);
     const head = [
@@ -6316,6 +6491,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       "Konto Anfang (LVS)",
       "Konto Ende (LVS)",
       "verfallen (LVS)",
+      "Stand",
       "Hinweise",
       "Lehrveranstaltungen"
     ];
@@ -6334,7 +6510,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         e.gruppe.label,
         semLabel(e.sem),
         n(e.regelLvs),
-        n(x.ermSum),
+        n(e.fest?.erm ?? x.ermSum),
         gr,
         n(e.soll),
         n(e.lehre),
@@ -6345,6 +6521,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         n(e.anfang),
         n(e.ende),
         n(e.verfallen),
+        kontoStand(e),
         hinweise,
         lv
       ].map(q).join(";"));
@@ -6362,12 +6539,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   function drawVerlauf(list, sems, cur) {
     const ps = kontoVerlauf(list), nf = (v) => nf1.format(v);
     if (!ps.length) {
-      $("#ktVerlauf").innerHTML = '<p class="note">In der Auswahl gibt es keine Professuren oder LfbA mit Einträgen im Blatt „Lehre“.</p>';
+      $("#ktVerlauf").innerHTML = '<p class="note">In der Auswahl gibt es keine Professuren oder LfbA mit Lehre oder festgestelltem Zeitkonto.</p>';
       return;
     }
     const alle = Array.from({ length: sems[sems.length - 1] - sems[0] + 1 }, (_, i) => sems[0] + i);
     const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
-    const zelle = (e) => !e ? '<td class="n">–</td>' : `<td class="n"${e.fehlbetragZuHoch || e.verfallen ? ` title="${e.verfallen ? `${nf(e.verfallen)} LVS über der Grenze von ${nf(e.kappung)} LVS verfallen` : `Fehlbetrag über ${nf(e.fehlGrenze)} LVS`}"` : ""}>${sgn(e.ende)}${e.fehlbetragZuHoch ? " ⚠" : e.verfallen ? " *" : ""}</td>`;
+    const zelle = (e) => !e ? '<td class="n">–</td>' : `<td class="n"${e.fehlbetragZuHoch || e.verfallen ? ` title="${e.verfallen ? `${nf(e.verfallen)} LVS über der Grenze von ${nf(e.kappung)} LVS verfallen` : `Fehlbetrag über ${nf(e.fehlGrenze)} LVS`}"` : ""}>${e.fest ? '<span class="note" title="festgestellt">✓</span> ' : ""}${sgn(e.ende)}${e.fehlbetragZuHoch ? " ⚠" : e.verfallen ? " *" : ""}</td>`;
     $("#ktVerlauf").innerHTML = `<table><tr><th>Name</th><th>Cluster</th><th>LVVO-Gruppe</th>${alle.map((s) => `<th class="n">${semLabel(s)}${s === cur ? " (laufend)" : s > cur ? " (geplant)" : ""}</th>`).join("")}</tr>` + ps.map(({ r, ende }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc([...ende.values()].pop().gruppe.label)}</td>${alle.map((s) => zelle(ende.get(s))).join("")}</tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td>${alle.map((s) => `<td class="n">${sgn(sumR(ps, (o) => o.ende.get(s)?.ende ?? 0))}</td>`).join("")}</tr></table>`;
     $$("#ktVerlauf a[data-row]").forEach((a) => a.onclick = (ev) => {
       ev.preventDefault();
@@ -6382,7 +6559,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     sel.value = jahre.includes(+prev) ? prev : String(fertig ?? lauf);
     fillClusterSelect($("#dkCluster"));
     const w = +sel.value;
-    $("#dkInfo").textContent = !PS.raw.lehre ? "Hinweis: Es gibt kein Blatt „Lehre“ – der Bericht enthält dann nur Soll und Ermäßigungen, keine gehaltene Lehre." : w >= lauf ? `Das Studienjahr ${sjLabel(w)} ist noch nicht abgeschlossen; die Dokumentation ist vorläufig.` : "";
+    $("#dkInfo").textContent = !PS.raw.lehre && !PS.raw.konto ? "Hinweis: Es gibt kein Blatt „Lehre“ – der Bericht enthält dann nur Soll und Ermäßigungen, keine gehaltene Lehre." : w >= lauf ? `Das Studienjahr ${sjLabel(w)} ist noch nicht abgeschlossen; die Dokumentation ist vorläufig.` : "";
   }
   function showDoku() {
     const w = +$("#dkJahr").value, cluster = $("#dkCluster").value || null;
@@ -6430,6 +6607,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     ["saldo", "Saldo", (o) => o.e.saldo, true],
     ["anfang", "Konto Anfang", (o) => o.e.anfang ?? null, true],
     ["ende", "Konto Ende", (o) => o.e.ende ?? null, true],
+    ["stand", "Stand", (o) => kontoStand(o.e) || null],
+    // nur mit dem Blatt „Zeitkonto“
     ["hinweise", "Hinweise", (o) => ktFlags(o.e).length || null, true]
     // nach Zahl der Hinweise; ohne Hinweis am Ende
   ];
@@ -6452,7 +6631,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
     const k = (v) => v == null ? '<span class="note">–</span>' : sgn(v);
     const pill = (t) => `<span class="pill ${/verfallen|Übertrag/.test(t) ? /verfallen/.test(t) ? "sev-I" : "" : "sev-W"}">${esc(t)}</span>`;
-    $("#lvKonto").innerHTML = `<table>${sortHead(KT_COLS, KT_SORT)}` + sortKonto(ps).map(({ r, e }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td><td class="n">${nf(e.soll)}</td><td class="n">${nf(e.lehre)}</td><td class="n">${nf(e.betreuung)}</td><td class="n"><b>${nf(e.ist)}</b></td><td class="n">${sgn(e.saldo)}</td><td class="n">${k(e.anfang)}</td><td class="n">${k(e.ende)}</td><td>${ktFlags(e).map(pill).join(" ")}</td></tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td><td class="n">${nf(st.soll)}</td><td class="n">${nf(sumR(ps, (o) => o.e.lehre))}</td><td class="n">${nf(sumR(ps, (o) => o.e.betreuung))}</td><td class="n">${nf(st.ist)}</td><td class="n">${sgn(st.saldo)}</td><td></td><td></td><td></td></tr></table><p class="note">LVS je Semester. Konto nur für Professuren und LfbA (Regellehrverpflichtung); bei WiMi wird die gehaltene Lehre mit dem Deputat verglichen. Klick auf eine Spaltenüberschrift sortiert, erneuter Klick kehrt die Richtung um; Klick auf den Namen zeigt das Zeitkonto über alle Semester.</p>`;
+    $("#lvKonto").innerHTML = `<table>${sortHead(KT_COLS.filter((c) => c[0] !== "stand" || PS.raw.konto), KT_SORT)}` + sortKonto(ps).map(({ r, e }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td><td class="n">${nf(e.soll)}</td><td class="n">${nf(e.lehre)}</td><td class="n">${nf(e.betreuung)}</td><td class="n"><b>${nf(e.ist)}</b></td><td class="n">${sgn(e.saldo)}</td><td class="n">${k(e.anfang)}</td><td class="n">${k(e.ende)}</td>${PS.raw.konto ? `<td>${kontoStand(e)}</td>` : ""}<td>${ktFlags(e).map(pill).join(" ")}</td></tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td><td class="n">${nf(st.soll)}</td><td class="n">${nf(sumR(ps, (o) => o.e.lehre))}</td><td class="n">${nf(sumR(ps, (o) => o.e.betreuung))}</td><td class="n">${nf(st.ist)}</td><td class="n">${sgn(st.saldo)}</td><td></td><td></td>${PS.raw.konto ? "<td></td>" : ""}<td></td></tr></table><p class="note">LVS je Semester. Konto nur für Professuren und LfbA (Regellehrverpflichtung); bei WiMi wird die gehaltene Lehre mit dem Deputat verglichen. Klick auf eine Spaltenüberschrift sortiert, erneuter Klick kehrt die Richtung um; Klick auf den Namen zeigt das Zeitkonto über alle Semester.</p>`;
     $$("#lvKonto th.sortable").forEach((th) => th.onclick = () => {
       setKtSort(th.dataset.k);
       drawKonto();
@@ -6603,8 +6782,9 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       if (sh.hint in EINHEITEN_SPALTEN) add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten ${EINHEITEN_SPALTEN[sh.hint].map((f) => `„${f[1]}“`).join(", ")}.${seen2}`);
       else if (sh.hint === "erm") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach Ermäßigungen aus, wurde aber nicht erkannt. Benötigt wird eine Spalte „Personalnummer“, dazu „Grund“ und „LVS“ oder „Prozent“, optional „von“ und „bis“.${seen2}`);
       else if (sh.hint === "rollen") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Rolle“ und „LVS“.${seen2}`);
+      else if (sh.hint === "konto") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ wurde nicht erkannt. Benötigt werden die Spalten „Personalnummer“, „Semester“, „Endstand“ und „Status“.${seen2}`);
       else if (sh.hint === "lehre") add("W", "Blatt nicht erkannt", ref, "Blatt", `Blatt „${sh.sn}“ sieht nach gehaltener Lehre aus, wurde aber nicht erkannt. Benötigt werden „Personalnummer“ und „Semester“, dazu „SWS“ oder „LVS“.${seen2}`);
-      else add("I", "Blatt nicht ausgewertet", ref, "Blatt", `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre) und wird nicht ausgewertet.${seen2}`);
+      else add("I", "Blatt nicht ausgewertet", ref, "Blatt", `Blatt „${sh.sn}“ wurde keiner Tabelle zugeordnet (Personal, Cluster, Laborbereiche, Labore, Studierende, Rollen, Ermäßigungen, Lehre, Zeitkonto) und wird nicht ausgewertet.${seen2}`);
     }
     for (const f of PS.raw.fehlerwerte || []) {
       if (f.kind === "pers" && ausgeblendeteEbenen().some((e) => e.id === f.feld)) continue;
@@ -6908,11 +7088,13 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
         if (t.nichtAnwesend) add("I", "Lehre: ohne ständige Anwesenheit", ref, "Art", `Nur zu drei Zehnteln angerechnet (§ 14 Abs. 2): ${nfL(t.lvs)} LVS.`);
         if (t.ok && !(inContract(p, semStart(t.sem)) || inContract(p, semEnd(t.sem)))) add("W", "Lehre außerhalb der Vertragslaufzeit", ref, "Semester", `${semLabel(t.sem)} liegt außerhalb des Vertrags (${fmtD(p.beginn)}–${fmtD(p.ende)}).`);
       }
-      if (PS.raw.lehre) {
-        const mitLehre = new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.pk));
+      if (PS.raw.konto) pruefeKontoblatt(add, byPnr, nfL);
+      if (PS.raw.lehre || PS.raw.konto) {
+        const mitLehre = new Set(erfassteSemester().map((t) => t.pk));
         for (const r of recs) {
           if (!mitLehre.has(r.pk) || byPnr.get(r.pk) !== r) continue;
           const k = zeitkonto(r);
+          if (!k) continue;
           for (const e of k.semester) {
             const sl = semLabel(e.sem);
             if (e.ohneEintrag && e.imVertrag) add("W", "Zeitkonto: Semester ohne Lehre", r, "Lehre", `${sl}: keine Lehre eingetragen – zählt als 0 LVS (Soll ${nfL(e.soll)} LVS).`);
@@ -6923,7 +7105,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
           }
         }
         const ohne = current.filter((r) => F.gruppen[lvvoGruppe(r).key].art === "regel" && isActive(r, T) && !mitLehre.has(r.pk));
-        if (ohne.length) add("I", "Lehre nicht erfasst", null, "Lehre", `${ohne.length} Professuren und LfbA mit aktivem Vertrag haben keine Einträge im Blatt „Lehre“ – für sie wird kein Zeitkonto geführt.`);
+        if (ohne.length) add("I", "Lehre nicht erfasst", null, "Lehre", `${ohne.length} Professuren und LfbA mit aktivem Vertrag haben keine Einträge im Blatt „Lehre“${PS.raw.konto ? " und kein festgestelltes Semester im Blatt „Zeitkonto“" : ""} – für sie wird kein Zeitkonto geführt.`);
       }
       const st = lvvoStats(recs, T);
       if (st.p9Quote != null && st.p9Quote > st.p9Grenze + 5e-3) add(
@@ -7335,7 +7517,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const D = PS.today, list = usedBase(), frei = freistellungen(list, D).filter((z) => z.stand === "laeuft"), st = lvvoStats(list.filter((r) => inContract(r, D)), D), konten = kontoVerlauf(list);
     return {
       frei: PS.raw.erm ? { lvs: st.erm, personen: new Set(frei.map((z) => z.r.pk)).size, gruende: Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]).map(([k, v]) => [lvvoFassung(D).gruende.find((g) => g.key === k)?.kurz || "Grund nicht erkannt", v]) } : null,
-      konten: PS.raw.lehre ? { n: konten.length, minus: konten.filter((o) => o.konto < 0).length } : null
+      konten: PS.raw.lehre || PS.raw.konto ? { n: konten.length, minus: konten.filter((o) => o.konto < 0).length } : null
     };
   }
   function genutzteFlaeche() {
@@ -7870,7 +8052,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const n = (v) => nf1.format(v), sg = (v) => v == null ? '<span class="note">–</span>' : `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${n(Math.abs(v))}</span>`;
     const regel = k.semester.some((e) => e.ende != null);
     const lv = (e) => e.zeilen.map((t) => `${esc(t.titel || t.artRaw || "–")} <span class="note">${esc(t.artRaw)}${t.sws != null ? ", " + n(t.sws) + " SWS" : ""}${t.anteil !== 1 ? ", " + n(t.anteil * 100) + " %" : ""}${t.anzahl !== 1 ? ", " + n(t.anzahl) + "×" : ""} → ${n(t.lvs)}</span>`).join("<br>");
-    return `<section><h3>Gehaltene Lehre und Zeitkonto</h3><table><tr><th>Semester</th><th class="n">Soll</th><th class="n">Gehalten</th><th class="n">Saldo</th>${regel ? '<th class="n">Konto Ende</th>' : ""}<th>Lehrveranstaltungen (LVS)</th></tr>` + k.semester.map((e) => `<tr><td>${semLabel(e.sem)}</td><td class="n">${n(e.soll)}</td><td class="n">${n(e.ist)}</td><td class="n">${sg(e.saldo)}</td>` + (regel ? `<td class="n">${sg(e.ende)}${e.verfallen ? `<div class="note">${n(e.verfallen)} verfallen</div>` : ""}${e.fehlbetragZuHoch ? '<div class="pill sev-W">Fehlbetrag zu hoch</div>' : ""}</td>` : "") + `<td>${e.ohneEintrag ? '<span class="pill sev-W">keine Lehre eingetragen</span>' : lv(e)}</td></tr>`).join("") + "</table>" + (regel ? `<p class="note">Zeitkonto nach § 11 Abs. 3: Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende.</p>` : '<p class="note">Ohne Regellehrverpflichtung wird kein Zeitkonto geführt; Soll = festgelegtes Deputat.</p>') + "</section>";
+    return `<section><h3>Gehaltene Lehre und Zeitkonto</h3><table><tr><th>Semester</th><th class="n">Soll</th><th class="n">Gehalten</th><th class="n">Saldo</th>${regel ? '<th class="n">Konto Ende</th>' : ""}<th>Lehrveranstaltungen (LVS)</th></tr>` + k.semester.map((e) => `<tr><td>${semLabel(e.sem)}${e.fest ? `<div class="note">festgestellt${e.fest.am != null ? " am " + fmtD(e.fest.am) : ""}</div>` : ""}</td><td class="n">${n(e.soll)}</td><td class="n">${n(e.ist)}</td><td class="n">${sg(e.saldo)}</td>` + (regel ? `<td class="n">${sg(e.ende)}${e.verfallen ? `<div class="note">${n(e.verfallen)} verfallen</div>` : ""}${e.fehlbetragZuHoch ? '<div class="pill sev-W">Fehlbetrag zu hoch</div>' : ""}</td>` : "") + `<td>${e.ohneEintrag ? '<span class="pill sev-W">keine Lehre eingetragen</span>' : lv(e)}</td></tr>`).join("") + "</table>" + (regel ? `<p class="note">Zeitkonto nach § 11 Abs. 3: Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende.</p>` : '<p class="note">Ohne Regellehrverpflichtung wird kein Zeitkonto geführt; Soll = festgelegtes Deputat.</p>') + "</section>";
   }
 
   // src/js/personal/ansichten/detail.js
@@ -8806,7 +8988,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     }
     if (PS.raw) showTab(S.tab);
   }
-  var GELESEN = ["raw", "recs", "students", "reductions", "rollen", "teaching", "colMap", "missingCols", "catMap", "kreisOrder", "kreisCounts", "parseIssues"];
+  var GELESEN = ["raw", "recs", "students", "reductions", "rollen", "teaching", "konten", "colMap", "missingCols", "catMap", "kreisOrder", "kreisCounts", "parseIssues"];
   function leere() {
     closeDoku();
     closePerson();
@@ -8817,7 +8999,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       charts[id].destroy();
       delete charts[id];
     });
-    Object.assign(PS, { raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true });
+    Object.assign(PS, { raw: null, bedarf: null, recs: [], students: [], reductions: [], rollen: [], teaching: [], konten: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true });
     Object.assign(SPLAN, { name: "Planung 1", items: [], seq: 1, cache: null, saved: null });
     setGSel(null);
     planTouch();
@@ -8927,6 +9109,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     $("#dkSave").onclick = saveDoku;
     $("#dkClose").onclick = closeDoku;
     $("#lvCsv").onclick = zeitkontoCsv;
+    $("#ktBlatt").onclick = saveKontoblatt;
     $$("#dtGroup button").forEach((b) => b.onclick = () => {
       DT.group = b.dataset.v;
       $$("#dtGroup button").forEach((x) => x.classList.toggle("on", x === b));

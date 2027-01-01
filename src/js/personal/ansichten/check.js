@@ -5,6 +5,7 @@ import {ausgeblendeteEbenen} from '../../kern/ebenen.js';
 import {PS} from '../state.js';
 import {ERM_FIELDS, FIELDS, LEHRE_FIELDS, OPTIONAL_COLS} from '../parse.js';
 import {usedBase} from '../model.js';
+import {KONTO_FIELDS} from '../kontoblatt.js';
 import {ROLLEN_FIELDS} from '../rollen.js';
 
 export function renderPCheck() {
@@ -22,7 +23,7 @@ export function renderPCheck() {
     (PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).length ? ` · <span class="sev-E">Nicht gefundene Spalten: ${PS.missingCols.filter(c => !OPTIONAL_COLS.includes(c) && !ausgeblendeteEbenen().some(e => e.name === c)).map(esc).join(', ')}</span>` : ` · alle ${FIELDS.length - PS.missingCols.length} Spalten erkannt`) +
     PS.missingCols.filter(c => OPTIONAL_COLS.includes(c)).map(c => ` · ohne Spalte „${c}“ (optional)`).join('') +
     Object.entries(PS.raw.einheiten || {}).map(([art, t]) => `<br>${EINHEITEN_BLATT[art]}: <b>${esc(t.blatt)}</b> (${t.liste.length} Einträge; erkannt: ${EINHEITEN_SPALTEN[art].filter(f => f[0] in t.map).map(f => esc(f[1])).join(', ')})`).join('') +
-    [['rollen', 'Rollen', ROLLEN_FIELDS], ['erm', 'Ermäßigungen', ERM_FIELDS], ['lehre', 'Lehre', LEHRE_FIELDS]].map(([k, lbl, fields]) => { const t = PS.raw[k];
+    [['rollen', 'Rollen', ROLLEN_FIELDS], ['erm', 'Ermäßigungen', ERM_FIELDS], ['lehre', 'Lehre', LEHRE_FIELDS], ['konto', 'Zeitkonto', KONTO_FIELDS]].map(([k, lbl, fields]) => { const t = PS.raw[k];
       return t ? `<br>${lbl}: <b>${esc(t.sn)}</b> (Überschriften in Zeile ${t.headerRow + 1}; erkannt: ${fields.filter(f => f[0] in t.map).map(f => esc(f[1])).join(', ')})` : ''; }).join('');
   // Zusammenfassung je Prüfung
   const groups = {};

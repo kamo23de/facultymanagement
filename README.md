@@ -78,7 +78,7 @@ Die Spalte „Typ“ bestimmt die Bezeichnungen in allen Ansichten (`src/js/kern
 
 Ausgeblendete Spalten werden in allen Blättern ignoriert; die Datenprüfung nennt sie. Spalten mit dem Zusatz „_alt“ dienen nur der Prüfung und werden dafür auch ausgeblendet gelesen: Mit „Laborbereich_alt“ wird geprüft, ob die Laborbereiche richtig übertragen wurden.
 | Studiengänge, Studienordnungen, Aufnahme, dazu für das Curriculum Module, Lehrformen, Gruppengrößen, Curriculum, Verbleib, Lehraufträge & Export (Tabelle „Lehrbedarf“, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
-| Studierende, Rollen, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
+| Studierende, Rollen, Ermäßigungen, Lehre, Zeitkonto (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 
 Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume. Spalten zu Laborbereich und Labor bleiben unbeachtet; die Spalte „Professur“ dient nur dem Abgleich mit der Personalliste. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 

@@ -148,6 +148,12 @@
           <tr><td>Anteil, Anzahl</td><td>Lehrbeteiligung (z. B. 50 %) und Zahl der Durchführungen im Semester <span class="pill">optional</span></td></tr>
           <tr><td>LVS</td><td>bereits angerechnete LVS; ersetzt die Rechnung aus SWS <span class="pill">optional</span></td></tr>
         </table>
+        <h3 class="layout-h">Blatt „Zeitkonto“ <span class="note">(optional, eine Zeile je Person und Semester)</span></h3>
+        <table class="layout">
+          <tr><td>Personalnummer, Semester</td><td>wie im Blatt Lehre</td></tr>
+          <tr><td>Endstand, Status</td><td>Bei „festgestellt“ bleibt der Endstand stehen und geht ins nächste Semester über; „vorläufige“ Semester rechnet die App selbst</td></tr>
+          <tr><td>Anfangsstand, Regellehrverpflichtung, Ermäßigung, Soll, Ist, Saldo, verfallen, festgestellt am</td><td>Werte des festgestellten Semesters. Das fertige Blatt gibt es unter „LVVO-Zeitkonten“ <span class="pill">optional</span></td></tr>
+        </table>
         <h3 class="layout-h">Blätter „Cluster“, „Laborbereiche“ und „Labore“ <span class="note">(optional, eine Zeile je Einheit)</span></h3>
         <table class="layout">
           <tr><td>Abkürzung</td><td>Kürzel, das im Blatt Personal steht</td></tr>
@@ -732,7 +738,7 @@
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Stand: Die Zeitkonten werden aus dem Blatt „Lehre“ gerechnet. Wie sie künftig je Semester fortgeschrieben werden, legt das neue Datenmodell fest.</div>
+      <div class="wip-sub">Erster Stand auf Grundlage der Blätter „Lehre“ und „Zeitkonto“ der Personaldatei.</div>
     </div>
   </div>
   <div class="card">
@@ -749,7 +755,8 @@
   <div id="ktDaten">
   <div class="card">
     <h2>Zeitkonten im Überblick</h2>
-    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, ✓ = festgestellt (Blatt „Zeitkonto“), – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <div class="row"><button id="ktBlatt" title="Alle Personen und Semester mit festen Werten als Excel-Datei">⤓ Blatt „Zeitkonto“</button><span class="note">Damit ersetzt du das Blatt in der Personaltabelle. Abgeschlossene Semester setzt du dort auf „festgestellt“, ihr Stand ändert sich dann nicht mehr.</span></div>
     <div class="scroll" id="ktVerlauf" style="max-height:620px" data-inhalt></div>
   </div>
   <div class="card">
