@@ -43,7 +43,7 @@ test('Jede Ansicht lässt sich mit den Testdaten zeichnen (Köpfe, VZÄ, mit Sze
     const {usedBase} = await mod('personal/model.js');
     S.today = toDay(2026, 11, 26);
     readWorkbook(fs.readFileSync(path.join(root, 'testdaten/Testdaten_Personalplanung.xlsx')), 'Testdaten');
-    const tabs = ['home', 'pcheck', 'overview', 'semester', 'forecast', 'ratio', 'detail', 'cap', 'lvvo'];
+    const tabs = ['home', 'pcheck', 'overview', 'semester', 'forecast', 'ratio', 'detail', 'cap', 'fs', 'lvvo', 'konto'];
     S.showWip = true;
     const drawAll = label => {
       for (const t of tabs) {
@@ -72,7 +72,7 @@ test('Jede Ansicht lässt sich mit den Testdaten zeichnen (Köpfe, VZÄ, mit Sze
       }
     }
     // Dokumentation nach § 18: Vorschau, Speichern, Schließen
-    const {showDoku, saveDoku, closeDoku} = await mod('personal/ansichten/lvvo.js');
+    const {showDoku, saveDoku, closeDoku} = await mod('personal/ansichten/zeitkonto.js');
     try { showDoku(); saveDoku(); closeDoku(); } catch (e) { assert.fail(`Dokumentation § 18: ${e.name}: ${e.message}`); }
     // Suche: Treffer aller Gruppen und Sprung in die Detailansicht
     const {gsMatches, gsOpen} = await mod('personal/search.js');

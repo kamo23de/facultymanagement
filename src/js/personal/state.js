@@ -4,7 +4,7 @@ export const PS = {
   today: null, measure: 'koepfe', refill: false, excludeDup: true,
   catMap: {}, kreisOrder: [], clusters: [], sevFilter: 'all', checkFilter: null,
   showWip: false,   // Auswertungen in Arbeit anzeigen: Zielwerte der Stellenplanung, Lehrverpflichtung und Zeitkonto im Personenfenster
-  mitErm: true,     // Lehrkapazität: genehmigte Freistellungen (Blatt „Ermäßigungen“) vom Lehrangebot und vom Soll abziehen (Schalter im Bereich Lehrkapazität)
+  mitErm: true,     // Lehrkapazität: genehmigte Freistellungen (Blatt „Ermäßigungen“) vom Lehrangebot und vom Soll abziehen (Schalter in den Ansichten Kapazität und Lehrverpflichtung)
   applyPlan: true   // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Personalleiste)
 };
 export const CATS = ['Professor/in', 'LfbA', 'WiMi', 'Sonstige'];

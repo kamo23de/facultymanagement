@@ -23,7 +23,7 @@ export function showPerson(rowNo) {
   const r = PS.recs.find(x => x.row === rowNo) || (rowNo < 0 ? planFind(rowNo) : null); if (!r) return;
   if (r.plan) { closePerson(); setPlSub('tl'); showTab('forecast'); editPlanItem(r.plan.id); return; }
   $('#pdOverlay').dataset.row = r.row;
-  const mitLehre = PS.showWip || bereichVon(S.tab).id === 'lehre';   // Lehrverpflichtung und Zeitkonto sind noch in Arbeit
+  const mitLehre = PS.showWip || bereichVon(S.tab).wip;   // Lehrverpflichtung und Zeitkonto sind noch in Arbeit
   const T = PS.today, st = contractStatus(r), rest = restJahre(r);
   const iss = PS.issues.filter(i => i.sheet === 'Personal' && i.row === r.row);
   const others = r.pnr ? used().filter(x => x.pnr === r.pnr && x.row !== r.row) : [];

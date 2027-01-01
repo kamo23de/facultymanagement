@@ -1,4 +1,4 @@
-// Bedienung der Bereiche Personal und Lehrkapazität: Laden, Entladen, Ereignisse
+// Bedienung der Bereiche Personal, Lehrkapazität und Freistellung & LVVO: Laden, Entladen, Ereignisse
 import {$, $$, heuteNr} from '../kern/util.js';
 import {S} from '../kern/state.js';
 import {setzeTypen} from '../kern/typ.js';
@@ -9,11 +9,13 @@ import {renderCapacity} from './ansichten/capacity.js';
 import {renderPCheck} from './ansichten/check.js';
 import {detailCsv, DT, isNarrow, renderDetail, renderDetailList} from './ansichten/detail.js';
 import {fcMode, renderPrognose, setFcMode} from './ansichten/forecast.js';
-import {closeDoku, printDoku, renderLvvo, saveDoku, showDoku, zeitkontoCsv} from './ansichten/lvvo.js';
+import {renderFreistellungen} from './ansichten/freistellungen.js';
+import {renderLvvo} from './ansichten/lvvo.js';
 import {closeOE, fensterKlick, OEF} from './ansichten/oe-fenster.js';
 import {closePerson} from './ansichten/person.js';
 import {renderRatio} from './ansichten/ratio.js';
 import {renderSemDetail, renderSemester} from './ansichten/semester.js';
+import {closeDoku, printDoku, renderKonto, saveDoku, showDoku, zeitkontoCsv} from './ansichten/zeitkonto.js';
 import {chartDefaults, charts} from './charts.js';
 import {runChecks} from './checks.js';
 import {loadPlan, savePlan} from './plan/file.js';
@@ -28,9 +30,9 @@ import {renderAll} from '../render.js';
 import {showTab} from '../main.js';
 
 /** Reiter mit der Leiste für Suche, Stichtag und Maßeinheit */
-export const PERSONAL_REITER = ['pcheck', 'overview', 'semester', 'ratio', 'detail', 'cap', 'lvvo', 'forecast'];
+export const PERSONAL_REITER = ['pcheck', 'overview', 'semester', 'ratio', 'detail', 'cap', 'fs', 'lvvo', 'konto', 'forecast'];
 
-/* Auswertungen in Arbeit (WIP) in den übrigen Bereichen ein- und ausblenden. Der Bereich Lehrkapazität ist immer sichtbar.
+/* Auswertungen in Arbeit (WIP) in den übrigen Bereichen ein- und ausblenden. Die Bereiche Lehrkapazität und Freistellung & LVVO sind immer sichtbar.
    Die Wahl merkt sich der Browser, sonst wird nichts gespeichert. */
 const WIP_KEY = 'fakultaetsmanagement.showWip';
 export function setWip(on, persist = true) {
@@ -97,9 +99,10 @@ export function initPersonal() {
   $('#dtOE').onchange = renderDetail;
   $('#dtProf').onchange = renderDetail;
   ['#capWhen', '#capCluster', '#capLab', '#capElab', '#capOE', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
-  ['#lvWhen', '#lvCluster', '#lvLab', '#lvElab', '#lvOE', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
+  ['#lvWhen', '#lvCluster', '#lvLab', '#lvElab', '#lvOE', '#lvProf'].forEach(x => $(x).onchange = renderLvvo);
+  ['#fsWhen', '#fsCluster', '#fsLab', '#fsElab', '#fsOE', '#fsProf', '#fsAlte'].forEach(x => $(x).onchange = renderFreistellungen);
+  ['#ktCluster', '#ktLab', '#ktElab', '#ktOE', '#ktProf', '#lvSem', '#dkJahr'].forEach(x => $(x).onchange = renderKonto);
   ['#capErm', '#lvErm'].forEach(x => $(x).onchange = e => { PS.mitErm = e.target.checked; renderAll(); });   // ein Schalter, in beiden Ansichten
-  $('#dkJahr').onchange = renderLvvo;
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
   $('#lvCsv').onclick = zeitkontoCsv;
   $$('#dtGroup button').forEach(b => b.onclick = () => { DT.group = b.dataset.v; $$('#dtGroup button').forEach(x => x.classList.toggle('on', x === b)); renderDetailList(); });
