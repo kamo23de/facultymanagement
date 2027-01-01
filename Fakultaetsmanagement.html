@@ -943,6 +943,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="row">
       <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
       <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
       <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
     </div>
     <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
@@ -985,7 +986,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   </div>
   <div class="card">
     <h2>Berechnungsgrundlage</h2>
-    <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
+    <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. Ist der Schalter <b>Genehmigte Freistellungen berücksichtigen</b> aus, entfällt dieser Abzug. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
     Wie in der Kapazitätsverordnung wird das Jahreslehrangebot als 2 × Lehrangebot je Semester angesetzt und der Summe aus CNW × Studienplätze gegenübergestellt.
     Es zählen nur aktive Verträge und nur nicht ruhende Stellenanteile: Ruhende Verträge (Spalte „ruht bis“) zählen bis zum Ende des Ruhens nicht mit, bei teilweise ruhenden Verträgen (Spalte „Ruheanteil“) nur der aktive Anteil.
     Nicht berücksichtigt sind Lehraufträge, Dienstleistungen für andere Lehreinheiten, Schwundfaktoren und unbesetzte Stellen (die Kapazitätsverordnung rechnet mit Stellen, nicht mit Personen).</p>
@@ -1012,6 +1013,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
     </div>
     <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
@@ -1020,7 +1022,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="grid2 mb">
     <div class="card">
       <h2>Lehrverpflichtung je Cluster</h2>
-      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung nach Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und die gewährten Ermäßigungen.</p>
+      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
       <div class="legend" id="lgLvCl" data-inhalt></div>
       <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
     </div>
@@ -1033,7 +1035,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   <div class="card"><h2>Lehrverpflichtung je Cluster – Tabelle</h2><div class="scroll" id="lvTable" data-inhalt></div></div>
   <div class="card">
     <h2>Lehrverpflichtung je Person</h2>
-    <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
+    <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO, immer nach Abzug der Ermäßigungen. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
     <div class="scroll" id="lvPersons" style="max-height:620px" data-inhalt></div>
   </div>
   <div class="card">
@@ -1041,7 +1043,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       <h2 style="margin:0">Gehaltene Lehre und Zeitkonto</h2>
       <div class="row"><label class="ctl">Semester <select id="lvSem" data-inhalt></select></label><button id="lvCsv" title="Zeitkonto aller Personen und Semester als CSV speichern (Grundlage für die Dokumentation nach § 18)">⤓ CSV</button></div>
     </div>
-    <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn.</p>
+    <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn, immer nach Abzug der Ermäßigungen.</p>
     <div class="kpis" id="lvLehreKpis" data-inhalt></div>
     <div class="scroll" id="lvKonto" style="max-height:620px" data-inhalt></div>
   </div>
@@ -2742,6 +2744,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     checkFilter: null,
     showWip: false,
     // Auswertungen in Arbeit anzeigen: Zielwerte der Stellenplanung, Lehrverpflichtung und Zeitkonto im Personenfenster
+    mitErm: true,
+    // Lehrkapazität: genehmigte Freistellungen (Blatt „Ermäßigungen“) vom Lehrangebot und vom Soll abziehen (Schalter im Bereich Lehrkapazität)
     applyPlan: true
     // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Personalleiste)
   };
@@ -4400,7 +4404,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   function capBeitrag(r, D, quelle = "lvvo", nominal = false) {
     const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
     if (quelle !== "lvvo") return dep;
-    const x = lvvo(r, D, { nominal });
+    const x = lvvo(r, D, { nominal, mitErm: PS.mitErm });
     return x.gruppe.art === "regel" ? x.soll : dep;
   }
   function capStats(list, D, quelle = "lvvo") {
@@ -4435,21 +4439,22 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     return { key: "keine", quelle: "abgeleitet", annahme: null };
   }
   var ermaessigungenAm = (r, D) => (PS.reductions || []).filter((e) => e.pk && e.pk === r.pk && !e.lvsErr && !e.pctErr && !e.vonErr && !e.bisErr && (e.lvs != null || e.pct != null) && (e.von == null || e.von <= D) && (e.bis == null || e.bis >= D));
-  function lvvo(r, D, { nominal = false } = {}) {
+  function lvvo(r, D, { nominal = false, mitErm = true } = {}) {
     const F = lvvoFassung(D), gr = lvvoGruppe(r), g = F.gruppen[gr.key];
     const anteil = nominal ? r2(r.vz || 0) : effVz(r, D);
     const basis = r2(g.lvs * anteil);
     const erm = g.art !== "regel" ? [] : ermaessigungenAm(r, D).map((e) => ({ e, grund: e.grund, lvs: r2(e.lvs != null ? e.lvs : e.pct / 100 * basis) }));
     const ermSum = sumR(erm, (x) => x.lvs);
     const dep = r.deputatErr || r.deputat == null ? null : nominal ? r.deputat : effDep(r, D);
-    const soll = g.art === "regel" ? r2(Math.max(0, basis - ermSum)) : g.art === "hoechst" ? dep : 0;
-    return { ...gr, gruppe: g, F, anteil, basis, erm, ermSum, soll, deputat: dep, ueberErmaessigt: g.art === "regel" && ermSum > basis + 1e-3 };
+    const sollLvvo = g.art === "regel" ? r2(Math.max(0, basis - ermSum)) : g.art === "hoechst" ? dep : 0;
+    const soll = g.art === "regel" && !mitErm ? basis : sollLvvo;
+    return { ...gr, gruppe: g, F, anteil, basis, erm, ermSum, soll, sollLvvo, deputat: dep, ueberErmaessigt: g.art === "regel" && ermSum > basis + 1e-3 };
   }
   function lvvoStats(list, D) {
     const F = lvvoFassung(D);
     const o = { regel: 0, erm: 0, ermP9: 0, soll: 0, wimi: 0, wimiHoechst: 0, n: 0, byGruppe: {}, byGrund: {} };
     for (const r of list) {
-      const x = lvvo(r, D);
+      const x = lvvo(r, D, { mitErm: PS.mitErm });
       if (x.gruppe.art === "keine" || !(x.anteil > 0)) continue;
       o.n++;
       const b = o.byGruppe[x.key] = o.byGruppe[x.key] || { n: 0, basis: 0, erm: 0, soll: 0 };
@@ -4586,6 +4591,8 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const oef = fillOEAuswahl("capOE", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && isActive(r, D));
     const pf = fillProfAuswahl("capProf", "capProfCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef));
     const Q = $("#capSource").value || "lvvo", LV = Q === "lvvo";
+    $("#capErm").checked = PS.mitErm;
+    $("#capErm").disabled = !LV;
     const hasDep = "deputat" in PS.colMap, sm = PS.raw.stud ? PS.raw.stud.map : {}, hasReq = "cnw" in sm && "pl" in sm;
     $("#capMissing").innerHTML = [
       !hasDep ? LV ? "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – die Lehre der WiMi kann nicht berücksichtigt werden; Professuren und LfbA zählen mit dem Soll nach LVVO." : "⚠ Im Personalblatt fehlt die Spalte <b>Deputat</b> – das Lehrangebot kann nicht berechnet werden." : "",
@@ -4605,7 +4612,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const utilPill = (u) => u == null ? '<span class="note">–</span>' : `<span class="pill ${u > 100 ? "sev-E" : u >= 90 ? "sev-W" : ""}" ${u < 90 ? 'style="border-color:var(--good)"' : ""}>${nf1.format(u)} %${u > 100 ? " · Überlast" : u >= 90 ? " · knapp" : ""}</span>`;
     const balTxt = (b) => `<span class="${b < 0 ? "down" : "up"}">${b < 0 ? "−" : "+"}${fmtS(Math.abs(b))}</span>`;
     $("#capKpis").innerHTML = [
-      ["Lehrangebot je Semester", fmtS(T.sws) + " LVS", LV ? `${T.teach} Lehrende · Soll nach LVVO, Ermäßigungen ${fmtS(T.erm)} LVS abgezogen` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
+      ["Lehrangebot je Semester", fmtS(T.sws) + " LVS", LV ? `${T.teach} Lehrende · Soll nach LVVO, ${PS.raw.erm ? `genehmigte Freistellungen ${fmtS(T.erm)} LVS ${PS.mitErm ? "" : "nicht "}abgezogen` : "kein Blatt „Ermäßigungen“ geladen"}` : `${T.teach} Lehrende mit Deputat · ${T.support} unterstützend (Deputat 0)`],
       ["Lehrangebot je Jahr", fmtS(T.year), "Deputatstunden (2 × LVS je Semester)"],
       ["Erforderliche Kapazität je Jahr", fmtS(reqTot), `CNW × Studienplätze${intakes === 2 ? " × 2 Aufnahmen" : ""}, ${sg.filter((s) => s.req != null).length} Studiengänge`],
       ["Bilanz", balTxt(bal), bal < 0 ? "Deputatstunden fehlen" : "Deputatstunden Reserve"],
@@ -4614,7 +4621,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const restDep = used().filter((r) => inRestPeriod(r, D) && capBeitrag(r, D, Q, true) > 0);
     const vtAct = used().filter((r) => r.vertretene && isActive(r, D));
     const vtDouble = vtAct.filter((r) => !inRestPeriod(r.vertretene, D));
-    $("#capSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"} · nur Personen mit aktivem Vertrag · ${LV ? "Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig − Ermäßigungen), WiMi und sonstiges Personal mit dem Deputat" : "Deputat aus der Tabelle (ohne LVVO)"} · Studierenden- und Studiengangsdaten unverändert.` + (restDep.length ? ` · Nicht gezählt, da ruhend: ${nf1.format(sumR(restDep, (r) => r2(capBeitrag(r, D, Q, true) - (capBeitrag(r, D, Q) || 0))))} LVS aus ${restDep.length} ${restDep.length === 1 ? "Vertrag" : "Verträgen"}${restDep.some((r) => isPartlyResting(r, D)) ? ` (davon ${restDep.filter((r) => isPartlyResting(r, D)).length} teilweise ruhend)` : ""}.` : "") + (vtAct.length ? ` · Gezählt als aktive Vertretung: ${vtAct.length} ${vtAct.length === 1 ? "Vertrag" : "Verträge"} mit ${nf1.format(sumR(vtAct, (r) => capBeitrag(r, D, Q) || 0))} LVS.` : "");
+    $("#capSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"} · nur Personen mit aktivem Vertrag · ${LV ? "Professuren und LfbA mit dem Soll nach LVVO (Regellehrverpflichtung anteilig" + (PS.mitErm ? " − Ermäßigungen" : ", genehmigte Freistellungen nicht berücksichtigt") + "), WiMi und sonstiges Personal mit dem Deputat" : "Deputat aus der Tabelle (ohne LVVO)"} · Studierenden- und Studiengangsdaten unverändert.` + (restDep.length ? ` · Nicht gezählt, da ruhend: ${nf1.format(sumR(restDep, (r) => r2(capBeitrag(r, D, Q, true) - (capBeitrag(r, D, Q) || 0))))} LVS aus ${restDep.length} ${restDep.length === 1 ? "Vertrag" : "Verträgen"}${restDep.some((r) => isPartlyResting(r, D)) ? ` (davon ${restDep.filter((r) => isPartlyResting(r, D)).length} teilweise ruhend)` : ""}.` : "") + (vtAct.length ? ` · Gezählt als aktive Vertretung: ${vtAct.length} ${vtAct.length === 1 ? "Vertrag" : "Verträge"} mit ${nf1.format(sumR(vtAct, (r) => capBeitrag(r, D, Q) || 0))} LVS.` : "");
     $("#capDouble").innerHTML = vtDouble.length ? `⚠ ${vtDouble.length} ${vtDouble.length === 1 ? "Vertretung bezieht" : "Vertretungen beziehen"} sich auf ${vtDouble.length === 1 ? "einen Vertrag, der" : "Verträge, die"} am Stichtag nicht ruh${vtDouble.length === 1 ? "t" : "en"} – beide Verträge sind aktiv und werden gezählt (${vtDouble.map((r) => esc(r.name) + " → " + esc(r.vertretene.name)).join(", ")}). Bitte in der Datenprüfung klären.` : "";
     $("#capDouble").classList.toggle("hidden", !vtDouble.length);
     const cls = clusterList().filter((c) => act.some((r) => clusterOf(r) === c));
@@ -5007,16 +5014,17 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       !hasErm ? "ℹ Kein Blatt <b>Ermäßigungen</b> gefunden – es werden keine Ermäßigungen berücksichtigt." : ""
     ].filter(Boolean).join("<br>");
     $("#lvMissing").classList.toggle("hidden", hasDep && hasErm);
+    const mitErm = $("#lvErm").checked = PS.mitErm;
     const act = used().filter((r) => inContract(r, D) && inAuswahl(r));
     const st = lvvoStats(act, D);
     const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
-    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · " + labTitel(lf, !cf) : ""}${ef ? " · " + typTitel("elab", ef) : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.`;
+    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · " + labTitel(lf, !cf) : ""}${ef ? " · " + typTitel("elab", ef) : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.${mitErm ? "" : " Genehmigte Freistellungen sind nicht berücksichtigt: Das Soll entspricht der Regellehrverpflichtung."}`;
     const quoteTxt = st.p9Quote == null ? "–" : nf(st.p9Quote) + " %";
     $("#lvKpis").innerHTML = [
       ["Regellehrverpflichtung", lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
-      ["Ermäßigungen", lvs(st.erm), `${pctOfRegel(st.erm)} der Regellehrverpflichtung`],
+      ["Ermäßigungen", lvs(st.erm), `${pctOfRegel(st.erm)} der Regellehrverpflichtung${mitErm ? "" : ", nicht abgezogen"}`],
       ["Quote § 9", quoteTxt, st.p9Quote == null ? "" : `${st.p9Quote > st.p9Grenze ? "⚠ über" : "✓ innerhalb"} der Grenze ${nf(st.p9Grenze)} % (hochschulweit; hier nur Fakultät)`],
-      ["Soll Professuren und LfbA", lvs(st.soll), "Regellehrverpflichtung abzüglich Ermäßigungen"],
+      ["Soll Professuren und LfbA", lvs(st.soll), mitErm ? "Regellehrverpflichtung abzüglich Ermäßigungen" : "Regellehrverpflichtung ohne Abzug der Ermäßigungen"],
       ["Lehre der WiMi", lvs(st.wimi), `festgelegt (Deputat); Höchstlehrverpflichtung ${lvs(st.wimiHoechst)}`],
       ["Lehrverpflichtung gesamt", lvs(st.lehre), "LVS je Semester"]
     ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
@@ -5024,11 +5032,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const cs = Object.fromEntries(cls.map((c) => [c, lvvoStats(act.filter((r) => clusterOf(r) === c), D)]));
     const part = (o, keys) => sumR(keys, (k) => (o.byGruppe[k] || {}).soll || 0);
     const series = [["Professuren", ["prof"], catColor("Professor/in")], ["LfbA", ["lfba20", "lfba24"], catColor("LfbA")], ["WiMi", ["wimi", "wimiQ"], catColor("WiMi")]];
-    $("#lgLvCl").innerHTML = legendHtml([...series.map(([l, , c]) => [c, l]), [css("--muted"), "Ermäßigungen"]]);
+    $("#lgLvCl").innerHTML = legendHtml([...series.map(([l, , c]) => [c, l]), ...mitErm ? [[css("--muted"), "Ermäßigungen"]] : []]);
     $("#lvClBox").style.height = Math.max(200, cls.length * 44 + 60) + "px";
     mkChart("cLvCl", { type: "bar", data: { labels: cls, datasets: [
       ...series.map(([l, keys, c]) => barDs(l, cls.map((k) => part(cs[k], keys)), c, { stack: "s" })),
-      barDs("Ermäßigungen", cls.map((k) => cs[k].erm), css("--muted"), { stack: "s" })
+      ...mitErm ? [barDs("Ermäßigungen", cls.map((k) => cs[k].erm), css("--muted"), { stack: "s" })] : []
+      // sonst schon im Soll enthalten
     ] }, options: {
       indexAxis: "y",
       scales: { x: axis({ stacked: true, beginAtZero: true, title: { display: true, text: "LVS je Semester" } }), y: axis({ stacked: true, grid: { display: false } }) },
@@ -5036,14 +5045,14 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     } });
     const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
     const row = (lbl2, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ""}><td>${lbl2}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? "–" : nf(o.p9Quote) + " %"}</td></tr>`;
-    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(clusterLink(c, D), cs[c])).join("")}${row(pf || lf || ef || oef ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
+    $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(clusterLink(c, D), cs[c])).join("")}${row(pf || lf || ef || oef ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) ${mitErm ? "abzüglich" : "ohne Abzug der"} Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
     const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
     const lbl = (k) => {
       const g = F.gruende.find((x) => x.key === k);
       return g ? `${esc(g.label)} <span class="note">${g.ref}</span>` : "Grund nicht erkannt";
     };
     $("#lvGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
-    LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf, D };
+    LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D, { mitErm }) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf, D };
     drawLvPersons();
     renderLehre(inAuswahl);
     renderDokuAuswahl();
@@ -5173,7 +5182,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
   }
-  var lvDiff = (x) => x.deputat == null ? null : x.gruppe.art === "regel" ? r2(x.deputat - x.soll) : x.gruppe.art === "hoechst" && x.deputat > x.basis + 5e-3 ? r2(x.deputat - x.basis) : null;
+  var lvDiff = (x) => x.deputat == null ? null : x.gruppe.art === "regel" ? r2(x.deputat - x.sollLvvo) : x.gruppe.art === "hoechst" && x.deputat > x.basis + 5e-3 ? r2(x.deputat - x.basis) : null;
   var lvCols = () => {
     const E = feinsteEinheit();
     return [
@@ -5227,12 +5236,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     }
     const abw = (x) => {
       if (x.deputat == null || x.gruppe.art !== "regel") return x.gruppe.art === "hoechst" && x.deputat > x.basis + 5e-3;
-      return Math.abs(x.deputat - x.soll) >= 5e-3;
+      return Math.abs(x.deputat - x.sollLvvo) >= 5e-3;
     };
     const diffTxt = (x) => {
       if (x.deputat == null) return "";
       if (x.gruppe.art === "hoechst") return x.deputat > x.basis + 5e-3 ? '<span class="pill sev-W">über Höchstwert</span>' : "";
-      const d = r2(x.deputat - x.soll);
+      const d = r2(x.deputat - x.sollLvvo);
       return Math.abs(d) < 5e-3 ? '<span class="note">✓</span>' : `<span class="pill sev-W">${d > 0 ? "+" : "−"}${nf(Math.abs(d))}</span>`;
     };
     const arrow = (k) => LV_SORT.key === k ? LV_SORT.dir > 0 ? " ▲" : " ▼" : "";
@@ -6448,7 +6457,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   function renderStart() {
     renderEbenen();
     const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), l = p && lehrangebot();
-    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` + kachelBalken(p.kreise.map((k) => [k.kreis, k.n, kreisColor(k.kreis)]), nf0)) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen.")) + (l ? kachel("lehre", "Lehrkapazität", `<div class="dzahlen">${zahl1("Lehrangebot je Semester", `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig`)}${zahl1("Lehrende", nf0.format(l.teach), "mit Lehrverpflichtung")}</div>` + kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name2, kat]) => [name2, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>') : fehlt("Lehrkapazität", "Die Personalliste ist noch nicht geladen."));
+    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` + kachelBalken(p.kreise.map((k) => [k.kreis, k.n, kreisColor(k.kreis)]), nf0)) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen.")) + (l ? kachel("lehre", "Lehrkapazität", `<div class="dzahlen">${zahl1("Lehrangebot je Semester", `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig${PS.mitErm ? "" : ", ohne Abzug genehmigter Freistellungen"}`)}${zahl1("Lehrende", nf0.format(l.teach), "mit Lehrverpflichtung")}</div>` + kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name2, kat]) => [name2, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>') : fehlt("Lehrkapazität", "Die Personalliste ist noch nicht geladen."));
   }
 
   // src/js/render.js
@@ -7907,7 +7916,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       charts[id].destroy();
       delete charts[id];
     });
-    Object.assign(PS, { raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true });
+    Object.assign(PS, { raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true });
     Object.assign(SPLAN, { name: "Planung 1", items: [], seq: 1, cache: null, saved: null });
     setGSel(null);
     planTouch();
@@ -8005,6 +8014,10 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     $("#dtProf").onchange = renderDetail;
     ["#capWhen", "#capCluster", "#capLab", "#capElab", "#capOE", "#capProf", "#capIntakes", "#capSource"].forEach((x) => $(x).onchange = renderCapacity);
     ["#lvWhen", "#lvCluster", "#lvLab", "#lvElab", "#lvOE", "#lvProf", "#lvSem"].forEach((x) => $(x).onchange = renderLvvo);
+    ["#capErm", "#lvErm"].forEach((x) => $(x).onchange = (e) => {
+      PS.mitErm = e.target.checked;
+      renderAll();
+    });
     $("#dkJahr").onchange = renderLvvo;
     $("#dkShow").onclick = showDoku;
     $("#dkPrint").onclick = printDoku;

@@ -36,6 +36,20 @@ test('Lehrangebot nach LVVO: Ermäßigungen werden abgezogen', () => {
   assert.equal(get('capStats')(S.recs, S.today, 'deputat').sws, 36);
 });
 
+test('Schalter für genehmigte Freistellungen: wirkt auf Lehrangebot und Soll, nicht auf Zeitkonto und Abweichung', () => {
+  const {get, S} = setup([{pnr: 1, ...PROF, deputat: 14}, {pnr: 2, ...PROF, deputat: 18, ruht: '31.03.2027', ruheanteil: 0.5}, {pnr: 3, deputat: 4}],
+    {reductions: [{pnr: 1, grund: 'Forschung', lvs: 4}, {pnr: 2, grund: 'Dekanat', pct: 50}], teaching: [{pnr: 1, sem: 'WS 2026/27', art: 'Vorlesung', sws: 14}]});
+  const werte = () => { const c = get('capStats')(S.recs, S.today), v = get('lvvoStats')(S.recs, S.today), d = get('capStats')(S.recs, S.today, 'deputat');
+    return {sws: c.sws, erm: c.erm, soll: v.soll, lehre: v.lehre, p9: v.ermP9, deputat: d.sws, konto: get('zeitkonto')(S.recs[0]).semester[0].soll, kachel: get('lehrangebot')().sws}; };
+  assert.equal(S.mitErm, true);
+  const an = werte();
+  assert.deepEqual(an, {sws: 22.5, erm: 8.5, soll: 18.5, lehre: 22.5, p9: 8.5, deputat: 27, konto: 14, kachel: 22.5});
+  S.mitErm = false;
+  assert.deepEqual(werte(), {...an, sws: 31, soll: 27, lehre: 31, kachel: 31});
+  const x = get('lvvo')(S.recs[0], S.today, {mitErm: false});
+  assert.equal(x.soll, 18); assert.equal(x.sollLvvo, 14);
+});
+
 test('Lehrangebot nach Ende des Ruhens wieder voll', () => {
   const {get, S} = setup([{pnr: 1, ...PROF, deputat: 18, ruht: '31.03.2027', ruheanteil: 0.5}]);
   for (const q of ['lvvo', 'deputat']) {

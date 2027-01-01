@@ -35,16 +35,17 @@ export function renderLvvo() {
     !hasErm ? 'ℹ Kein Blatt <b>Ermäßigungen</b> gefunden – es werden keine Ermäßigungen berücksichtigt.' : ''].filter(Boolean).join('<br>');
   $('#lvMissing').classList.toggle('hidden', hasDep && hasErm);
 
+  const mitErm = $('#lvErm').checked = PS.mitErm;
   const act = used().filter(r => inContract(r, D) && inAuswahl(r));
   const st = lvvoStats(act, D);
   const pctOfRegel = v => st.regel ? nf(r2(v / st.regel * 100)) + ' %' : '–';
-  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · ' + labTitel(lf, !cf) : ''}${ef ? ' · ' + typTitel('elab', ef) : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.`;
+  $('#lvSub').textContent = `Stand ${fmtD(D)}${sel.value === 'today' ? '' : ' (' + semLabel(+sel.value) + ')'}${cf ? ' · ' + clusterTitel(cf) : pf || lf || ef || oef ? '' : ' · ganze Fakultät'}${lf ? ' · ' + labTitel(lf, !cf) : ''}${ef ? ' · ' + typTitel('elab', ef) : ''}${oef ? ' · ' + oef : ''}${pf ? ' · Professur ' + pf : ''} · ${F.titel}, ${F.fassung}.${mitErm ? '' : ' Genehmigte Freistellungen sind nicht berücksichtigt: Das Soll entspricht der Regellehrverpflichtung.'}`;
   const quoteTxt = st.p9Quote == null ? '–' : nf(st.p9Quote) + ' %';
   $('#lvKpis').innerHTML = [
     ['Regellehrverpflichtung', lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
-    ['Ermäßigungen', lvs(st.erm), `${pctOfRegel(st.erm)} der Regellehrverpflichtung`],
+    ['Ermäßigungen', lvs(st.erm), `${pctOfRegel(st.erm)} der Regellehrverpflichtung${mitErm ? '' : ', nicht abgezogen'}`],
     ['Quote § 9', quoteTxt, st.p9Quote == null ? '' : `${st.p9Quote > st.p9Grenze ? '⚠ über' : '✓ innerhalb'} der Grenze ${nf(st.p9Grenze)} % (hochschulweit; hier nur Fakultät)`],
-    ['Soll Professuren und LfbA', lvs(st.soll), 'Regellehrverpflichtung abzüglich Ermäßigungen'],
+    ['Soll Professuren und LfbA', lvs(st.soll), mitErm ? 'Regellehrverpflichtung abzüglich Ermäßigungen' : 'Regellehrverpflichtung ohne Abzug der Ermäßigungen'],
     ['Lehre der WiMi', lvs(st.wimi), `festgelegt (Deputat); Höchstlehrverpflichtung ${lvs(st.wimiHoechst)}`],
     ['Lehrverpflichtung gesamt', lvs(st.lehre), 'LVS je Semester'],
   ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
@@ -54,18 +55,18 @@ export function renderLvvo() {
   const cs = Object.fromEntries(cls.map(c => [c, lvvoStats(act.filter(r => clusterOf(r) === c), D)]));
   const part = (o, keys) => sumR(keys, k => (o.byGruppe[k] || {}).soll || 0);
   const series = [['Professuren', ['prof'], catColor('Professor/in')], ['LfbA', ['lfba20', 'lfba24'], catColor('LfbA')], ['WiMi', ['wimi', 'wimiQ'], catColor('WiMi')]];
-  $('#lgLvCl').innerHTML = legendHtml([...series.map(([l, , c]) => [c, l]), [css('--muted'), 'Ermäßigungen']]);
+  $('#lgLvCl').innerHTML = legendHtml([...series.map(([l, , c]) => [c, l]), ...(mitErm ? [[css('--muted'), 'Ermäßigungen']] : [])]);
   $('#lvClBox').style.height = Math.max(200, cls.length * 44 + 60) + 'px';
   mkChart('cLvCl', {type: 'bar', data: {labels: cls, datasets: [
     ...series.map(([l, keys, c]) => barDs(l, cls.map(k => part(cs[k], keys)), c, {stack: 's'})),
-    barDs('Ermäßigungen', cls.map(k => cs[k].erm), css('--muted'), {stack: 's'}),
+    ...(mitErm ? [barDs('Ermäßigungen', cls.map(k => cs[k].erm), css('--muted'), {stack: 's'})] : []),   // sonst schon im Soll enthalten
   ]}, options: {indexAxis: 'y', scales: {x: axis({stacked: true, beginAtZero: true, title: {display: true, text: 'LVS je Semester'}}), y: axis({stacked: true, grid: {display: false}})},
     plugins: {tooltip: {mode: 'index', filter: x => x.raw > 0, callbacks: {label: c => ` ${c.dataset.label}: ${lvs(c.raw)}`}}}}});
 
   const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
   const row = (lbl, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ''}><td>${lbl}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? '–' : nf(o.p9Quote) + ' %'}</td></tr>`;
   $('#lvTable').innerHTML = `<table>${head}${cls.map(c => row(clusterLink(c, D), cs[c])).join('')}${row(pf || lf || ef || oef ? 'Auswahl gesamt' : cf ? 'Cluster gesamt' : 'Fakultät gesamt', st, 'tot')}</table>` +
-    '<p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) abzüglich Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>';
+    `<p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) ${mitErm ? 'abzüglich' : 'ohne Abzug der'} Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
 
   // ---- Ermäßigungen nach Grund ----
   const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
@@ -77,7 +78,7 @@ export function renderLvvo() {
     `<p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
 
   // ---- je Person (sortierbar) ----
-  LV_LIST = {people: act.map(r => ({r, x: lvvo(r, D)})).filter(o => lvPflicht(o.x) > 0.005), F, cf, D};
+  LV_LIST = {people: act.map(r => ({r, x: lvvo(r, D, {mitErm})})).filter(o => lvPflicht(o.x) > 0.005), F, cf, D};
   drawLvPersons();
 
   renderLehre(inAuswahl);
@@ -175,8 +176,8 @@ export function saveDoku() {
 
 /* ---------- Lehrverpflichtung je Person: sortierbare Tabelle ---------- */
 // Spalten: Schlüssel, Überschrift, Sortierwert (null = leer, steht immer am Ende), Zahl?
-// Abweichung wie angezeigt: Professuren/LfbA Deputat − Soll; WiMi nur über der Höchstlehrverpflichtung
-const lvDiff = x => x.deputat == null ? null : x.gruppe.art === 'regel' ? r2(x.deputat - x.soll) : x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005 ? r2(x.deputat - x.basis) : null;
+// Abweichung wie angezeigt: Professuren/LfbA Deputat − Soll nach Ermäßigungen (unabhängig vom Schalter für Freistellungen); WiMi nur über der Höchstlehrverpflichtung
+const lvDiff = x => x.deputat == null ? null : x.gruppe.art === 'regel' ? r2(x.deputat - x.sollLvvo) : x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005 ? r2(x.deputat - x.basis) : null;
 // Die Einheit ist die feinste eingeschaltete Ebene (SAP-OE, sonst Labor oder Laborbereich)
 const lvCols = () => { const E = feinsteEinheit(); return [
   ['name', 'Name', o => [o.r.name, o.r.vorname].filter(Boolean).join(', ')],
@@ -220,11 +221,11 @@ export function sortLvPeople(people, F, key = LV_SORT.key, dir = LV_SORT.dir) {
 function drawLvPersons() {
   const {people, F, cf, D} = LV_LIST, E = feinsteEinheit(), nf = v => nf1.format(v);
   if (!people.length) { $('#lvPersons').innerHTML = '<p class="note">Keine Personen mit Lehrverpflichtung am Stichtag.</p>'; return; }
-  const abw = x => { if (x.deputat == null || x.gruppe.art !== 'regel') return x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005; return Math.abs(x.deputat - x.soll) >= 0.005; };
+  const abw = x => { if (x.deputat == null || x.gruppe.art !== 'regel') return x.gruppe.art === 'hoechst' && x.deputat > x.basis + 0.005; return Math.abs(x.deputat - x.sollLvvo) >= 0.005; };
   const diffTxt = x => {
     if (x.deputat == null) return '';
     if (x.gruppe.art === 'hoechst') return x.deputat > x.basis + 0.005 ? '<span class="pill sev-W">über Höchstwert</span>' : '';
-    const d = r2(x.deputat - x.soll);
+    const d = r2(x.deputat - x.sollLvvo);
     return Math.abs(d) < 0.005 ? '<span class="note">✓</span>' : `<span class="pill sev-W">${d > 0 ? '+' : '−'}${nf(Math.abs(d))}</span>`;
   };
   const arrow = k => LV_SORT.key === k ? (LV_SORT.dir > 0 ? ' ▲' : ' ▼') : '';

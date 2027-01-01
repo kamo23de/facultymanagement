@@ -45,7 +45,7 @@ function leere() {
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
   closePerson(); closeOE(); closePlanForm(); gsClear();
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
-  Object.assign(PS, {raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true});
+  Object.assign(PS, {raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
   setGSel(null); planTouch(); renderPlanBadge();
   $('#dtSearch').value = ''; setzeTypen(null);
@@ -98,6 +98,7 @@ export function initPersonal() {
   $('#dtProf').onchange = renderDetail;
   ['#capWhen', '#capCluster', '#capLab', '#capElab', '#capOE', '#capProf', '#capIntakes', '#capSource'].forEach(x => $(x).onchange = renderCapacity);
   ['#lvWhen', '#lvCluster', '#lvLab', '#lvElab', '#lvOE', '#lvProf', '#lvSem'].forEach(x => $(x).onchange = renderLvvo);
+  ['#capErm', '#lvErm'].forEach(x => $(x).onchange = e => { PS.mitErm = e.target.checked; renderAll(); });   // ein Schalter, in beiden Ansichten
   $('#dkJahr').onchange = renderLvvo;
   $('#dkShow').onclick = showDoku; $('#dkPrint').onclick = printDoku; $('#dkSave').onclick = saveDoku; $('#dkClose').onclick = closeDoku;
   $('#lvCsv').onclick = zeitkontoCsv;
