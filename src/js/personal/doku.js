@@ -12,6 +12,7 @@ import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf} from './parse.js';
 import {clusterTitel, usedBase} from './model.js';
+import {ermName} from './rollen.js';
 import {lehreIst, lvvo, lvvoGruppe, zeitkonto} from './teaching.js';
 
 /** Erstes Semester (WS) des Studienjahres, in dem s liegt. */
@@ -130,7 +131,7 @@ export function dokuHtml(d, {seiteJePerson = true, erstellt = '', fakultaet = 'F
       <dt>Cluster${zeigt('oe') ? ' / SAP-OE' : ''}</dt><dd>${esc(p.cluster)}${r.oe && zeigt('oe') ? ' · ' + esc(r.oe) : ''}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : 'ohne Beginn'} – ${r.ende != null ? fmtD(r.ende) : 'unbefristet'} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? 'teilweise ' : ''}bis ${fmtD(r.ruht)}` : ''}</dd>
       <dt>Gruppe nach LVVO</dt><dd>${esc(p.gruppe.label)}: ${p.gruppe.art === 'regel' ? `Regellehrverpflichtung ${p.gruppe.lvs} LVS` : p.gruppe.art === 'hoechst' ? `Höchstlehrverpflichtung ${p.gruppe.lvs} LVS` : 'keine Lehrverpflichtung'} (${p.gruppe.ref})${p.gruppeQuelle === 'Spalte' ? ' – laut Tabelle' : ''}${p.annahme ? ` – <span class="w">${esc(p.annahme)}</span>` : ''}</dd></dl>`;
     const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` +
-      p.ermaessigungen.map(({e, grund}) => `<tr><td>${esc(e.grundRaw || '–')}</td><td class="note">${esc(e.text || '')}</td><td>${grund ? esc(grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + ' LVS' : dkNum(e.pct) + ' %'}</td><td>${e.von != null ? fmtD(e.von) : 'offen'} – ${e.bis != null ? fmtD(e.bis) : 'offen'}</td></tr>`).join('') + '</table>' : '';
+      p.ermaessigungen.map(({e, grund}) => `<tr><td>${esc([e.rolleName, e.bezug].filter(Boolean).join(', ') || e.grundRaw || '–')}</td><td class="note">${esc([e.text, e.genehmigt != null && `genehmigt am ${fmtD(e.genehmigt)}`].filter(Boolean).join(' · '))}</td><td>${e.ref || grund ? esc(e.ref || grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + ' LVS' : dkNum(e.pct) + ' %'}</td><td>${e.von != null ? fmtD(e.von) : 'offen'} – ${e.bis != null ? fmtD(e.bis) : 'offen'}</td></tr>`).join('') + '</table>' : '';
     const sem = q => {
       const x = q.x, zeilen = q.L.zeilen;
       const art = t => F.lehrarten.find(a => a.key === t.art) || {};
@@ -138,7 +139,7 @@ export function dokuHtml(d, {seiteJePerson = true, erstellt = '', fakultaet = 'F
         zeilen.map(t => `<tr><td>${esc(t.titel || '–')}</td><td>${esc(t.artRaw || '–')}</td><td class="n">${t.sws == null ? '–' : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? '–' : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? '' : dkNum(t.anteil * 100) + ' %'}</td><td class="n">${t.anzahl === 1 ? '' : dkNum(t.anzahl) + '×'}</td><td class="n">${dkNum(t.lvs)}</td>` +
           `<td class="note">${t.lvsEin != null ? 'LVS eingetragen' : art(t).uebertrag ? 'Übertrag, § 11 Abs. 3' : t.nichtAnwesend ? '§ 14 Abs. 2' : esc(art(t).ref || 'Art nicht erkannt, Faktor 1')}${t.anteil !== 1 ? ', § 14 Abs. 3' : ''}${t.anzahl !== 1 ? ', § 13 Abs. 5' : ''}</td></tr>`).join('') + '</table>'
         : `<p class="note">${q.imVertrag && q.soll > 0 ? '<span class="w">Keine Lehre erfasst.</span>' : 'Keine Lehre erfasst.'}</p>`;
-      const erml = x.erm.length ? x.erm.map(e => `${esc((F.gruende.find(g => g.key === e.grund) || {kurz: e.e.grundRaw}).kurz)} ${dkNum(e.lvs)}`).join(', ') : '';
+      const erml = x.erm.length ? x.erm.map(e => `${esc(ermName(e.e, F))} ${dkNum(e.lvs)}`).join(', ') : '';
       const rechnung = x.gruppe.art === 'regel' ? `${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS${x.ermSum ? ` − Ermäßigungen ${dkNum(x.ermSum)} LVS (${erml})` : ''} = <b>${dkNum(q.soll)} LVS</b>`
         : x.gruppe.art === 'hoechst' ? `festgelegtes Deputat <b>${dkNum(q.soll)} LVS</b> (höchstens ${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS)` : 'keine Lehrverpflichtung';
       const k = q.konto;

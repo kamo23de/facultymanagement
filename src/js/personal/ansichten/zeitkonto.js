@@ -9,6 +9,7 @@ import {sortByCols, sortHead, toggleSort} from './lvvo.js';
 import {showPerson} from './person.js';
 import {fillClusterSelect} from './semester.js';
 import {DOKU_CSS, dokuDatei, dokuDaten, dokuHtml, sjLabel, sjStart, studienjahre} from '../doku.js';
+import {ermName} from '../rollen.js';
 import {lehreStats, lvvo, zeitkonto} from '../teaching.js';
 
 /* ---------- Gehaltene Lehre und Zeitkonto ---------- */
@@ -56,7 +57,7 @@ export function zeitkontoCsv() {
   const rs = used().filter(r => !r.plan && zeitkonto(r)).sort((a, b) => clusterOf(a).localeCompare(clusterOf(b), 'de') || a.name.localeCompare(b.name, 'de'));
   for (const r of rs) for (const e of zeitkonto(r).semester) {
     const x = lvvo(r, semStart(e.sem)), F = x.F;
-    const gr = x.erm.map(m => `${(F.gruende.find(g => g.key === m.grund) || {kurz: m.e.grundRaw}).kurz} ${n(m.lvs)}`).join(', ');
+    const gr = x.erm.map(m => `${ermName(m.e, F)} ${n(m.lvs)}`).join(', ');
     const hinweise = [e.ohneEintrag ? 'keine Lehre eingetragen' : '', e.unterHaelfte && !e.ohneEintrag ? 'unter der Hälfte' : '', e.fehlbetragZuHoch ? 'Fehlbetrag zu hoch' : '', e.betreuungGekappt ? 'Betreuung gekappt (§ 15)' : ''].filter(Boolean).join(', ');
     const lv = e.zeilen.map(t => `${t.titel || '(ohne Titel)'} (${t.artRaw || 'Art ?'}${t.sws != null ? ', ' + n(t.sws) + ' SWS' : ''}${t.anteil !== 1 ? ', Anteil ' + n(t.anteil * 100) + ' %' : ''}${t.anzahl !== 1 ? ', ' + n(t.anzahl) + '×' : ''}: ${n(t.lvs)} LVS)`).join(' | ');
     lines.push([r.pnr, r.name, r.vorname, clusterOf(r), e.gruppe.label, semLabel(e.sem), n(e.regelLvs), n(x.ermSum), gr, n(e.soll), n(e.lehre), n(e.betreuung), n(e.ist), n(e.saldo),

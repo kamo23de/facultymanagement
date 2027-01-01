@@ -48,7 +48,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Personal | Detailansicht | Personen nach Cluster, Bereich, Labor und SAP-OE (Professur in der erweiterten Ansicht), mit Personenfenster; es nennt auch den Raum laut Raumtabelle und einen geplanten Umzug |
 | Personal | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte (in Arbeit, einblendbar über „WIP-Bereiche“); gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
 | Lehrkapazität | Kapazität | In Arbeit: Lehrangebot je Cluster und SAP-OE, erforderliche Kapazität je Studiengang (mit der Tabelle „Lehrbedarf“ je Studienordnung und im Verlauf der Studienjahre, dazu der Bedarf aus dem Curriculum mit gemeinsamen Veranstaltungen), Bilanz und Auslastung |
-| Freistellung & LVVO | Freistellungen | In Arbeit: Freistellungen je Person mit Zeitraum und Stand, Umfang nach Grund, Quote nach § 9 |
+| Freistellung & LVVO | Freistellungen | In Arbeit: Freistellungen je Person mit Rolle, Zeitraum und Stand, Verlauf je Semester, Umfang nach Grund, Quote nach § 9 |
 | Freistellung & LVVO | Lehrverpflichtung | In Arbeit: Regellehrverpflichtung, Ermäßigungen und Soll nach LVVO je Cluster und Person, Regelwerk |
 | Freistellung & LVVO | LVVO-Zeitkonten | In Arbeit: Kontostand aller Lehrenden je Semester, gehaltene Lehre, CSV, Dokumentation nach § 18 |
 
@@ -78,7 +78,7 @@ Die Spalte „Typ“ bestimmt die Bezeichnungen in allen Ansichten (`src/js/kern
 
 Ausgeblendete Spalten werden in allen Blättern ignoriert; die Datenprüfung nennt sie. Spalten mit dem Zusatz „_alt“ dienen nur der Prüfung und werden dafür auch ausgeblendet gelesen: Mit „Laborbereich_alt“ wird geprüft, ob die Laborbereiche richtig übertragen wurden.
 | Studiengänge, Studienordnungen, Aufnahme, dazu für das Curriculum Module, Lehrformen, Gruppengrößen, Curriculum, Verbleib, Lehraufträge & Export (Tabelle „Lehrbedarf“, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
-| Studierende, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
+| Studierende, Rollen, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 
 Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume. Spalten zu Laborbereich und Labor bleiben unbeachtet; die Spalte „Professur“ dient nur dem Abgleich mit der Personalliste. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.
 
