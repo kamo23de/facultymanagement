@@ -205,7 +205,7 @@ dialog ul{margin:0;padding-left:18px}
 #plBericht{display:none}
 
 /* Startseite */
-.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;max-width:1240px;margin:20px auto}
+.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px;max-width:1240px;margin:20px auto}
 .dkachel{display:flex;flex-direction:column;margin:0;padding:22px 24px}
 .dkachel[data-bereich]{cursor:pointer}
 .dkachel[data-bereich]:hover{border-color:var(--accent)}
@@ -443,7 +443,9 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <button data-t="detail">Detailansicht</button>
     <button data-t="forecast">Stellenplanung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
     <button data-t="cap">Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="fs">Freistellungen<span class="wip-tab" title="Work in Progress">WIP</span></button>
     <button data-t="lvvo">Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="konto">LVVO-Zeitkonten<span class="wip-tab" title="Work in Progress">WIP</span></button>
   </nav>
   <div class="psleiste hidden" id="psLeiste">
     <div class="gs">
@@ -454,18 +456,18 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
-    <label class="ctl" title="Gilt für die Bereiche Personal und Lehrkapazität. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
+    <label class="ctl" title="Gilt für die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
     <div class="ctl"><span>Maßeinheit</span>
       <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
     <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
-    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Der Bereich Lehrkapazität ist immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
+    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Die Bereiche Lehrkapazität und Freistellung &amp; LVVO sind immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
   </div>
 </div>
 
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal und Lehrkapazität, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -943,7 +945,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <div class="row">
       <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
       <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
-      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt auch für Lehrverpflichtung (Bereich Freistellung &amp; LVVO) und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
       <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
     </div>
     <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
@@ -993,6 +995,48 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
   </div>
 </section>
 
+<!-- ================= Freistellungen ================= -->
+<section class="view pp" id="v-fs">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Erster Stand auf Grundlage des Blatts „Ermäßigungen“. Freistellungen nach Rolle (z. B. Dekanat) und ihr Verlauf folgen mit dem neuen Datenmodell.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Stichtag <select id="fsWhen" data-inhalt></select></label>
+      <label class="ctl">Cluster <select id="fsCluster" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="fsLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="fsElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="fsElab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="oe">SAP-OE <select id="fsOE" data-inhalt></select></label>
+      <label class="ctl hidden" id="fsProfCtl" data-ebene="prof">Professur <select id="fsProf" data-inhalt></select></label>
+    </div>
+    <p class="sub" id="fsSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="fsMissing" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div id="fsDaten">
+    <div class="kpis" id="fsKpis" data-inhalt></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Freistellungen je Person</h2>
+        <label class="ctl"><input type="checkbox" id="fsAlte"> auch beendete zeigen</label>
+      </div>
+      <p class="sub">Einträge des Blatts „Ermäßigungen“ mit Zeitraum und Stand am Stichtag. Klick auf den Namen öffnet das Personenfenster.</p>
+      <div class="scroll" id="fsListe" style="max-height:620px" data-inhalt></div>
+    </div>
+    <div class="card">
+      <h2>Ermäßigungen nach Grund</h2>
+      <p class="sub">Gewährte Ermäßigungen am Stichtag, in LVS je Semester und in Prozent der Regellehrverpflichtungen.</p>
+      <div class="scroll" id="fsGrund" data-inhalt></div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= Lehrverpflichtung (LVVO) ================= -->
 <section class="view pp" id="v-lvvo">
   <div class="wip-banner" role="note" aria-label="Work in Progress">
@@ -1002,7 +1046,7 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Entwurf auf Grundlage der LVVO Niedersachsen für Fachhochschulen. Die LVVO gilt unmittelbar für Beamtinnen und Beamte (§ 1); für Tarifbeschäftigte wird sie hier ebenso angewendet. Tatsächlich gehaltene Lehre und Zeitkonto (§ 11) sind noch nicht enthalten.</div>
+      <div class="wip-sub">Erster Entwurf auf Grundlage der LVVO Niedersachsen für Fachhochschulen. Die LVVO gilt unmittelbar für Beamtinnen und Beamte (§ 1); für Tarifbeschäftigte wird sie hier ebenso angewendet.</div>
     </div>
   </div>
   <div class="card">
@@ -1013,24 +1057,17 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
-      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt auch für Kapazität und die Kachel „Lehrkapazität“ der Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
     </div>
     <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
   </div>
   <div class="kpis" id="lvKpis" data-inhalt></div>
-  <div class="grid2 mb">
-    <div class="card">
-      <h2>Lehrverpflichtung je Cluster</h2>
-      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
-      <div class="legend" id="lgLvCl" data-inhalt></div>
-      <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
-    </div>
-    <div class="card">
-      <h2>Ermäßigungen nach Grund</h2>
-      <p class="sub">Gewährte Ermäßigungen am Stichtag (Blatt „Ermäßigungen“), in LVS und in Prozent der Regellehrverpflichtungen.</p>
-      <div class="scroll" id="lvGrund" data-inhalt></div>
-    </div>
+  <div class="card">
+    <h2>Lehrverpflichtung je Cluster</h2>
+    <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
+    <div class="legend" id="lgLvCl" data-inhalt></div>
+    <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
   </div>
   <div class="card"><h2>Lehrverpflichtung je Cluster – Tabelle</h2><div class="scroll" id="lvTable" data-inhalt></div></div>
   <div class="card">
@@ -1038,14 +1075,47 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO, immer nach Abzug der Ermäßigungen. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
     <div class="scroll" id="lvPersons" style="max-height:620px" data-inhalt></div>
   </div>
+  <div class="card"><h2>Regelwerk</h2><div id="lvRules" data-inhalt></div></div>
+</section>
+
+<!-- ================= LVVO-Zeitkonten ================= -->
+<section class="view pp" id="v-konto">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Erster Stand: Die Zeitkonten werden aus dem Blatt „Lehre“ gerechnet. Wie sie künftig je Semester fortgeschrieben werden, legt das neue Datenmodell fest.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Cluster <select id="ktCluster" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="ktLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="ktElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="ktElab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="oe">SAP-OE <select id="ktOE" data-inhalt></select></label>
+      <label class="ctl hidden" id="ktProfCtl" data-ebene="prof">Professur <select id="ktProf" data-inhalt></select></label>
+    </div>
+    <p class="sub" id="ktSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="ktFehlt" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div id="ktDaten">
+  <div class="card">
+    <h2>Zeitkonten im Überblick</h2>
+    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <div class="scroll" id="ktVerlauf" style="max-height:620px" data-inhalt></div>
+  </div>
   <div class="card">
     <div class="row" style="justify-content:space-between">
-      <h2 style="margin:0">Gehaltene Lehre und Zeitkonto</h2>
+      <h2 style="margin:0">Gehaltene Lehre und Zeitkonto im Semester</h2>
       <div class="row"><label class="ctl">Semester <select id="lvSem" data-inhalt></select></label><button id="lvCsv" title="Zeitkonto aller Personen und Semester als CSV speichern (Grundlage für die Dokumentation nach § 18)">⤓ CSV</button></div>
     </div>
     <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn, immer nach Abzug der Ermäßigungen.</p>
     <div class="kpis" id="lvLehreKpis" data-inhalt></div>
     <div class="scroll" id="lvKonto" style="max-height:620px" data-inhalt></div>
+  </div>
   </div>
   <div class="card">
     <h2>Dokumentation nach § 18</h2>
@@ -1058,7 +1128,6 @@ tr.sel-row td{background:var(--neutral-mid);font-weight:600}
     </div>
     <p class="note" id="dkInfo" style="margin:8px 0 0" data-inhalt></p>
   </div>
-  <div class="card"><h2>Regelwerk</h2><div id="lvRules" data-inhalt></div></div>
 </section>
 </main>
 <div id="plOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="plFormTitle">
@@ -1882,7 +1951,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     { id: "daten", name: "Datenprüfung", reiter: ["check", "pcheck"], da: () => true, nur: { check: (raw) => hatRaeume(raw) || !hatPersonal(raw), pcheck: hatPersonal } },
     { id: "raeume", name: "Räume", reiter: ["campus", "geb", "bil", "org", "frei", "fc", "plan"], da: hatRaeume },
     { id: "personal", name: "Personal", reiter: ["overview", "semester", "ratio", "detail", "forecast"], da: hatPersonal },
-    { id: "lehre", name: "Lehrkapazität", reiter: ["cap", "lvvo"], da: hatPersonal }
+    { id: "lehre", name: "Lehrkapazität", reiter: ["cap"], da: hatPersonal, wip: true },
+    { id: "freistellung", name: "Freistellung & LVVO", reiter: ["fs", "lvvo", "konto"], da: hatPersonal, wip: true }
   ];
   var bereicheFuer = (raw) => BEREICHE.filter((b) => b.da(raw));
   var reiterFuer = (bereich, raw) => bereich.reiter.filter((t) => !bereich.nur?.[t] || bereich.nur[t](raw));
@@ -2745,7 +2815,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
     showWip: false,
     // Auswertungen in Arbeit anzeigen: Zielwerte der Stellenplanung, Lehrverpflichtung und Zeitkonto im Personenfenster
     mitErm: true,
-    // Lehrkapazität: genehmigte Freistellungen (Blatt „Ermäßigungen“) vom Lehrangebot und vom Soll abziehen (Schalter im Bereich Lehrkapazität)
+    // Lehrkapazität: genehmigte Freistellungen (Blatt „Ermäßigungen“) vom Lehrangebot und vom Soll abziehen (Schalter in den Ansichten Kapazität und Lehrverpflichtung)
     applyPlan: true
     // Planmaßnahmen in allen Ansichten einrechnen (Schalter „PLAN“ in der Personalleiste)
   };
@@ -4835,164 +4905,66 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     $("#issueTable").innerHTML = '<tr><th>Schwere</th><th>Blatt</th><th class="n">Zeile</th><th>Pers.-Nr.</th><th>Person / Studiengang</th><th>Feld</th><th>Befund</th></tr>' + F.slice(0, 2e3).map((i) => `<tr><td><span class="pill sev-${i.sev}">${sevLbl[i.sev]}</span></td><td>${i.row ? esc(i.sheet) : ""}</td><td class="n">${i.row ?? ""}</td><td>${esc(i.pnr)}</td><td>${esc(i.person)}</td><td>${esc(i.field)}</td><td>${esc(i.msg)}</td></tr>`).join("");
   }
 
-  // src/js/personal/doku.js
-  var sjStart = (s) => s % 2 ? s : s - 1;
-  var sjLabel = (w) => {
-    const y = Math.floor(w / 2);
-    return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
-  };
-  function studienjahre() {
-    const ws = /* @__PURE__ */ new Set([sjStart(semIdx(PS.today))]);
-    for (const t of PS.teaching || []) if (t.ok) ws.add(sjStart(t.sem));
-    return [...ws].sort((a, b) => b - a);
+  // src/js/personal/ansichten/einheitenauswahl.js
+  function einheitenAuswahl(p, dabei) {
+    fillClusterSelect($(`#${p}Cluster`));
+    const cf = $(`#${p}Cluster`).value || null, lf = fillLabAuswahl(p + "Lab", cf, (r) => (!cf || clusterOf(r) === cf) && dabei(r));
+    const ef = fillElabAuswahl(p + "Elab", p + "ElabCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && dabei(r));
+    const oef = fillOEAuswahl(p + "OE", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && dabei(r));
+    const ohneProf = (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef);
+    const pf = fillProfAuswahl(p + "Prof", p + "ProfCtl", ohneProf);
+    const titel = `${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · " + labTitel(lf, !cf) : ""}${ef ? " · " + typTitel("elab", ef) : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""}`;
+    return { cf, lf, ef, oef, pf, titel, inAuswahl: (r) => ohneProf(r) && (!pf || profOf(r) === pf) };
   }
-  var BEFUND = /^(LVVO|Deputat|Ermäßigung|Lehre|Zeitkonto|Betreuung|Lehrperson ohne Deputat)/;
-  function dokuDaten(w, { cluster = null } = {}) {
-    const sems = [w, w + 1], von = semStart(w), bis = semEnd(w + 1);
-    const F = lvvoFassung(von);
-    const overlaps = (a, b, x, y) => (a == null || a <= y) && (b == null || b >= x);
-    const mitLehre = new Set((PS.teaching || []).filter((t) => t.ok && sems.includes(t.sem)).map((t) => t.pk));
-    const gesehen = /* @__PURE__ */ new Set(), personen = [];
-    for (const r of usedBase()) {
-      if (cluster && clusterOf(r) !== cluster) continue;
-      if (!overlaps(r.beginn, r.ende, von, bis)) continue;
-      const gr = lvvoGruppe(r), g = F.gruppen[gr.key];
-      if (g.art === "keine" && !mitLehre.has(r.pk)) continue;
-      const zweit = gesehen.has(r.pk);
-      gesehen.add(r.pk);
-      const k = zweit ? null : zeitkonto(r);
-      const semester = sems.map((s) => {
-        const D = semStart(s), imVertrag = overlaps(r.beginn, r.ende, D, semEnd(s));
-        const x = lvvo(r, D), L = zweit ? { ist: 0, lehre: 0, betreuung: 0, betreuungRoh: 0, betreuungGekappt: false, uebertrag: 0, zeilen: [] } : lehreIst(r, s);
-        const e = k ? k.semester.find((q) => q.sem === s) || null : null;
-        const soll = x.gruppe.art === "regel" ? x.soll : x.soll ?? 0;
-        const hinweise = [];
-        if (imVertrag && soll > 0 && !L.zeilen.filter((t) => !(F.lehrarten.find((a) => a.key === t.art) || {}).uebertrag).length) hinweise.push("keine Lehre erfasst");
-        if (e && e.unterHaelfte && L.zeilen.length) hinweise.push("weniger als die Hälfte des Solls (§ 11)");
-        if (e && e.fehlbetragZuHoch) hinweise.push("Fehlbetrag über der Regellehrverpflichtung (§ 11 Abs. 3)");
-        if (e && e.verfallen) hinweise.push(`${nf2.format(e.verfallen)} LVS Guthaben verfallen (§ 11 Abs. 3)`);
-        if (L.betreuungGekappt) hinweise.push(`Betreuung ${nf2.format(L.betreuungRoh)} LVS, angerechnet ${nf2.format(L.betreuung)} LVS (§ 15)`);
-        if (x.gruppe.art === "hoechst" && soll > x.basis + 5e-3) hinweise.push("Deputat über der Höchstlehrverpflichtung (§ 5 Abs. 2)");
-        if (!imVertrag) hinweise.push("kein Vertrag in diesem Semester");
-        return {
-          sem: s,
-          label: semLabel(s),
-          imVertrag,
-          x,
-          soll,
-          L,
-          konto: e,
-          hinweise,
-          saldo: r2(L.ist - soll)
-        };
-      });
-      const ermaessigungen = (PS.reductions || []).filter((e) => e.pk === r.pk && !e.lvsErr && !e.pctErr && !e.vonErr && !e.bisErr && (e.lvs != null || e.pct != null) && overlaps(e.von, e.bis, von, bis)).map((e) => ({ e, grund: F.gruende.find((q) => q.key === e.grund) || null }));
-      const befunde = zweit ? [] : PS.issues.filter((i) => i.pk === r.pk && BEFUND.test(i.check));
-      personen.push({
-        r,
-        gruppe: g,
-        gruppeQuelle: gr.quelle,
-        annahme: gr.annahme,
-        cluster: clusterOf(r),
-        semester,
-        ermaessigungen,
-        befunde,
-        weitererVertrag: zweit,
-        soll: sumR(semester, (q) => q.soll),
-        ist: sumR(semester, (q) => q.L.ist),
-        saldo: sumR(semester, (q) => q.saldo),
-        kontoEnde: semester[1].konto ? semester[1].konto.ende : semester[0].konto ? semester[0].konto.ende : null,
-        befreiung: ermaessigungen.some((q) => q.grund && q.grund.key === "befreiung"),
-        auffaellig: semester.some((q) => q.hinweise.length && q.imVertrag) || befunde.some((i) => i.sev !== "I")
-      });
+
+  // src/js/personal/ansichten/freistellungen.js
+  function freistellungen(list, D) {
+    const aus = [];
+    for (const e of PS.reductions || []) {
+      if (!e.pk || e.lvsErr || e.pctErr || e.vonErr || e.bisErr || e.lvs == null && e.pct == null) continue;
+      const rs = list.filter((r3) => !r3.plan && r3.pk === e.pk);
+      if (!rs.length) continue;
+      const r = rs.find((x2) => inContract(x2, D)) || rs[0], x = lvvo(r, D), am = x.erm.find((m) => m.e === e), wirksam = am && x.anteil > 0;
+      const stand = e.von != null && e.von > D ? "geplant" : e.bis != null && e.bis < D ? "beendet" : wirksam ? "laeuft" : "ohne";
+      aus.push({ r, e, stand, lvs: wirksam ? am.lvs : e.lvs ?? r2(e.pct / 100 * lvvo(r, D, { nominal: true }).basis) });
     }
-    const ord = Object.keys(F.gruppen);
-    personen.sort((a, b) => a.cluster.localeCompare(b.cluster, "de") || ord.indexOf(lvvoGruppe(a.r).key) - ord.indexOf(lvvoGruppe(b.r).key) || a.r.name.localeCompare(b.r.name, "de") || a.r.vorname.localeCompare(b.r.vorname, "de"));
-    const grundSummen = {};
-    for (const p of personen) for (const q of p.semester) for (const e of q.x.erm) {
-      const key = e.grund || "unbekannt";
-      (grundSummen[key] = grundSummen[key] || [0, 0])[q.sem - w] = r2((grundSummen[key][q.sem - w] || 0) + e.lvs);
-    }
-    return {
-      w,
-      sems,
-      von,
-      bis,
-      F,
-      cluster,
-      personen,
-      grundSummen,
-      summen: sems.map((s, i) => ({ sem: s, soll: sumR(personen, (p) => p.semester[i].soll), ist: sumR(personen, (p) => p.semester[i].L.ist), saldo: sumR(personen, (p) => p.semester[i].saldo) })),
-      mitLehre: personen.filter((p) => p.semester.some((q) => q.L.zeilen.length)).length,
-      auffaellig: personen.filter((p) => p.auffaellig).length
-    };
+    return aus;
   }
-  var DOKU_CSS = `
-.doku{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;font-size:11pt;line-height:1.4;max-width:190mm;margin:0 auto;background:#fff}
-.doku h1{font-size:17pt;margin:0 0 4pt}.doku h2{font-size:13pt;margin:16pt 0 4pt}.doku h3{font-size:11pt;margin:10pt 0 3pt}
-.doku .meta{color:#444;font-size:9.5pt;margin:0 0 8pt}.doku .note{color:#555;font-size:9pt}
-.doku table{border-collapse:collapse;width:100%;margin:3pt 0 6pt;font-size:9.5pt}
-.doku th,.doku td{border-bottom:1px solid #ccc;padding:2.5pt 4pt;text-align:left;vertical-align:top}
-.doku th{border-bottom:1.5px solid #333;font-weight:600}.doku td.n,.doku th.n{text-align:right;white-space:nowrap}
-.doku tr.sum td{font-weight:700;border-top:1.5px solid #333}
-.doku .person{break-inside:avoid-page;margin-top:14pt;padding-top:6pt;border-top:2px solid #333}
-.doku.seite .person{break-before:page;border-top:0;margin-top:0;padding-top:0}
-.doku dl{display:grid;grid-template-columns:44mm 1fr;gap:1pt 8pt;margin:4pt 0;font-size:10pt}.doku dt{color:#444}.doku dd{margin:0}
-.doku .w{color:#9a5b00}.doku .e{color:#b3261e}.doku .ok{color:#1b6e3a}
-.doku .sign{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:22mm;font-size:9.5pt}.doku .sign div{border-top:1px solid #333;padding-top:2pt}
-@page{size:A4;margin:16mm 14mm}
-`;
-  var dkNum = (v) => v == null ? "–" : nf2.format(v);
-  var dkSig = (v) => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf2.format(Math.abs(v));
-  function dokuHtml(d, { seiteJePerson = true, erstellt = "", fakultaet = "Fakultät IuI" } = {}) {
-    const F = d.F, [ws, ss] = d.sems, lbl = (q) => esc(q.label);
-    const grundLbl = (k) => {
-      const g = F.gruende.find((q) => q.key === k);
-      return g ? `${esc(g.label)} <span class="note">(${g.ref})</span>` : "Grund nicht erkannt";
+  var STAND = { laeuft: ["läuft", ""], geplant: ["geplant", "sev-I"], beendet: ["beendet", ""], ohne: ["ohne Wirkung", "sev-W"] };
+  function renderFreistellungen() {
+    const cur = semIdx(PS.today), sel = $("#fsWhen"), prev = sel.value;
+    sel.innerHTML = `<option value="today">heute (${fmtD(PS.today)})</option>` + Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
+    sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "today";
+    const D = sel.value === "today" ? PS.today : semStart(+sel.value), F = lvvoFassung(D), nf = (v) => nf1.format(v), lvs = (v) => nf(v) + " LVS";
+    const mitErm = new Set((PS.reductions || []).map((e) => e.pk)), A = einheitenAuswahl("fs", (r) => mitErm.has(r.pk));
+    $("#fsSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${A.titel} · ${F.titel}, ${F.fassung}.`;
+    $("#fsMissing").classList.toggle("hidden", !!PS.raw.erm);
+    $("#fsMissing").innerHTML = PS.raw.erm ? "" : "ℹ Kein Blatt <b>Ermäßigungen</b> gefunden, deshalb gibt es noch keine Freistellungen. Erwartete Spalten: Personalnummer, Grund, LVS oder Prozent, von, bis, optional Name und Beschreibung.";
+    $("#fsDaten").classList.toggle("hidden", !PS.raw.erm);
+    const list = used().filter(A.inAuswahl), st = lvvoStats(list.filter((r) => inContract(r, D)), D), alle = freistellungen(list, D), lauf = alle.filter((z) => z.stand === "laeuft");
+    const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
+    const endet = lauf.filter((z) => z.e.bis != null && z.e.bis <= semEnd(semIdx(D))), geplant = alle.filter((z) => z.stand === "geplant").length;
+    $("#fsKpis").innerHTML = [
+      ["Personen mit Freistellung", nf0.format(new Set(lauf.map((z) => z.r.pk)).size), `${nf0.format(lauf.length)} laufende ${lauf.length === 1 ? "Freistellung" : "Freistellungen"} am Stichtag`],
+      ["Umfang", lvs(st.erm), `je Semester, ${pctOfRegel(st.erm)} der Regellehrverpflichtung`],
+      ["Quote § 9", st.p9Quote == null ? "–" : nf(st.p9Quote) + " %", st.p9Quote == null ? "" : `${st.p9Quote > st.p9Grenze ? "⚠ über" : "✓ innerhalb"} der Grenze ${nf(st.p9Grenze)} % (hochschulweit; hier nur Fakultät)`],
+      ["Enden im Semester", nf0.format(endet.length), `bis ${fmtD(semEnd(semIdx(D)))}`],
+      ["Geplant", nf0.format(geplant), "beginnen nach dem Stichtag"]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
+    const lbl = (k) => {
+      const g = F.gruende.find((x) => x.key === k);
+      return g ? `${esc(g.label)} <span class="note">${g.ref}</span>` : "Grund nicht erkannt";
     };
-    const kopf = `<h1>Dokumentation der Lehrverpflichtung nach § 18 LVVO</h1>
-    <p class="meta">${esc(fakultaet)}${d.cluster ? " · " + esc(clusterTitel(d.cluster)) : ""} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
-    Rechtsgrundlage: ${esc(F.titel)}, ${esc(F.fassung)}${erstellt ? " · erstellt " + esc(erstellt) : ""}</p>`;
-    const ueb = `<h2>Übersicht</h2>
-    <p>${d.personen.length} Lehrpersonen, davon ${d.mitLehre} mit erfasster Lehre; ${d.auffaellig ? `<span class="w">${d.auffaellig} mit Hinweisen</span>` : "keine mit Hinweisen"}.</p>
-    <table><tr><th>Name</th><th>Cluster</th><th>Gruppe</th><th class="n">Soll<br>${semLabel(ws)}</th><th class="n">Ist<br>${semLabel(ws)}</th><th class="n">Soll<br>${semLabel(ss)}</th><th class="n">Ist<br>${semLabel(ss)}</th><th class="n">Saldo</th><th class="n">Zeit&shy;konto</th><th></th></tr>
-    ${d.personen.map((p) => `<tr><td>${esc([p.r.name, p.r.vorname].filter(Boolean).join(", "))}${p.weitererVertrag ? ' <span class="note">(weiterer Vertrag)</span>' : ""}</td><td>${esc(p.cluster)}</td><td>${esc(p.gruppe.label)}</td>
-      <td class="n">${dkNum(p.semester[0].soll)}</td><td class="n">${dkNum(p.semester[0].L.ist)}</td><td class="n">${dkNum(p.semester[1].soll)}</td><td class="n">${dkNum(p.semester[1].L.ist)}</td>
-      <td class="n">${dkSig(p.saldo)}</td><td class="n">${p.kontoEnde == null ? "–" : dkSig(p.kontoEnde)}</td><td>${p.auffaellig ? '<span class="w" title="Hinweise im Einzelnachweis">⚠</span>' : p.semester.some((q) => q.L.zeilen.length) ? '<span class="ok">✓</span>' : ""}</td></tr>`).join("")}
-    <tr class="sum"><td>Summe</td><td></td><td></td><td class="n">${dkNum(d.summen[0].soll)}</td><td class="n">${dkNum(d.summen[0].ist)}</td><td class="n">${dkNum(d.summen[1].soll)}</td><td class="n">${dkNum(d.summen[1].ist)}</td><td class="n">${dkSig(r2(d.summen[0].saldo + d.summen[1].saldo))}</td><td></td><td></td></tr></table>
-    <p class="note">LVS je Semester. Soll: Regellehrverpflichtung nach § 5 Abs. 1, anteilig nach VZÄ, abzüglich Ermäßigungen, jeweils am Semesterbeginn; bei WiMi das festgelegte Deputat (Höchstlehrverpflichtung nach § 5 Abs. 2). Ist: angerechnete Lehre nach §§ 13–15. Zeitkonto: Stand am Ende des Studienjahres (§ 11 Abs. 3). ⚠ = Hinweise im Einzelnachweis, ✓ = Lehre erfasst und ohne Hinweise.</p>`;
-    const gr = Object.entries(d.grundSummen);
-    const ermUeb = `<h3>Ermäßigungen und Freistellungen nach Grund</h3>` + (!gr.length ? "<p>Keine.</p>" : `<table><tr><th>Grund</th><th class="n">${semLabel(ws)}</th><th class="n">${semLabel(ss)}</th></tr>${gr.map(([k, v]) => `<tr><td>${grundLbl(k)}</td><td class="n">${dkNum(v[0] || 0)}</td><td class="n">${dkNum(v[1] || 0)}</td></tr>`).join("")}</table>`);
-    const person = (p) => {
-      const r = p.r;
-      const stamm = `<dl><dt>Personalnummer</dt><dd>${esc(r.pnr)}</dd><dt>Mitarbeiterkreis</dt><dd>${esc(r.kreis)}${r.tarif ? " · " + esc(r.tarif) : ""}</dd>
-      <dt>Cluster${zeigt("oe") ? " / SAP-OE" : ""}</dt><dd>${esc(p.cluster)}${r.oe && zeigt("oe") ? " · " + esc(r.oe) : ""}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : "ohne Beginn"} – ${r.ende != null ? fmtD(r.ende) : "unbefristet"} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? "teilweise " : ""}bis ${fmtD(r.ruht)}` : ""}</dd>
-      <dt>Gruppe nach LVVO</dt><dd>${esc(p.gruppe.label)}: ${p.gruppe.art === "regel" ? `Regellehrverpflichtung ${p.gruppe.lvs} LVS` : p.gruppe.art === "hoechst" ? `Höchstlehrverpflichtung ${p.gruppe.lvs} LVS` : "keine Lehrverpflichtung"} (${p.gruppe.ref})${p.gruppeQuelle === "Spalte" ? " – laut Tabelle" : ""}${p.annahme ? ` – <span class="w">${esc(p.annahme)}</span>` : ""}</dd></dl>`;
-      const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` + p.ermaessigungen.map(({ e, grund }) => `<tr><td>${esc(e.grundRaw || "–")}</td><td class="note">${esc(e.text || "")}</td><td>${grund ? esc(grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + " LVS" : dkNum(e.pct) + " %"}</td><td>${e.von != null ? fmtD(e.von) : "offen"} – ${e.bis != null ? fmtD(e.bis) : "offen"}</td></tr>`).join("") + "</table>" : "";
-      const sem = (q) => {
-        const x = q.x, zeilen2 = q.L.zeilen;
-        const art = (t) => F.lehrarten.find((a) => a.key === t.art) || {};
-        const lv = zeilen2.length ? `<table><tr><th>Lehrveranstaltung</th><th>Art</th><th class="n">SWS</th><th class="n">Faktor</th><th class="n">Anteil</th><th class="n">Anzahl</th><th class="n">LVS</th><th>Grundlage</th></tr>` + zeilen2.map((t) => `<tr><td>${esc(t.titel || "–")}</td><td>${esc(t.artRaw || "–")}</td><td class="n">${t.sws == null ? "–" : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? "–" : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? "" : dkNum(t.anteil * 100) + " %"}</td><td class="n">${t.anzahl === 1 ? "" : dkNum(t.anzahl) + "×"}</td><td class="n">${dkNum(t.lvs)}</td><td class="note">${t.lvsEin != null ? "LVS eingetragen" : art(t).uebertrag ? "Übertrag, § 11 Abs. 3" : t.nichtAnwesend ? "§ 14 Abs. 2" : esc(art(t).ref || "Art nicht erkannt, Faktor 1")}${t.anteil !== 1 ? ", § 14 Abs. 3" : ""}${t.anzahl !== 1 ? ", § 13 Abs. 5" : ""}</td></tr>`).join("") + "</table>" : `<p class="note">${q.imVertrag && q.soll > 0 ? '<span class="w">Keine Lehre erfasst.</span>' : "Keine Lehre erfasst."}</p>`;
-        const erml = x.erm.length ? x.erm.map((e) => `${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw }).kurz)} ${dkNum(e.lvs)}`).join(", ") : "";
-        const rechnung = x.gruppe.art === "regel" ? `${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS${x.ermSum ? ` − Ermäßigungen ${dkNum(x.ermSum)} LVS (${erml})` : ""} = <b>${dkNum(q.soll)} LVS</b>` : x.gruppe.art === "hoechst" ? `festgelegtes Deputat <b>${dkNum(q.soll)} LVS</b> (höchstens ${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS)` : "keine Lehrverpflichtung";
-        const k = q.konto;
-        return `<h3>${lbl(q)}</h3><dl><dt>Soll</dt><dd>${rechnung}</dd>
-        <dt>Ist</dt><dd>Lehre ${dkNum(q.L.lehre)} LVS${q.L.betreuungRoh ? ` + Betreuung ${dkNum(q.L.betreuung)} LVS${q.L.betreuungGekappt ? ` (von ${dkNum(q.L.betreuungRoh)}, höchstens ${F.betreuungMax.lvs} LVS nach § 15)` : ""}` : ""} = <b>${dkNum(q.L.ist)} LVS</b> · Saldo ${dkSig(q.saldo)} LVS</dd>
-        ${k && k.ende != null ? `<dt>Zeitkonto (§ 11 Abs. 3)</dt><dd>Anfang ${dkSig(k.anfang)}${k.uebertrag ? ` (inkl. Übertrag ${dkNum(k.uebertrag)})` : ""} · Ende ${dkSig(k.ende)} LVS${k.verfallen ? ` · ${dkNum(k.verfallen)} LVS verfallen (Kappung ${dkNum(k.kappung)})` : ""}</dd>` : ""}
-        ${q.hinweise.length ? `<dt>Hinweise</dt><dd class="w">${q.hinweise.map(esc).join("; ")}</dd>` : ""}</dl>${lv}`;
-      };
-      const bef = p.befunde.length ? `<h3>Befunde der Datenprüfung <span class="note">(Stand ${fmtD(PS.today)})</span></h3><ul>${p.befunde.map((i) => `<li class="${i.sev === "E" ? "e" : i.sev === "W" ? "w" : ""}">${esc(i.check)}: ${esc(i.msg)}</li>`).join("")}</ul>` : "";
-      return `<section class="person"><h2>${esc([r.vorname, r.name].filter(Boolean).join(" "))}${p.weitererVertrag ? ' <span class="note">(weiterer Vertrag; Lehre siehe ersten Vertrag)</span>' : ""}</h2>${stamm}${erm}${p.semester.map(sem).join("")}${bef}</section>`;
-    };
-    const unterschrift = `<div class="sign"><div>Ort, Datum</div><div>Für das Dekanat</div></div>`;
-    return `<div class="doku${seiteJePerson ? " seite" : ""}">${kopf}${ueb}${ermUeb}${unterschrift}${d.personen.map(person).join("")}</div>`;
-  }
-  function dokuDatei(d, opts = {}) {
-    return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dokumentation Lehrverpflichtung § 18 LVVO – Studienjahr ${sjLabel(d.w)}</title>
-<style>body{margin:12mm;background:#fff}${DOKU_CSS}</style></head><body>${dokuHtml(d, opts)}</body></html>`;
+    $("#fsGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
+    const beendet = alle.filter((z) => z.stand === "beendet").length, zeigeAlte = $("#fsAlte").checked;
+    const rang = ["laeuft", "ohne", "geplant", "beendet"];
+    const zeilen2 = alle.filter((z) => zeigeAlte || z.stand !== "beendet").sort((a, b) => rang.indexOf(a.stand) - rang.indexOf(b.stand) || clusterOf(a.r).localeCompare(clusterOf(b.r), "de") || a.r.name.localeCompare(b.r.name, "de") || a.e.row - b.e.row);
+    $("#fsListe").innerHTML = (!zeilen2.length ? '<p class="note">In der Auswahl sind keine laufenden oder geplanten Freistellungen eingetragen.</p>' : `<table><tr><th>Name</th><th>Cluster</th><th>Grund</th><th>Beschreibung</th><th class="n">LVS</th><th>von</th><th>bis</th><th>Stand</th></tr>${zeilen2.map(({ r, e, lvs: v, stand }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td title="${esc(e.grundRaw)}">${lbl(e.grund)}</td><td>${esc(e.text)}</td><td class="n">${nf(v)}${e.lvs == null ? ` <span class="note">(${nf(e.pct)} %)</span>` : ""}</td><td>${e.von == null ? "–" : fmtD(e.von)}</td><td>${e.bis == null ? "offen" : fmtD(e.bis)}</td><td><span class="pill ${STAND[stand][1]}"${stand === "ohne" ? ' title="Der Zeitraum läuft, die Person hat am Stichtag aber keine wirksame Regellehrverpflichtung."' : ""}>${STAND[stand][0]}</span></td></tr>`).join("")}</table>`) + (beendet && !zeigeAlte ? `<p class="note">${nf0.format(beendet)} beendete ${beendet === 1 ? "Freistellung ist" : "Freistellungen sind"} ausgeblendet.</p>` : "");
+    $$("#fsListe a[data-row]").forEach((a) => a.onclick = (ev) => {
+      ev.preventDefault();
+      showPerson(+a.dataset.row);
+    });
   }
 
   // src/js/personal/ansichten/lvvo.js
@@ -5001,12 +4973,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     sel.innerHTML = `<option value="today">heute (${fmtD(PS.today)})</option>` + Array.from({ length: 20 }, (_, j) => cur + 1 + j).map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
     sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "today";
     const D = sel.value === "today" ? PS.today : semStart(+sel.value);
-    fillClusterSelect($("#lvCluster"));
-    const cf = $("#lvCluster").value || null, lf = fillLabAuswahl("lvLab", cf, (r) => (!cf || clusterOf(r) === cf) && inContract(r, D));
-    const ef = fillElabAuswahl("lvElab", "lvElabCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && inContract(r, D));
-    const oef = fillOEAuswahl("lvOE", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && inContract(r, D));
-    const pf = fillProfAuswahl("lvProf", "lvProfCtl", (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef));
-    const inAuswahl = (r) => (!cf || clusterOf(r) === cf) && (!lf || labKey(r) === lf) && (!ef || elabOf(r) === ef) && (!oef || oeOf(r) === oef) && (!pf || profOf(r) === pf);
+    const A = einheitenAuswahl("lv", (r) => inContract(r, D)), { cf, lf, ef, oef, pf, inAuswahl } = A;
     const F = lvvoFassung(D), nf = (v) => nf1.format(v), lvs = (v) => nf(v) + " LVS";
     const hasDep = "deputat" in PS.colMap, hasErm = !!PS.raw.erm;
     $("#lvMissing").innerHTML = [
@@ -5018,12 +4985,10 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const act = used().filter((r) => inContract(r, D) && inAuswahl(r));
     const st = lvvoStats(act, D);
     const pctOfRegel = (v) => st.regel ? nf(r2(v / st.regel * 100)) + " %" : "–";
-    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${cf ? " · " + clusterTitel(cf) : pf || lf || ef || oef ? "" : " · ganze Fakultät"}${lf ? " · " + labTitel(lf, !cf) : ""}${ef ? " · " + typTitel("elab", ef) : ""}${oef ? " · " + oef : ""}${pf ? " · Professur " + pf : ""} · ${F.titel}, ${F.fassung}.${mitErm ? "" : " Genehmigte Freistellungen sind nicht berücksichtigt: Das Soll entspricht der Regellehrverpflichtung."}`;
-    const quoteTxt = st.p9Quote == null ? "–" : nf(st.p9Quote) + " %";
+    $("#lvSub").textContent = `Stand ${fmtD(D)}${sel.value === "today" ? "" : " (" + semLabel(+sel.value) + ")"}${A.titel} · ${F.titel}, ${F.fassung}.${mitErm ? "" : " Genehmigte Freistellungen sind nicht berücksichtigt: Das Soll entspricht der Regellehrverpflichtung."}`;
     $("#lvKpis").innerHTML = [
       ["Regellehrverpflichtung", lvs(st.regel), `Professuren und LfbA, anteilig nach VZÄ (${(st.byGruppe.prof || {}).n || 0} Professuren, ${((st.byGruppe.lfba20 || {}).n || 0) + ((st.byGruppe.lfba24 || {}).n || 0)} LfbA)`],
       ["Ermäßigungen", lvs(st.erm), `${pctOfRegel(st.erm)} der Regellehrverpflichtung${mitErm ? "" : ", nicht abgezogen"}`],
-      ["Quote § 9", quoteTxt, st.p9Quote == null ? "" : `${st.p9Quote > st.p9Grenze ? "⚠ über" : "✓ innerhalb"} der Grenze ${nf(st.p9Grenze)} % (hochschulweit; hier nur Fakultät)`],
       ["Soll Professuren und LfbA", lvs(st.soll), mitErm ? "Regellehrverpflichtung abzüglich Ermäßigungen" : "Regellehrverpflichtung ohne Abzug der Ermäßigungen"],
       ["Lehre der WiMi", lvs(st.wimi), `festgelegt (Deputat); Höchstlehrverpflichtung ${lvs(st.wimiHoechst)}`],
       ["Lehrverpflichtung gesamt", lvs(st.lehre), "LVS je Semester"]
@@ -5044,143 +5009,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       plugins: { tooltip: { mode: "index", filter: (x) => x.raw > 0, callbacks: { label: (c) => ` ${c.dataset.label}: ${lvs(c.raw)}` } } }
     } });
     const head = '<tr><th>Cluster</th><th class="n">Personen</th><th class="n">Regellehr­verpflichtung</th><th class="n">Ermäßigungen</th><th class="n">Soll Prof./LfbA</th><th class="n">Lehre WiMi</th><th class="n">Höchst WiMi</th><th class="n">Gesamt</th><th class="n">Quote § 9</th></tr>';
-    const row = (lbl2, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ""}><td>${lbl2}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? "–" : nf(o.p9Quote) + " %"}</td></tr>`;
+    const row = (lbl, o, cls_) => `<tr${cls_ ? ` class="${cls_}"` : ""}><td>${lbl}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf(o.regel)}</td><td class="n">${nf(o.erm)}</td><td class="n">${nf(o.soll)}</td><td class="n">${nf(o.wimi)}</td><td class="n">${nf(o.wimiHoechst)}</td><td class="n"><b>${nf(o.lehre)}</b></td><td class="n">${o.p9Quote == null ? "–" : nf(o.p9Quote) + " %"}</td></tr>`;
     $("#lvTable").innerHTML = `<table>${head}${cls.map((c) => row(clusterLink(c, D), cs[c])).join("")}${row(pf || lf || ef || oef ? "Auswahl gesamt" : cf ? "Cluster gesamt" : "Fakultät gesamt", st, "tot")}</table><p class="note">LVS je Semester. Soll = Regellehrverpflichtung (anteilig nach VZÄ) ${mitErm ? "abzüglich" : "ohne Abzug der"} Ermäßigungen. Lehre WiMi = Spalte „Deputat“; die LVVO nennt für WiMi nur eine Höchstlehrverpflichtung.</p>`;
-    const grRows = Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]);
-    const lbl = (k) => {
-      const g = F.gruende.find((x) => x.key === k);
-      return g ? `${esc(g.label)} <span class="note">${g.ref}</span>` : "Grund nicht erkannt";
-    };
-    $("#lvGrund").innerHTML = !grRows.length ? '<p class="note">Am Stichtag sind keine Ermäßigungen eingetragen.</p>' : `<table><tr><th>Grund</th><th class="n">LVS</th><th class="n">Anteil an der Regellehrverpflichtung</th></tr>${grRows.map(([k, v]) => `<tr><td>${lbl(k)}</td><td class="n">${nf(v)}</td><td class="n">${pctOfRegel(v)}</td></tr>`).join("")}<tr class="tot"><td>davon nach § 9</td><td class="n">${nf(st.ermP9)}</td><td class="n">${st.p9Quote == null ? "–" : nf(st.p9Quote) + " %"} <span class="note">(Grenze ${nf(st.p9Grenze)} %)</span></td></tr><tr class="tot"><td>Ermäßigungen gesamt</td><td class="n">${nf(st.erm)}</td><td class="n">${pctOfRegel(st.erm)}</td></tr></table><p class="note">${F.p9.ref}: Ermäßigungen nach § 9 hochschulweit höchstens ${F.p9.quote} % der Regellehrverpflichtungen, bis ${F.p9.quoteErweitert} % in dem Maß, in dem WiMi Lehre nach § 5 Abs. 2 erbringen (Auslegung: ${F.p9.quote} % + Lehre der WiMi in % der Regellehrverpflichtungen).</p>`;
     LV_LIST = { people: act.map((r) => ({ r, x: lvvo(r, D, { mitErm }) })).filter((o) => lvPflicht(o.x) > 5e-3), F, cf, D };
     drawLvPersons();
-    renderLehre(inAuswahl);
-    renderDokuAuswahl();
     const gr = Object.values(F.gruppen).filter((g) => g.art !== "keine");
     $("#lvRules").innerHTML = `<p class="note" style="margin-top:0">${esc(F.titel)} · ${esc(F.fassung)} · gültig ab ${fmtD(parseIso(F.gueltigAb))} · Quelle: <a href="${esc(F.quelle)}" target="_blank" rel="noopener">${esc(F.quelle)}</a></p><div class="layout-grid"><div><h3 class="layout-h">Lehrverpflichtung je Semester</h3><table class="layout">${gr.map((g) => `<tr><td>${esc(g.label)}</td><td>${g.lvs} LVS ${g.art === "regel" ? "(Regel)" : "(höchstens)"} · ${g.ref}</td></tr>`).join("")}<tr><td>Teilzeit</td><td>anteilig nach VZÄ · § 2 Abs. 3</td></tr></table></div><div><h3 class="layout-h">Ermäßigungen</h3><table class="layout">${F.gruende.map((g) => `<tr><td>${esc(g.label)}</td><td>${g.maxPct ? `bis ${g.maxPct} % · ` : ""}${g.ref}</td></tr>`).join("")}<tr><td>Je Professur nach § 9</td><td>höchstens ${F.p9.profMax} LVS, für Forschung/Entwicklung/Transfer ${F.p9.profMaxForschung} LVS · ${F.p9.ref}</td></tr></table></div></div><p class="note">Annahmen dieser Auswertung: LfbA ab E13/A13 gehören zum zweiten Einstiegsamt (20 LVS), darunter 24 LVS. Befristete WiMi werden als „auch zur Weiterqualifikation beschäftigt“ gewertet (höchstens 4 LVS), unbefristete mit höchstens 8 LVS. Abweichungen lassen sich je Person in der Spalte „LVVO-Gruppe“ eintragen (Professur, LfbA 20, LfbA 24, WiMi, WiMi Qualifikation, keine). Ermäßigungen in Prozent beziehen sich auf die anteilige Lehrverpflichtung der Person.</p>`;
-  }
-  function renderLehre(inAuswahl) {
-    const sems = [...new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.sem))].sort((a, b) => a - b);
-    const sel = $("#lvSem"), prev = sel.value;
-    if (!sems.length) {
-      sel.innerHTML = "";
-      $("#lvLehreKpis").innerHTML = "";
-      $("#lvKonto").innerHTML = `<p class="note">${PS.raw.lehre ? "Das Blatt „Lehre“ enthält keine gültigen Zeilen." : "Kein Blatt <b>Lehre</b> gefunden. Erwartete Spalten: Personalnummer, Semester (z. B. „WS 2026/27“), Veranstaltung, Art, SWS, optional Anteil, Anzahl und LVS."}</p>`;
-      return;
-    }
-    sel.innerHTML = sems.map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
-    const cur = semIdx(PS.today);
-    sel.value = sems.includes(+prev) ? prev : String(sems.includes(cur) ? cur : sems[sems.length - 1]);
-    const s = +sel.value, nf = (v) => nf1.format(v);
-    const list = used().filter((r) => !r.plan && inAuswahl(r));
-    const st = lehreStats(list, s);
-    const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
-    $("#lvLehreKpis").innerHTML = [
-      ["Personen mit Lehre", nf0.format(st.n), `${semLabel(s)}${s > cur ? " (geplant)" : s === cur ? " (laufend)" : ""}`],
-      ["Soll", nf(st.soll) + " LVS", "nach LVVO am Semesterbeginn"],
-      ["Gehalten", nf(st.ist) + " LVS", "angerechnet nach § 14, § 15"],
-      ["Saldo", sgn(st.saldo), "LVS im Semester"],
-      ["Zeitkonten", `${sgn(st.guthaben)} / ${sgn(st.fehlbetrag)}`, "Summe Guthaben / Fehlbeträge am Semesterende" + (st.verfallen ? ` · ${nf(st.verfallen)} LVS verfallen` : "")]
-    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
-    KT_LIST = { ps: st.personen, st };
-    drawKonto();
-  }
-  function zeitkontoCsv() {
-    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"', n = (v) => v == null ? "" : nf1.format(v);
-    const head = [
-      "Personalnummer",
-      "Name",
-      "Vorname",
-      "Cluster",
-      "LVVO-Gruppe",
-      "Semester",
-      "Regellehrverpflichtung (LVS)",
-      "Ermäßigungen (LVS)",
-      "Ermäßigungsgründe",
-      "Soll (LVS)",
-      "Lehre (LVS)",
-      "Betreuung (LVS)",
-      "Gehalten (LVS)",
-      "Saldo (LVS)",
-      "Übertrag (LVS)",
-      "Konto Anfang (LVS)",
-      "Konto Ende (LVS)",
-      "verfallen (LVS)",
-      "Hinweise",
-      "Lehrveranstaltungen"
-    ];
-    const lines = [head.map(q).join(";")];
-    const rs = used().filter((r) => !r.plan && zeitkonto(r)).sort((a2, b) => clusterOf(a2).localeCompare(clusterOf(b), "de") || a2.name.localeCompare(b.name, "de"));
-    for (const r of rs) for (const e of zeitkonto(r).semester) {
-      const x = lvvo(r, semStart(e.sem)), F = x.F;
-      const gr = x.erm.map((m) => `${(F.gruende.find((g) => g.key === m.grund) || { kurz: m.e.grundRaw }).kurz} ${n(m.lvs)}`).join(", ");
-      const hinweise = [e.ohneEintrag ? "keine Lehre eingetragen" : "", e.unterHaelfte && !e.ohneEintrag ? "unter der Hälfte" : "", e.fehlbetragZuHoch ? "Fehlbetrag zu hoch" : "", e.betreuungGekappt ? "Betreuung gekappt (§ 15)" : ""].filter(Boolean).join(", ");
-      const lv = e.zeilen.map((t) => `${t.titel || "(ohne Titel)"} (${t.artRaw || "Art ?"}${t.sws != null ? ", " + n(t.sws) + " SWS" : ""}${t.anteil !== 1 ? ", Anteil " + n(t.anteil * 100) + " %" : ""}${t.anzahl !== 1 ? ", " + n(t.anzahl) + "×" : ""}: ${n(t.lvs)} LVS)`).join(" | ");
-      lines.push([
-        r.pnr,
-        r.name,
-        r.vorname,
-        clusterOf(r),
-        e.gruppe.label,
-        semLabel(e.sem),
-        n(e.regelLvs),
-        n(x.ermSum),
-        gr,
-        n(e.soll),
-        n(e.lehre),
-        n(e.betreuung),
-        n(e.ist),
-        n(e.saldo),
-        n(e.uebertrag),
-        n(e.anfang),
-        n(e.ende),
-        n(e.verfallen),
-        hinweise,
-        lv
-      ].map(q).join(";"));
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
-    a.download = "Zeitkonto_LVVO.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
-  }
-  var DK = null;
-  function renderDokuAuswahl() {
-    const sel = $("#dkJahr"), prev = sel.value, jahre = studienjahre();
-    sel.innerHTML = jahre.map((w2) => `<option value="${w2}">${sjLabel(w2)}${w2 === sjStart(semIdx(PS.today)) ? " (laufend)" : ""}</option>`).join("");
-    const lauf = sjStart(semIdx(PS.today)), fertig = jahre.find((w2) => w2 < lauf);
-    sel.value = jahre.includes(+prev) ? prev : String(fertig ?? lauf);
-    fillClusterSelect($("#dkCluster"));
-    const w = +sel.value;
-    $("#dkInfo").textContent = !PS.raw.lehre ? "Hinweis: Es gibt kein Blatt „Lehre“ – der Bericht enthält dann nur Soll und Ermäßigungen, keine gehaltene Lehre." : w >= lauf ? `Das Studienjahr ${sjLabel(w)} ist noch nicht abgeschlossen; die Dokumentation ist vorläufig.` : "";
-  }
-  function showDoku() {
-    const w = +$("#dkJahr").value, cluster = $("#dkCluster").value || null;
-    const now = /* @__PURE__ */ new Date(), erstellt = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}.${now.getFullYear()}`;
-    DK = { daten: dokuDaten(w, { cluster }), opts: { seiteJePerson: $("#dkSeite").checked, erstellt: erstellt + (PS.isDemo ? " · DEMO, fiktive Daten" : "") } };
-    $("#dkBody").innerHTML = `<style>${DOKU_CSS}</style>` + dokuHtml(DK.daten, DK.opts);
-    $("#dkOverlay").classList.remove("hidden");
-    document.body.classList.add("dk-open");
-    document.body.style.overflow = "hidden";
-  }
-  function closeDoku() {
-    $("#dkOverlay").classList.add("hidden");
-    document.body.classList.remove("dk-open");
-    document.body.style.overflow = "";
-    $("#dkBody").innerHTML = "";
-    DK = null;
-  }
-  function printDoku() {
-    window.print();
-  }
-  function saveDoku() {
-    if (!DK) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([dokuDatei(DK.daten, DK.opts)], { type: "text/html;charset=utf-8" }));
-    a.download = `Dokumentation_LVVO_18_Studienjahr_${sjLabel(DK.daten.w).replace("/", "-")}${DK.daten.cluster ? "_" + DK.daten.cluster.replace(/[^\wäöüÄÖÜß-]+/g, "_") : ""}.html`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
   }
   var lvDiff = (x) => x.deputat == null ? null : x.gruppe.art === "regel" ? r2(x.deputat - x.sollLvvo) : x.gruppe.art === "hoechst" && x.deputat > x.basis + 5e-3 ? r2(x.deputat - x.basis) : null;
   var lvCols = () => {
@@ -5273,57 +5107,6 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       e.preventDefault();
       const [c, oe] = decodeURIComponent(a.dataset.lvoe).split("\0");
       E.zeige(c, oe, D);
-    });
-  }
-  var ktFlags = (e) => [
-    e.ohneEintrag && "keine Lehre eingetragen",
-    e.unterHaelfte && !e.ohneEintrag && "unter der Hälfte",
-    e.fehlbetragZuHoch && "Fehlbetrag zu hoch",
-    e.verfallen && `${nf1.format(e.verfallen)} verfallen`,
-    e.betreuungGekappt && "Betreuung gekappt",
-    e.uebertrag && `Übertrag ${nf1.format(e.uebertrag)}`
-  ].filter(Boolean);
-  var KT_COLS = [
-    ["name", "Name", (o) => [o.r.name, o.r.vorname].filter(Boolean).join(", ")],
-    ["cluster", "Cluster", (o) => clusterKurz(clusterOf(o.r))],
-    ["gruppe", "LVVO-Gruppe", (o) => o.e.gruppe.label],
-    ["soll", "Soll", (o) => o.e.soll, true],
-    ["lehre", "Lehre", (o) => o.e.lehre, true],
-    ["betreuung", "Betreuung", (o) => o.e.betreuung, true],
-    ["ist", "Gehalten", (o) => o.e.ist, true],
-    ["saldo", "Saldo", (o) => o.e.saldo, true],
-    ["anfang", "Konto Anfang", (o) => o.e.anfang ?? null, true],
-    ["ende", "Konto Ende", (o) => o.e.ende ?? null, true],
-    ["hinweise", "Hinweise", (o) => ktFlags(o.e).length || null, true]
-    // nach Zahl der Hinweise; ohne Hinweis am Ende
-  ];
-  var KT_LIST = { ps: [], st: null };
-  var KT_SORT = { key: null, dir: 1 };
-  function setKtSort(k) {
-    toggleSort(KT_SORT, k);
-  }
-  function sortKonto(ps, key = KT_SORT.key, dir = KT_SORT.dir) {
-    const base = (a, b) => clusterOf(a.r).localeCompare(clusterOf(b.r), "de") || a.r.name.localeCompare(b.r.name, "de") || a.r.vorname.localeCompare(b.r.vorname, "de");
-    return sortByCols(ps, KT_COLS, key, dir, base);
-  }
-  function drawKonto() {
-    const { ps, st } = KT_LIST, nf = (v) => nf1.format(v);
-    if (!st) return;
-    if (!ps.length) {
-      $("#lvKonto").innerHTML = '<p class="note">Im gewählten Semester und Cluster ist keine Lehre eingetragen.</p>';
-      return;
-    }
-    const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
-    const k = (v) => v == null ? '<span class="note">–</span>' : sgn(v);
-    const pill = (t) => `<span class="pill ${/verfallen|Übertrag/.test(t) ? /verfallen/.test(t) ? "sev-I" : "" : "sev-W"}">${esc(t)}</span>`;
-    $("#lvKonto").innerHTML = `<table>${sortHead(KT_COLS, KT_SORT)}` + sortKonto(ps).map(({ r, e }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td><td class="n">${nf(e.soll)}</td><td class="n">${nf(e.lehre)}</td><td class="n">${nf(e.betreuung)}</td><td class="n"><b>${nf(e.ist)}</b></td><td class="n">${sgn(e.saldo)}</td><td class="n">${k(e.anfang)}</td><td class="n">${k(e.ende)}</td><td>${ktFlags(e).map(pill).join(" ")}</td></tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td><td class="n">${nf(st.soll)}</td><td class="n">${nf(sumR(ps, (o) => o.e.lehre))}</td><td class="n">${nf(sumR(ps, (o) => o.e.betreuung))}</td><td class="n">${nf(st.ist)}</td><td class="n">${sgn(st.saldo)}</td><td></td><td></td><td></td></tr></table><p class="note">LVS je Semester. Konto nur für Professuren und LfbA (Regellehrverpflichtung); bei WiMi wird die gehaltene Lehre mit dem Deputat verglichen. Klick auf eine Spaltenüberschrift sortiert, erneuter Klick kehrt die Richtung um; Klick auf den Namen zeigt das Zeitkonto über alle Semester.</p>`;
-    $$("#lvKonto th.sortable").forEach((th) => th.onclick = () => {
-      setKtSort(th.dataset.k);
-      drawKonto();
-    });
-    $$("#lvKonto a[data-row]").forEach((a) => a.onclick = (ev) => {
-      ev.preventDefault();
-      showPerson(+a.dataset.row);
     });
   }
 
@@ -5576,6 +5359,372 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     const byC = {};
     PS.students.forEach((s) => (byC[s.cluster || "(ohne Cluster)"] = byC[s.cluster || "(ohne Cluster)"] || []).push(s));
     $("#stTable").innerHTML = `<table><tr><th>Studiengang</th><th class="n">Studierende</th><th style="width:40%"></th></tr>` + Object.keys(byC).sort((a, b) => a.localeCompare(b, "de")).map((c) => `<tr class="tot"><td>${esc(c)}</td><td class="n">${nf0.format(byC[c].reduce((t, s) => t + (s.n || 0), 0))}</td><td></td></tr>` + byC[c].map((s) => `<tr><td style="padding-left:18px">${esc(s.sg)}</td><td class="n">${s.n != null ? nf0.format(s.n) : "–"}</td><td><span class="bar-inline" style="width:${(s.n || 0) / maxN * 100}%"></span></td></tr>`).join("")).join("") + "</table>";
+  }
+
+  // src/js/personal/doku.js
+  var sjStart = (s) => s % 2 ? s : s - 1;
+  var sjLabel = (w) => {
+    const y = Math.floor(w / 2);
+    return `${y}/${String((y + 1) % 100).padStart(2, "0")}`;
+  };
+  function studienjahre() {
+    const ws = /* @__PURE__ */ new Set([sjStart(semIdx(PS.today))]);
+    for (const t of PS.teaching || []) if (t.ok) ws.add(sjStart(t.sem));
+    return [...ws].sort((a, b) => b - a);
+  }
+  var BEFUND = /^(LVVO|Deputat|Ermäßigung|Lehre|Zeitkonto|Betreuung|Lehrperson ohne Deputat)/;
+  function dokuDaten(w, { cluster = null } = {}) {
+    const sems = [w, w + 1], von = semStart(w), bis = semEnd(w + 1);
+    const F = lvvoFassung(von);
+    const overlaps = (a, b, x, y) => (a == null || a <= y) && (b == null || b >= x);
+    const mitLehre = new Set((PS.teaching || []).filter((t) => t.ok && sems.includes(t.sem)).map((t) => t.pk));
+    const gesehen = /* @__PURE__ */ new Set(), personen = [];
+    for (const r of usedBase()) {
+      if (cluster && clusterOf(r) !== cluster) continue;
+      if (!overlaps(r.beginn, r.ende, von, bis)) continue;
+      const gr = lvvoGruppe(r), g = F.gruppen[gr.key];
+      if (g.art === "keine" && !mitLehre.has(r.pk)) continue;
+      const zweit = gesehen.has(r.pk);
+      gesehen.add(r.pk);
+      const k = zweit ? null : zeitkonto(r);
+      const semester = sems.map((s) => {
+        const D = semStart(s), imVertrag = overlaps(r.beginn, r.ende, D, semEnd(s));
+        const x = lvvo(r, D), L = zweit ? { ist: 0, lehre: 0, betreuung: 0, betreuungRoh: 0, betreuungGekappt: false, uebertrag: 0, zeilen: [] } : lehreIst(r, s);
+        const e = k ? k.semester.find((q) => q.sem === s) || null : null;
+        const soll = x.gruppe.art === "regel" ? x.soll : x.soll ?? 0;
+        const hinweise = [];
+        if (imVertrag && soll > 0 && !L.zeilen.filter((t) => !(F.lehrarten.find((a) => a.key === t.art) || {}).uebertrag).length) hinweise.push("keine Lehre erfasst");
+        if (e && e.unterHaelfte && L.zeilen.length) hinweise.push("weniger als die Hälfte des Solls (§ 11)");
+        if (e && e.fehlbetragZuHoch) hinweise.push("Fehlbetrag über der Regellehrverpflichtung (§ 11 Abs. 3)");
+        if (e && e.verfallen) hinweise.push(`${nf2.format(e.verfallen)} LVS Guthaben verfallen (§ 11 Abs. 3)`);
+        if (L.betreuungGekappt) hinweise.push(`Betreuung ${nf2.format(L.betreuungRoh)} LVS, angerechnet ${nf2.format(L.betreuung)} LVS (§ 15)`);
+        if (x.gruppe.art === "hoechst" && soll > x.basis + 5e-3) hinweise.push("Deputat über der Höchstlehrverpflichtung (§ 5 Abs. 2)");
+        if (!imVertrag) hinweise.push("kein Vertrag in diesem Semester");
+        return {
+          sem: s,
+          label: semLabel(s),
+          imVertrag,
+          x,
+          soll,
+          L,
+          konto: e,
+          hinweise,
+          saldo: r2(L.ist - soll)
+        };
+      });
+      const ermaessigungen = (PS.reductions || []).filter((e) => e.pk === r.pk && !e.lvsErr && !e.pctErr && !e.vonErr && !e.bisErr && (e.lvs != null || e.pct != null) && overlaps(e.von, e.bis, von, bis)).map((e) => ({ e, grund: F.gruende.find((q) => q.key === e.grund) || null }));
+      const befunde = zweit ? [] : PS.issues.filter((i) => i.pk === r.pk && BEFUND.test(i.check));
+      personen.push({
+        r,
+        gruppe: g,
+        gruppeQuelle: gr.quelle,
+        annahme: gr.annahme,
+        cluster: clusterOf(r),
+        semester,
+        ermaessigungen,
+        befunde,
+        weitererVertrag: zweit,
+        soll: sumR(semester, (q) => q.soll),
+        ist: sumR(semester, (q) => q.L.ist),
+        saldo: sumR(semester, (q) => q.saldo),
+        kontoEnde: semester[1].konto ? semester[1].konto.ende : semester[0].konto ? semester[0].konto.ende : null,
+        befreiung: ermaessigungen.some((q) => q.grund && q.grund.key === "befreiung"),
+        auffaellig: semester.some((q) => q.hinweise.length && q.imVertrag) || befunde.some((i) => i.sev !== "I")
+      });
+    }
+    const ord = Object.keys(F.gruppen);
+    personen.sort((a, b) => a.cluster.localeCompare(b.cluster, "de") || ord.indexOf(lvvoGruppe(a.r).key) - ord.indexOf(lvvoGruppe(b.r).key) || a.r.name.localeCompare(b.r.name, "de") || a.r.vorname.localeCompare(b.r.vorname, "de"));
+    const grundSummen = {};
+    for (const p of personen) for (const q of p.semester) for (const e of q.x.erm) {
+      const key = e.grund || "unbekannt";
+      (grundSummen[key] = grundSummen[key] || [0, 0])[q.sem - w] = r2((grundSummen[key][q.sem - w] || 0) + e.lvs);
+    }
+    return {
+      w,
+      sems,
+      von,
+      bis,
+      F,
+      cluster,
+      personen,
+      grundSummen,
+      summen: sems.map((s, i) => ({ sem: s, soll: sumR(personen, (p) => p.semester[i].soll), ist: sumR(personen, (p) => p.semester[i].L.ist), saldo: sumR(personen, (p) => p.semester[i].saldo) })),
+      mitLehre: personen.filter((p) => p.semester.some((q) => q.L.zeilen.length)).length,
+      auffaellig: personen.filter((p) => p.auffaellig).length
+    };
+  }
+  var DOKU_CSS = `
+.doku{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;font-size:11pt;line-height:1.4;max-width:190mm;margin:0 auto;background:#fff}
+.doku h1{font-size:17pt;margin:0 0 4pt}.doku h2{font-size:13pt;margin:16pt 0 4pt}.doku h3{font-size:11pt;margin:10pt 0 3pt}
+.doku .meta{color:#444;font-size:9.5pt;margin:0 0 8pt}.doku .note{color:#555;font-size:9pt}
+.doku table{border-collapse:collapse;width:100%;margin:3pt 0 6pt;font-size:9.5pt}
+.doku th,.doku td{border-bottom:1px solid #ccc;padding:2.5pt 4pt;text-align:left;vertical-align:top}
+.doku th{border-bottom:1.5px solid #333;font-weight:600}.doku td.n,.doku th.n{text-align:right;white-space:nowrap}
+.doku tr.sum td{font-weight:700;border-top:1.5px solid #333}
+.doku .person{break-inside:avoid-page;margin-top:14pt;padding-top:6pt;border-top:2px solid #333}
+.doku.seite .person{break-before:page;border-top:0;margin-top:0;padding-top:0}
+.doku dl{display:grid;grid-template-columns:44mm 1fr;gap:1pt 8pt;margin:4pt 0;font-size:10pt}.doku dt{color:#444}.doku dd{margin:0}
+.doku .w{color:#9a5b00}.doku .e{color:#b3261e}.doku .ok{color:#1b6e3a}
+.doku .sign{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:22mm;font-size:9.5pt}.doku .sign div{border-top:1px solid #333;padding-top:2pt}
+@page{size:A4;margin:16mm 14mm}
+`;
+  var dkNum = (v) => v == null ? "–" : nf2.format(v);
+  var dkSig = (v) => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + nf2.format(Math.abs(v));
+  function dokuHtml(d, { seiteJePerson = true, erstellt = "", fakultaet = "Fakultät IuI" } = {}) {
+    const F = d.F, [ws, ss] = d.sems, lbl = (q) => esc(q.label);
+    const grundLbl = (k) => {
+      const g = F.gruende.find((q) => q.key === k);
+      return g ? `${esc(g.label)} <span class="note">(${g.ref})</span>` : "Grund nicht erkannt";
+    };
+    const kopf = `<h1>Dokumentation der Lehrverpflichtung nach § 18 LVVO</h1>
+    <p class="meta">${esc(fakultaet)}${d.cluster ? " · " + esc(clusterTitel(d.cluster)) : ""} · Studienjahr ${sjLabel(d.w)} (${semLabel(ws)} und ${semLabel(ss)}, ${fmtD(d.von)}–${fmtD(d.bis)})<br>
+    Rechtsgrundlage: ${esc(F.titel)}, ${esc(F.fassung)}${erstellt ? " · erstellt " + esc(erstellt) : ""}</p>`;
+    const ueb = `<h2>Übersicht</h2>
+    <p>${d.personen.length} Lehrpersonen, davon ${d.mitLehre} mit erfasster Lehre; ${d.auffaellig ? `<span class="w">${d.auffaellig} mit Hinweisen</span>` : "keine mit Hinweisen"}.</p>
+    <table><tr><th>Name</th><th>Cluster</th><th>Gruppe</th><th class="n">Soll<br>${semLabel(ws)}</th><th class="n">Ist<br>${semLabel(ws)}</th><th class="n">Soll<br>${semLabel(ss)}</th><th class="n">Ist<br>${semLabel(ss)}</th><th class="n">Saldo</th><th class="n">Zeit&shy;konto</th><th></th></tr>
+    ${d.personen.map((p) => `<tr><td>${esc([p.r.name, p.r.vorname].filter(Boolean).join(", "))}${p.weitererVertrag ? ' <span class="note">(weiterer Vertrag)</span>' : ""}</td><td>${esc(p.cluster)}</td><td>${esc(p.gruppe.label)}</td>
+      <td class="n">${dkNum(p.semester[0].soll)}</td><td class="n">${dkNum(p.semester[0].L.ist)}</td><td class="n">${dkNum(p.semester[1].soll)}</td><td class="n">${dkNum(p.semester[1].L.ist)}</td>
+      <td class="n">${dkSig(p.saldo)}</td><td class="n">${p.kontoEnde == null ? "–" : dkSig(p.kontoEnde)}</td><td>${p.auffaellig ? '<span class="w" title="Hinweise im Einzelnachweis">⚠</span>' : p.semester.some((q) => q.L.zeilen.length) ? '<span class="ok">✓</span>' : ""}</td></tr>`).join("")}
+    <tr class="sum"><td>Summe</td><td></td><td></td><td class="n">${dkNum(d.summen[0].soll)}</td><td class="n">${dkNum(d.summen[0].ist)}</td><td class="n">${dkNum(d.summen[1].soll)}</td><td class="n">${dkNum(d.summen[1].ist)}</td><td class="n">${dkSig(r2(d.summen[0].saldo + d.summen[1].saldo))}</td><td></td><td></td></tr></table>
+    <p class="note">LVS je Semester. Soll: Regellehrverpflichtung nach § 5 Abs. 1, anteilig nach VZÄ, abzüglich Ermäßigungen, jeweils am Semesterbeginn; bei WiMi das festgelegte Deputat (Höchstlehrverpflichtung nach § 5 Abs. 2). Ist: angerechnete Lehre nach §§ 13–15. Zeitkonto: Stand am Ende des Studienjahres (§ 11 Abs. 3). ⚠ = Hinweise im Einzelnachweis, ✓ = Lehre erfasst und ohne Hinweise.</p>`;
+    const gr = Object.entries(d.grundSummen);
+    const ermUeb = `<h3>Ermäßigungen und Freistellungen nach Grund</h3>` + (!gr.length ? "<p>Keine.</p>" : `<table><tr><th>Grund</th><th class="n">${semLabel(ws)}</th><th class="n">${semLabel(ss)}</th></tr>${gr.map(([k, v]) => `<tr><td>${grundLbl(k)}</td><td class="n">${dkNum(v[0] || 0)}</td><td class="n">${dkNum(v[1] || 0)}</td></tr>`).join("")}</table>`);
+    const person = (p) => {
+      const r = p.r;
+      const stamm = `<dl><dt>Personalnummer</dt><dd>${esc(r.pnr)}</dd><dt>Mitarbeiterkreis</dt><dd>${esc(r.kreis)}${r.tarif ? " · " + esc(r.tarif) : ""}</dd>
+      <dt>Cluster${zeigt("oe") ? " / SAP-OE" : ""}</dt><dd>${esc(p.cluster)}${r.oe && zeigt("oe") ? " · " + esc(r.oe) : ""}</dd><dt>Vertrag</dt><dd>${r.beginn != null ? fmtD(r.beginn) : "ohne Beginn"} – ${r.ende != null ? fmtD(r.ende) : "unbefristet"} · ${dkNum(r.vz)} VZÄ${r.ruht != null ? ` · ruht ${r.ruheVz != null ? "teilweise " : ""}bis ${fmtD(r.ruht)}` : ""}</dd>
+      <dt>Gruppe nach LVVO</dt><dd>${esc(p.gruppe.label)}: ${p.gruppe.art === "regel" ? `Regellehrverpflichtung ${p.gruppe.lvs} LVS` : p.gruppe.art === "hoechst" ? `Höchstlehrverpflichtung ${p.gruppe.lvs} LVS` : "keine Lehrverpflichtung"} (${p.gruppe.ref})${p.gruppeQuelle === "Spalte" ? " – laut Tabelle" : ""}${p.annahme ? ` – <span class="w">${esc(p.annahme)}</span>` : ""}</dd></dl>`;
+      const erm = p.ermaessigungen.length ? `<h3>Ermäßigungen, Freistellungen, Befreiung</h3><table><tr><th>Grund</th><th>Beschreibung</th><th>Rechtsgrundlage</th><th class="n">Umfang</th><th>Zeitraum</th></tr>` + p.ermaessigungen.map(({ e, grund }) => `<tr><td>${esc(e.grundRaw || "–")}</td><td class="note">${esc(e.text || "")}</td><td>${grund ? esc(grund.ref) : '<span class="w">nicht zugeordnet</span>'}</td><td class="n">${e.lvs != null ? dkNum(e.lvs) + " LVS" : dkNum(e.pct) + " %"}</td><td>${e.von != null ? fmtD(e.von) : "offen"} – ${e.bis != null ? fmtD(e.bis) : "offen"}</td></tr>`).join("") + "</table>" : "";
+      const sem = (q) => {
+        const x = q.x, zeilen2 = q.L.zeilen;
+        const art = (t) => F.lehrarten.find((a) => a.key === t.art) || {};
+        const lv = zeilen2.length ? `<table><tr><th>Lehrveranstaltung</th><th>Art</th><th class="n">SWS</th><th class="n">Faktor</th><th class="n">Anteil</th><th class="n">Anzahl</th><th class="n">LVS</th><th>Grundlage</th></tr>` + zeilen2.map((t) => `<tr><td>${esc(t.titel || "–")}</td><td>${esc(t.artRaw || "–")}</td><td class="n">${t.sws == null ? "–" : dkNum(t.sws)}</td><td class="n">${t.lvsEin != null ? "–" : dkNum(t.faktor)}</td><td class="n">${t.anteil === 1 ? "" : dkNum(t.anteil * 100) + " %"}</td><td class="n">${t.anzahl === 1 ? "" : dkNum(t.anzahl) + "×"}</td><td class="n">${dkNum(t.lvs)}</td><td class="note">${t.lvsEin != null ? "LVS eingetragen" : art(t).uebertrag ? "Übertrag, § 11 Abs. 3" : t.nichtAnwesend ? "§ 14 Abs. 2" : esc(art(t).ref || "Art nicht erkannt, Faktor 1")}${t.anteil !== 1 ? ", § 14 Abs. 3" : ""}${t.anzahl !== 1 ? ", § 13 Abs. 5" : ""}</td></tr>`).join("") + "</table>" : `<p class="note">${q.imVertrag && q.soll > 0 ? '<span class="w">Keine Lehre erfasst.</span>' : "Keine Lehre erfasst."}</p>`;
+        const erml = x.erm.length ? x.erm.map((e) => `${esc((F.gruende.find((g) => g.key === e.grund) || { kurz: e.e.grundRaw }).kurz)} ${dkNum(e.lvs)}`).join(", ") : "";
+        const rechnung = x.gruppe.art === "regel" ? `${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS${x.ermSum ? ` − Ermäßigungen ${dkNum(x.ermSum)} LVS (${erml})` : ""} = <b>${dkNum(q.soll)} LVS</b>` : x.gruppe.art === "hoechst" ? `festgelegtes Deputat <b>${dkNum(q.soll)} LVS</b> (höchstens ${x.gruppe.lvs} LVS × ${dkNum(x.anteil)} VZÄ = ${dkNum(x.basis)} LVS)` : "keine Lehrverpflichtung";
+        const k = q.konto;
+        return `<h3>${lbl(q)}</h3><dl><dt>Soll</dt><dd>${rechnung}</dd>
+        <dt>Ist</dt><dd>Lehre ${dkNum(q.L.lehre)} LVS${q.L.betreuungRoh ? ` + Betreuung ${dkNum(q.L.betreuung)} LVS${q.L.betreuungGekappt ? ` (von ${dkNum(q.L.betreuungRoh)}, höchstens ${F.betreuungMax.lvs} LVS nach § 15)` : ""}` : ""} = <b>${dkNum(q.L.ist)} LVS</b> · Saldo ${dkSig(q.saldo)} LVS</dd>
+        ${k && k.ende != null ? `<dt>Zeitkonto (§ 11 Abs. 3)</dt><dd>Anfang ${dkSig(k.anfang)}${k.uebertrag ? ` (inkl. Übertrag ${dkNum(k.uebertrag)})` : ""} · Ende ${dkSig(k.ende)} LVS${k.verfallen ? ` · ${dkNum(k.verfallen)} LVS verfallen (Kappung ${dkNum(k.kappung)})` : ""}</dd>` : ""}
+        ${q.hinweise.length ? `<dt>Hinweise</dt><dd class="w">${q.hinweise.map(esc).join("; ")}</dd>` : ""}</dl>${lv}`;
+      };
+      const bef = p.befunde.length ? `<h3>Befunde der Datenprüfung <span class="note">(Stand ${fmtD(PS.today)})</span></h3><ul>${p.befunde.map((i) => `<li class="${i.sev === "E" ? "e" : i.sev === "W" ? "w" : ""}">${esc(i.check)}: ${esc(i.msg)}</li>`).join("")}</ul>` : "";
+      return `<section class="person"><h2>${esc([r.vorname, r.name].filter(Boolean).join(" "))}${p.weitererVertrag ? ' <span class="note">(weiterer Vertrag; Lehre siehe ersten Vertrag)</span>' : ""}</h2>${stamm}${erm}${p.semester.map(sem).join("")}${bef}</section>`;
+    };
+    const unterschrift = `<div class="sign"><div>Ort, Datum</div><div>Für das Dekanat</div></div>`;
+    return `<div class="doku${seiteJePerson ? " seite" : ""}">${kopf}${ueb}${ermUeb}${unterschrift}${d.personen.map(person).join("")}</div>`;
+  }
+  function dokuDatei(d, opts = {}) {
+    return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dokumentation Lehrverpflichtung § 18 LVVO – Studienjahr ${sjLabel(d.w)}</title>
+<style>body{margin:12mm;background:#fff}${DOKU_CSS}</style></head><body>${dokuHtml(d, opts)}</body></html>`;
+  }
+
+  // src/js/personal/ansichten/zeitkonto.js
+  function renderKonto() {
+    const mitLehre = new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.pk));
+    const A = einheitenAuswahl("kt", (r) => mitLehre.has(r.pk));
+    renderDokuAuswahl();
+    const sems = [...new Set((PS.teaching || []).filter((t) => t.ok).map((t) => t.sem))].sort((a, b) => a - b);
+    const sel = $("#lvSem"), prev = sel.value;
+    $("#ktSub").textContent = sems.length ? `${semLabel(sems[0])} bis ${semLabel(sems[sems.length - 1])}${A.titel}. Grundlage ist das Blatt „Lehre“ der Personaldatei.` : "";
+    $("#ktDaten").classList.toggle("hidden", !sems.length);
+    if (!sems.length) {
+      sel.innerHTML = "";
+      ["#ktVerlauf", "#lvLehreKpis", "#lvKonto"].forEach((s2) => {
+        $(s2).innerHTML = "";
+      });
+      KT_LIST = { ps: [], st: null };
+      $("#ktFehlt").innerHTML = `ℹ ${PS.raw.lehre ? "Das Blatt „Lehre“ enthält keine gültigen Zeilen." : "Kein Blatt <b>Lehre</b> gefunden, deshalb gibt es noch keine Zeitkonten. Erwartete Spalten: Personalnummer, Semester (z. B. „WS 2026/27“), Veranstaltung, Art, SWS, optional Anteil, Anzahl und LVS."}`;
+      $("#ktFehlt").classList.remove("hidden");
+      return;
+    }
+    $("#ktFehlt").classList.add("hidden");
+    sel.innerHTML = sems.map((i) => `<option value="${i}">${semLabel(i)}</option>`).join("");
+    const cur = semIdx(PS.today);
+    sel.value = sems.includes(+prev) ? prev : String(sems.includes(cur) ? cur : sems[sems.length - 1]);
+    const s = +sel.value, nf = (v) => nf1.format(v);
+    const list = used().filter((r) => !r.plan && A.inAuswahl(r));
+    const st = lehreStats(list, s);
+    const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
+    $("#lvLehreKpis").innerHTML = [
+      ["Personen mit Lehre", nf0.format(st.n), `${semLabel(s)}${s > cur ? " (geplant)" : s === cur ? " (laufend)" : ""}`],
+      ["Soll", nf(st.soll) + " LVS", "nach LVVO am Semesterbeginn"],
+      ["Gehalten", nf(st.ist) + " LVS", "angerechnet nach § 14, § 15"],
+      ["Saldo", sgn(st.saldo), "LVS im Semester"],
+      ["Zeitkonten", `${sgn(st.guthaben)} / ${sgn(st.fehlbetrag)}`, "Summe Guthaben / Fehlbeträge am Semesterende" + (st.verfallen ? ` · ${nf(st.verfallen)} LVS verfallen` : "")]
+    ].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+    KT_LIST = { ps: st.personen, st };
+    drawKonto();
+    drawVerlauf(list, sems, cur);
+  }
+  function zeitkontoCsv() {
+    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"', n = (v) => v == null ? "" : nf1.format(v);
+    const head = [
+      "Personalnummer",
+      "Name",
+      "Vorname",
+      "Cluster",
+      "LVVO-Gruppe",
+      "Semester",
+      "Regellehrverpflichtung (LVS)",
+      "Ermäßigungen (LVS)",
+      "Ermäßigungsgründe",
+      "Soll (LVS)",
+      "Lehre (LVS)",
+      "Betreuung (LVS)",
+      "Gehalten (LVS)",
+      "Saldo (LVS)",
+      "Übertrag (LVS)",
+      "Konto Anfang (LVS)",
+      "Konto Ende (LVS)",
+      "verfallen (LVS)",
+      "Hinweise",
+      "Lehrveranstaltungen"
+    ];
+    const lines = [head.map(q).join(";")];
+    const rs = used().filter((r) => !r.plan && zeitkonto(r)).sort((a2, b) => clusterOf(a2).localeCompare(clusterOf(b), "de") || a2.name.localeCompare(b.name, "de"));
+    for (const r of rs) for (const e of zeitkonto(r).semester) {
+      const x = lvvo(r, semStart(e.sem)), F = x.F;
+      const gr = x.erm.map((m) => `${(F.gruende.find((g) => g.key === m.grund) || { kurz: m.e.grundRaw }).kurz} ${n(m.lvs)}`).join(", ");
+      const hinweise = [e.ohneEintrag ? "keine Lehre eingetragen" : "", e.unterHaelfte && !e.ohneEintrag ? "unter der Hälfte" : "", e.fehlbetragZuHoch ? "Fehlbetrag zu hoch" : "", e.betreuungGekappt ? "Betreuung gekappt (§ 15)" : ""].filter(Boolean).join(", ");
+      const lv = e.zeilen.map((t) => `${t.titel || "(ohne Titel)"} (${t.artRaw || "Art ?"}${t.sws != null ? ", " + n(t.sws) + " SWS" : ""}${t.anteil !== 1 ? ", Anteil " + n(t.anteil * 100) + " %" : ""}${t.anzahl !== 1 ? ", " + n(t.anzahl) + "×" : ""}: ${n(t.lvs)} LVS)`).join(" | ");
+      lines.push([
+        r.pnr,
+        r.name,
+        r.vorname,
+        clusterOf(r),
+        e.gruppe.label,
+        semLabel(e.sem),
+        n(e.regelLvs),
+        n(x.ermSum),
+        gr,
+        n(e.soll),
+        n(e.lehre),
+        n(e.betreuung),
+        n(e.ist),
+        n(e.saldo),
+        n(e.uebertrag),
+        n(e.anfang),
+        n(e.ende),
+        n(e.verfallen),
+        hinweise,
+        lv
+      ].map(q).join(";"));
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "Zeitkonto_LVVO.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
+  }
+  function kontoVerlauf(list) {
+    const gesehen = /* @__PURE__ */ new Set();
+    return list.map((r) => ({ r, k: zeitkonto(r) })).filter((o) => o.k && o.k.konto != null && !gesehen.has(o.r.pk) && gesehen.add(o.r.pk)).map(({ r, k }) => ({ r, konto: k.konto, ende: new Map(k.semester.filter((e) => e.ende != null).map((e) => [e.sem, e])) })).sort((a, b) => clusterOf(a.r).localeCompare(clusterOf(b.r), "de") || a.r.name.localeCompare(b.r.name, "de") || a.r.vorname.localeCompare(b.r.vorname, "de"));
+  }
+  function drawVerlauf(list, sems, cur) {
+    const ps = kontoVerlauf(list), nf = (v) => nf1.format(v);
+    if (!ps.length) {
+      $("#ktVerlauf").innerHTML = '<p class="note">In der Auswahl gibt es keine Professuren oder LfbA mit Einträgen im Blatt „Lehre“.</p>';
+      return;
+    }
+    const alle = Array.from({ length: sems[sems.length - 1] - sems[0] + 1 }, (_, i) => sems[0] + i);
+    const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
+    const zelle = (e) => !e ? '<td class="n">–</td>' : `<td class="n"${e.fehlbetragZuHoch || e.verfallen ? ` title="${e.verfallen ? `${nf(e.verfallen)} LVS über der Grenze von ${nf(e.kappung)} LVS verfallen` : `Fehlbetrag über ${nf(e.fehlGrenze)} LVS`}"` : ""}>${sgn(e.ende)}${e.fehlbetragZuHoch ? " ⚠" : e.verfallen ? " *" : ""}</td>`;
+    $("#ktVerlauf").innerHTML = `<table><tr><th>Name</th><th>Cluster</th><th>LVVO-Gruppe</th>${alle.map((s) => `<th class="n">${semLabel(s)}${s === cur ? " (laufend)" : s > cur ? " (geplant)" : ""}</th>`).join("")}</tr>` + ps.map(({ r, ende }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc([...ende.values()].pop().gruppe.label)}</td>${alle.map((s) => zelle(ende.get(s))).join("")}</tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td>${alle.map((s) => `<td class="n">${sgn(sumR(ps, (o) => o.ende.get(s)?.ende ?? 0))}</td>`).join("")}</tr></table>`;
+    $$("#ktVerlauf a[data-row]").forEach((a) => a.onclick = (ev) => {
+      ev.preventDefault();
+      showPerson(+a.dataset.row);
+    });
+  }
+  var DK = null;
+  function renderDokuAuswahl() {
+    const sel = $("#dkJahr"), prev = sel.value, jahre = studienjahre();
+    sel.innerHTML = jahre.map((w2) => `<option value="${w2}">${sjLabel(w2)}${w2 === sjStart(semIdx(PS.today)) ? " (laufend)" : ""}</option>`).join("");
+    const lauf = sjStart(semIdx(PS.today)), fertig = jahre.find((w2) => w2 < lauf);
+    sel.value = jahre.includes(+prev) ? prev : String(fertig ?? lauf);
+    fillClusterSelect($("#dkCluster"));
+    const w = +sel.value;
+    $("#dkInfo").textContent = !PS.raw.lehre ? "Hinweis: Es gibt kein Blatt „Lehre“ – der Bericht enthält dann nur Soll und Ermäßigungen, keine gehaltene Lehre." : w >= lauf ? `Das Studienjahr ${sjLabel(w)} ist noch nicht abgeschlossen; die Dokumentation ist vorläufig.` : "";
+  }
+  function showDoku() {
+    const w = +$("#dkJahr").value, cluster = $("#dkCluster").value || null;
+    const now = /* @__PURE__ */ new Date(), erstellt = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}.${now.getFullYear()}`;
+    DK = { daten: dokuDaten(w, { cluster }), opts: { seiteJePerson: $("#dkSeite").checked, erstellt: erstellt + (PS.isDemo ? " · DEMO, fiktive Daten" : "") } };
+    $("#dkBody").innerHTML = `<style>${DOKU_CSS}</style>` + dokuHtml(DK.daten, DK.opts);
+    $("#dkOverlay").classList.remove("hidden");
+    document.body.classList.add("dk-open");
+    document.body.style.overflow = "hidden";
+  }
+  function closeDoku() {
+    $("#dkOverlay").classList.add("hidden");
+    document.body.classList.remove("dk-open");
+    document.body.style.overflow = "";
+    $("#dkBody").innerHTML = "";
+    DK = null;
+  }
+  function printDoku() {
+    window.print();
+  }
+  function saveDoku() {
+    if (!DK) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([dokuDatei(DK.daten, DK.opts)], { type: "text/html;charset=utf-8" }));
+    a.download = `Dokumentation_LVVO_18_Studienjahr_${sjLabel(DK.daten.w).replace("/", "-")}${DK.daten.cluster ? "_" + DK.daten.cluster.replace(/[^\wäöüÄÖÜß-]+/g, "_") : ""}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1e3);
+  }
+  var ktFlags = (e) => [
+    e.ohneEintrag && "keine Lehre eingetragen",
+    e.unterHaelfte && !e.ohneEintrag && "unter der Hälfte",
+    e.fehlbetragZuHoch && "Fehlbetrag zu hoch",
+    e.verfallen && `${nf1.format(e.verfallen)} verfallen`,
+    e.betreuungGekappt && "Betreuung gekappt",
+    e.uebertrag && `Übertrag ${nf1.format(e.uebertrag)}`
+  ].filter(Boolean);
+  var KT_COLS = [
+    ["name", "Name", (o) => [o.r.name, o.r.vorname].filter(Boolean).join(", ")],
+    ["cluster", "Cluster", (o) => clusterKurz(clusterOf(o.r))],
+    ["gruppe", "LVVO-Gruppe", (o) => o.e.gruppe.label],
+    ["soll", "Soll", (o) => o.e.soll, true],
+    ["lehre", "Lehre", (o) => o.e.lehre, true],
+    ["betreuung", "Betreuung", (o) => o.e.betreuung, true],
+    ["ist", "Gehalten", (o) => o.e.ist, true],
+    ["saldo", "Saldo", (o) => o.e.saldo, true],
+    ["anfang", "Konto Anfang", (o) => o.e.anfang ?? null, true],
+    ["ende", "Konto Ende", (o) => o.e.ende ?? null, true],
+    ["hinweise", "Hinweise", (o) => ktFlags(o.e).length || null, true]
+    // nach Zahl der Hinweise; ohne Hinweis am Ende
+  ];
+  var KT_LIST = { ps: [], st: null };
+  var KT_SORT = { key: null, dir: 1 };
+  function setKtSort(k) {
+    toggleSort(KT_SORT, k);
+  }
+  function sortKonto(ps, key = KT_SORT.key, dir = KT_SORT.dir) {
+    const base = (a, b) => clusterOf(a.r).localeCompare(clusterOf(b.r), "de") || a.r.name.localeCompare(b.r.name, "de") || a.r.vorname.localeCompare(b.r.vorname, "de");
+    return sortByCols(ps, KT_COLS, key, dir, base);
+  }
+  function drawKonto() {
+    const { ps, st } = KT_LIST, nf = (v) => nf1.format(v);
+    if (!st) return;
+    if (!ps.length) {
+      $("#lvKonto").innerHTML = '<p class="note">Im gewählten Semester und Cluster ist keine Lehre eingetragen.</p>';
+      return;
+    }
+    const sgn = (v) => `<span class="${v < 0 ? "down" : "up"}">${v < 0 ? "−" : v > 0 ? "+" : ""}${nf(Math.abs(v))}</span>`;
+    const k = (v) => v == null ? '<span class="note">–</span>' : sgn(v);
+    const pill = (t) => `<span class="pill ${/verfallen|Übertrag/.test(t) ? /verfallen/.test(t) ? "sev-I" : "" : "sev-W"}">${esc(t)}</span>`;
+    $("#lvKonto").innerHTML = `<table>${sortHead(KT_COLS, KT_SORT)}` + sortKonto(ps).map(({ r, e }) => `<tr><td><a href="#" data-row="${r.row}">${esc([r.name, r.vorname].filter(Boolean).join(", "))}</a></td><td>${clusterKurzHtml(clusterOf(r))}</td><td>${esc(e.gruppe.label)}</td><td class="n">${nf(e.soll)}</td><td class="n">${nf(e.lehre)}</td><td class="n">${nf(e.betreuung)}</td><td class="n"><b>${nf(e.ist)}</b></td><td class="n">${sgn(e.saldo)}</td><td class="n">${k(e.anfang)}</td><td class="n">${k(e.ende)}</td><td>${ktFlags(e).map(pill).join(" ")}</td></tr>`).join("") + `<tr class="tot"><td>Summe</td><td></td><td></td><td class="n">${nf(st.soll)}</td><td class="n">${nf(sumR(ps, (o) => o.e.lehre))}</td><td class="n">${nf(sumR(ps, (o) => o.e.betreuung))}</td><td class="n">${nf(st.ist)}</td><td class="n">${sgn(st.saldo)}</td><td></td><td></td><td></td></tr></table><p class="note">LVS je Semester. Konto nur für Professuren und LfbA (Regellehrverpflichtung); bei WiMi wird die gehaltene Lehre mit dem Deputat verglichen. Klick auf eine Spaltenüberschrift sortiert, erneuter Klick kehrt die Richtung um; Klick auf den Namen zeigt das Zeitkonto über alle Semester.</p>`;
+    $$("#lvKonto th.sortable").forEach((th) => th.onclick = () => {
+      setKtSort(th.dataset.k);
+      drawKonto();
+    });
+    $$("#lvKonto a[data-row]").forEach((a) => a.onclick = (ev) => {
+      ev.preventDefault();
+      showPerson(+a.dataset.row);
+    });
   }
 
   // src/js/personal/einheitenpruefung.js
@@ -6438,10 +6587,18 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
     return { gesamt: aktiv.length, kreise: PS.kreisOrder.map((k) => ({ kreis: k, n: aktiv.filter((r) => kreisOf(r) === k).length })) };
   }
   var lehrangebot = () => capStats(usedBase().filter((r) => isActive(r, PS.today)), PS.today);
+  function freistellungUndKonten() {
+    const D = PS.today, list = usedBase(), frei = freistellungen(list, D).filter((z) => z.stand === "laeuft"), st = lvvoStats(list.filter((r) => inContract(r, D)), D), konten = kontoVerlauf(list);
+    return {
+      frei: PS.raw.erm ? { lvs: st.erm, personen: new Set(frei.map((z) => z.r.pk)).size, gruende: Object.entries(st.byGrund).sort((a, b) => b[1] - a[1]).map(([k, v]) => [lvvoFassung(D).gruende.find((g) => g.key === k)?.kurz || "Grund nicht erkannt", v]) } : null,
+      konten: PS.raw.lehre ? { n: konten.length, minus: konten.filter((o) => o.konto < 0).length } : null
+    };
+  }
   function genutzteFlaeche() {
     const eigen = S.bilanz.filter((z) => istIuI(z.org) && ["Eigennutzung", FORSCHUNG].includes(z.form)), liste2 = eigen.length ? eigen : S.raeume;
     return { flaeche: sumBy(liste2, (z) => z.flaeche), gebaeude: new Set(liste2.map((z) => z.geb).filter(Boolean)).size, raeume: new Set(liste2.map((z) => z.key ?? z.raum)).size, ausFlaechenliste: eigen.length > 0 };
   }
+  var WIP = '<span class="wip-tab" title="Work in Progress">WIP</span>';
   var kachel = (bereich, titel, inhalt, zusatz = "") => `<div class="card dkachel" data-bereich="${bereich}" role="link" tabindex="0" aria-label="Bereich ${titel} öffnen"><h2>${titel}${zusatz}</h2>${inhalt}<p class="dweiter">Bereich öffnen</p></div>`;
   var fehlt = (titel, t) => `<div class="card dkachel leer"><h2>${titel}</h2><p class="note">${t} Sie lässt sich oben über „Datei ergänzen“ hinzufügen.</p></div>`;
   var kachelBalken = (zeilen2, fmt) => {
@@ -6456,12 +6613,12 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
   }
   function renderStart() {
     renderEbenen();
-    const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), l = p && lehrangebot();
-    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` + kachelBalken(p.kreise.map((k) => [k.kreis, k.n, kreisColor(k.kreis)]), nf0)) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen.")) + (l ? kachel("lehre", "Lehrkapazität", `<div class="dzahlen">${zahl1("Lehrangebot je Semester", `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig${PS.mitErm ? "" : ", ohne Abzug genehmigter Freistellungen"}`)}${zahl1("Lehrende", nf0.format(l.teach), "mit Lehrverpflichtung")}</div>` + kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name2, kat]) => [name2, l[g], catColor(kat)]), nf0), '<span class="wip-tab" title="Work in Progress">WIP</span>') : fehlt("Lehrkapazität", "Die Personalliste ist noch nicht geladen."));
+    const p = hatPersonal(S.raw) && vertraegeJeKreis(), r = hatRaeume(S.raw) && genutzteFlaeche(), l = p && lehrangebot(), f = p && freistellungUndKonten();
+    $("#stKacheln").innerHTML = (p ? kachel("personal", "Personal", `<div class="dzahlen">${zahl1("Aktive Verträge", nf0.format(p.gesamt), `am ${fmtD(PS.today)}, ohne ruhende Verträge`)}</div>` + kachelBalken(p.kreise.map((k) => [k.kreis, k.n, kreisColor(k.kreis)]), nf0)) : fehlt("Personal", "Die Personalliste ist noch nicht geladen.")) + (r ? kachel("raeume", "Räume", `<div class="dzahlen">${zahl1("Genutzte Fläche", qm(r.flaeche), `${nf0.format(r.raeume)} Räume${r.ausFlaechenliste ? ", ohne vermietete Flächen" : ""}`)}${zahl1("Gebäude", nf0.format(r.gebaeude), "mit Räumen der Fakultät")}</div>`) : fehlt("Räume", "Die Raumplanungstabelle ist noch nicht geladen.")) + (l ? kachel("lehre", "Lehrkapazität", `<div class="dzahlen">${zahl1("Lehrangebot je Semester", `${nf0.format(l.sws)} LVS`, `am ${fmtD(PS.today)}, vorläufig${PS.mitErm ? "" : ", ohne Abzug genehmigter Freistellungen"}`)}${zahl1("Lehrende", nf0.format(l.teach), "mit Lehrverpflichtung")}</div>` + kachelBalken(CAP_GROUPS.filter(([g]) => l[g] > 0).map(([g, name2, kat]) => [name2, l[g], catColor(kat)]), nf0), WIP) : fehlt("Lehrkapazität", "Die Personalliste ist noch nicht geladen.")) + (f ? kachel("freistellung", "Freistellung &amp; LVVO", `<div class="dzahlen">${f.frei ? zahl1("Freistellungen je Semester", `${nf1.format(f.frei.lvs)} LVS`, `am ${fmtD(PS.today)}, ${nf0.format(f.frei.personen)} ${f.frei.personen === 1 ? "Person" : "Personen"}`) : zahl1("Freistellungen je Semester", "–", "kein Blatt „Ermäßigungen“ geladen")}${f.konten ? zahl1("LVVO-Zeitkonten", nf0.format(f.konten.n), `davon ${nf0.format(f.konten.minus)} im Minus`) : zahl1("LVVO-Zeitkonten", "–", "kein Blatt „Lehre“ geladen")}</div>` + (f.frei?.gruende.length ? kachelBalken(f.frei.gruende.slice(0, 5).map(([n, v]) => [n, v, catColor("Professor/in")]), nf1) : ""), WIP) : fehlt("Freistellung &amp; LVVO", "Die Personalliste ist noch nicht geladen."));
   }
 
   // src/js/render.js
-  var PERSONAL = { pcheck: renderPCheck, overview: renderOverview, semester: renderSemester, forecast: renderStellen, ratio: renderRatio, detail: renderDetail, cap: renderCapacity, lvvo: renderLvvo };
+  var PERSONAL = { pcheck: renderPCheck, overview: renderOverview, semester: renderSemester, forecast: renderStellen, ratio: renderRatio, detail: renderDetail, cap: renderCapacity, fs: renderFreistellungen, lvvo: renderLvvo, konto: renderKonto };
   function renderAll() {
     if (!S.raw) return;
     if (PERSONAL[S.tab]) {
@@ -6864,7 +7021,7 @@ ${g.ueber} überzählig belegt` : ""}`)}">${besetzt ? `<i style="flex:${besetzt}
       return;
     }
     $("#pdOverlay").dataset.row = r.row;
-    const mitLehre = PS.showWip || bereichVon(S.tab).id === "lehre";
+    const mitLehre = PS.showWip || bereichVon(S.tab).wip;
     const T = PS.today, st = contractStatus(r), rest = restJahre(r);
     const iss = PS.issues.filter((i) => i.sheet === "Personal" && i.row === r.row);
     const others = r.pnr ? used().filter((x) => x.pnr === r.pnr && x.row !== r.row) : [];
@@ -7893,7 +8050,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
   }
 
   // src/js/personal/bedienung.js
-  var PERSONAL_REITER = ["pcheck", "overview", "semester", "ratio", "detail", "cap", "lvvo", "forecast"];
+  var PERSONAL_REITER = ["pcheck", "overview", "semester", "ratio", "detail", "cap", "fs", "lvvo", "konto", "forecast"];
   var WIP_KEY = "fakultaetsmanagement.showWip";
   function setWip(on, persist = true) {
     PS.showWip = on;
@@ -8013,12 +8170,13 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
     $("#dtOE").onchange = renderDetail;
     $("#dtProf").onchange = renderDetail;
     ["#capWhen", "#capCluster", "#capLab", "#capElab", "#capOE", "#capProf", "#capIntakes", "#capSource"].forEach((x) => $(x).onchange = renderCapacity);
-    ["#lvWhen", "#lvCluster", "#lvLab", "#lvElab", "#lvOE", "#lvProf", "#lvSem"].forEach((x) => $(x).onchange = renderLvvo);
+    ["#lvWhen", "#lvCluster", "#lvLab", "#lvElab", "#lvOE", "#lvProf"].forEach((x) => $(x).onchange = renderLvvo);
+    ["#fsWhen", "#fsCluster", "#fsLab", "#fsElab", "#fsOE", "#fsProf", "#fsAlte"].forEach((x) => $(x).onchange = renderFreistellungen);
+    ["#ktCluster", "#ktLab", "#ktElab", "#ktOE", "#ktProf", "#lvSem", "#dkJahr"].forEach((x) => $(x).onchange = renderKonto);
     ["#capErm", "#lvErm"].forEach((x) => $(x).onchange = (e) => {
       PS.mitErm = e.target.checked;
       renderAll();
     });
-    $("#dkJahr").onchange = renderLvvo;
     $("#dkShow").onclick = showDoku;
     $("#dkPrint").onclick = printDoku;
     $("#dkSave").onclick = saveDoku;
@@ -8158,7 +8316,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
   var DEMO_PERSONAL = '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';
   function zeichneBereiche(aktiv = bereichVon(S.tab).id) {
     const fehler = [...reiterFuer(bereichVon("check"), S.raw).includes("check") ? S.issues : [], ...PS.issues].filter((i) => i.sev === "E").length;
-    $("#bereiche").innerHTML = bereicheFuer(S.raw).map((b) => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ""}>${b.name}${b.id === "daten" && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ""}</button>`).join("");
+    $("#bereiche").innerHTML = bereicheFuer(S.raw).map((b) => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ""}>${esc(b.name)}${b.id === "daten" && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ""}</button>`).join("");
   }
   function showTab(t) {
     const b = bereichVon(t), reiter = reiterFuer(b, S.raw);
@@ -8170,7 +8328,7 @@ ${l.length - weg} voraussichtlich nachbesetzt`)}">${weg ? `<i style="flex:${weg}
       x.classList.toggle("on", x.dataset.t === t);
       x.classList.toggle("hidden", !reiter.includes(x.dataset.t));
     });
-    $("#wipCtl").classList.toggle("hidden", b.id === "lehre");
+    $("#wipCtl").classList.toggle("hidden", !!b.wip);
     $("#psLeiste").classList.toggle("hidden", !PERSONAL_REITER.includes(t));
     $$("section.view").forEach((v) => v.classList.toggle("on", v.id === "v-" + t));
     renderAll();

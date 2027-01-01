@@ -54,7 +54,9 @@
     <button data-t="detail">Detailansicht</button>
     <button data-t="forecast">Stellenplanung<span class="plan-tab" id="planTabBadge" title="Anzahl der Planmaßnahmen"></span></button>
     <button data-t="cap">Kapazität<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="fs">Freistellungen<span class="wip-tab" title="Work in Progress">WIP</span></button>
     <button data-t="lvvo">Lehrverpflichtung<span class="wip-tab" title="Work in Progress">WIP</span></button>
+    <button data-t="konto">LVVO-Zeitkonten<span class="wip-tab" title="Work in Progress">WIP</span></button>
   </nav>
   <div class="psleiste hidden" id="psLeiste">
     <div class="gs">
@@ -65,18 +67,18 @@
       </div>
       <div id="gsList" class="gs-list hidden" role="listbox" data-inhalt></div>
     </div>
-    <label class="ctl" title="Gilt für die Bereiche Personal und Lehrkapazität. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
+    <label class="ctl" title="Gilt für die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO. Die Raumauswertungen rechnen immer mit dem heutigen Tag.">Stichtag Personal <input type="date" id="today"></label>
     <div class="ctl"><span>Maßeinheit</span>
       <div class="seg" id="measureSeg"><button data-v="koepfe" class="on">Köpfe</button><button data-v="vzae">VZÄ</button></div></div>
     <label class="ctl" title="Annahme für Prognosen: Stellen ohne kw-Vermerk bleiben nach Vertragsende erhalten und werden nachbesetzt. Ausgenommen sind Vertretungen."><input type="checkbox" id="refill"> Nicht-kw-Stellen nach Vertragsende als offene Stellen weiterführen</label>
-    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Der Bereich Lehrkapazität ist immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
+    <label class="ctl" id="wipCtl" title="Auswertungen, die noch in Arbeit sind (Zielwerte der Stellenplanung, Lehrverpflichtung im Fenster einer Person), ein- oder ausblenden. Die Bereiche Lehrkapazität und Freistellung &amp; LVVO sind immer sichtbar. Die Wahl merkt sich der Browser."><input type="checkbox" id="wipToggle"> WIP-Bereiche</label>
   </div>
 </div>
 
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal und Lehrkapazität, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -554,7 +556,7 @@
     <div class="row">
       <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
       <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
-      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt auch für Lehrverpflichtung (Bereich Freistellung &amp; LVVO) und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
       <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
     </div>
     <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
@@ -604,6 +606,48 @@
   </div>
 </section>
 
+<!-- ================= Freistellungen ================= -->
+<section class="view pp" id="v-fs">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Erster Stand auf Grundlage des Blatts „Ermäßigungen“. Freistellungen nach Rolle (z. B. Dekanat) und ihr Verlauf folgen mit dem neuen Datenmodell.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Stichtag <select id="fsWhen" data-inhalt></select></label>
+      <label class="ctl">Cluster <select id="fsCluster" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="fsLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="fsElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="fsElab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="oe">SAP-OE <select id="fsOE" data-inhalt></select></label>
+      <label class="ctl hidden" id="fsProfCtl" data-ebene="prof">Professur <select id="fsProf" data-inhalt></select></label>
+    </div>
+    <p class="sub" id="fsSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="fsMissing" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div id="fsDaten">
+    <div class="kpis" id="fsKpis" data-inhalt></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Freistellungen je Person</h2>
+        <label class="ctl"><input type="checkbox" id="fsAlte"> auch beendete zeigen</label>
+      </div>
+      <p class="sub">Einträge des Blatts „Ermäßigungen“ mit Zeitraum und Stand am Stichtag. Klick auf den Namen öffnet das Personenfenster.</p>
+      <div class="scroll" id="fsListe" style="max-height:620px" data-inhalt></div>
+    </div>
+    <div class="card">
+      <h2>Ermäßigungen nach Grund</h2>
+      <p class="sub">Gewährte Ermäßigungen am Stichtag, in LVS je Semester und in Prozent der Regellehrverpflichtungen.</p>
+      <div class="scroll" id="fsGrund" data-inhalt></div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= Lehrverpflichtung (LVVO) ================= -->
 <section class="view pp" id="v-lvvo">
   <div class="wip-banner" role="note" aria-label="Work in Progress">
@@ -613,7 +657,7 @@
     </div>
     <div class="wip-text">
       <div class="wip-title">WORK IN PROGRESS</div>
-      <div class="wip-sub">Erster Entwurf auf Grundlage der LVVO Niedersachsen für Fachhochschulen. Die LVVO gilt unmittelbar für Beamtinnen und Beamte (§ 1); für Tarifbeschäftigte wird sie hier ebenso angewendet. Tatsächlich gehaltene Lehre und Zeitkonto (§ 11) sind noch nicht enthalten.</div>
+      <div class="wip-sub">Erster Entwurf auf Grundlage der LVVO Niedersachsen für Fachhochschulen. Die LVVO gilt unmittelbar für Beamtinnen und Beamte (§ 1); für Tarifbeschäftigte wird sie hier ebenso angewendet.</div>
     </div>
   </div>
   <div class="card">
@@ -624,24 +668,17 @@
         <label class="ctl hidden" id="lvElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="lvElab" data-inhalt></select></label>
       <label class="ctl" data-ebene="oe">SAP-OE <select id="lvOE" data-inhalt></select></label>
       <label class="ctl hidden" id="lvProfCtl" data-ebene="prof">Professur <select id="lvProf" data-inhalt></select></label>
-      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt für Kapazität, Lehrverpflichtung und die Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
+      <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt auch für Kapazität und die Kachel „Lehrkapazität“ der Startseite. Zeitkonto, Dokumentation nach § 18 und Datenprüfung rechnen immer mit Ermäßigungen."><input type="checkbox" id="lvErm" checked> Genehmigte Freistellungen berücksichtigen</label>
     </div>
     <p class="sub" id="lvSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="lvMissing" style="margin:8px 0 0" data-inhalt></p>
   </div>
   <div class="kpis" id="lvKpis" data-inhalt></div>
-  <div class="grid2 mb">
-    <div class="card">
-      <h2>Lehrverpflichtung je Cluster</h2>
-      <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
-      <div class="legend" id="lgLvCl" data-inhalt></div>
-      <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
-    </div>
-    <div class="card">
-      <h2>Ermäßigungen nach Grund</h2>
-      <p class="sub">Gewährte Ermäßigungen am Stichtag (Blatt „Ermäßigungen“), in LVS und in Prozent der Regellehrverpflichtungen.</p>
-      <div class="scroll" id="lvGrund" data-inhalt></div>
-    </div>
+  <div class="card">
+    <h2>Lehrverpflichtung je Cluster</h2>
+    <p class="sub">LVS je Semester am Stichtag: Soll der Professuren und LfbA (Regellehrverpflichtung, je nach Schalter mit oder ohne Abzug der Ermäßigungen), festgelegte Lehre der WiMi (Spalte „Deputat“) und, wenn abgezogen, die gewährten Ermäßigungen.</p>
+    <div class="legend" id="lgLvCl" data-inhalt></div>
+    <div class="chartbox" id="lvClBox" style="height:260px"><canvas id="cLvCl"></canvas></div>
   </div>
   <div class="card"><h2>Lehrverpflichtung je Cluster – Tabelle</h2><div class="scroll" id="lvTable" data-inhalt></div></div>
   <div class="card">
@@ -649,14 +686,47 @@
     <p class="sub">Personen mit Lehrverpflichtung über 0 vor Ermäßigungen (Professuren und LfbA: Regellehrverpflichtung; WiMi und Sonstige: eingetragenes Deputat), gegliedert nach Cluster. Wirksame Werte am Stichtag (Teilzeit und ruhende Anteile berücksichtigt). „Abweichung“ vergleicht das wirksame Deputat mit dem Soll nach LVVO, immer nach Abzug der Ermäßigungen. Klick auf einen Cluster klappt ihn auf oder zu, Klick auf eine Spaltenüberschrift sortiert, Klick auf den Namen öffnet das Personenfenster.</p>
     <div class="scroll" id="lvPersons" style="max-height:620px" data-inhalt></div>
   </div>
+  <div class="card"><h2>Regelwerk</h2><div id="lvRules" data-inhalt></div></div>
+</section>
+
+<!-- ================= LVVO-Zeitkonten ================= -->
+<section class="view pp" id="v-konto">
+  <div class="wip-banner" role="note" aria-label="Work in Progress">
+    <div class="wip-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="54" height="54"><path d="M32 5 L60 55 H4 Z" fill="#fab219" stroke="#0b0b0b" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="29" y="22" width="6" height="18" rx="2" fill="#0b0b0b"/><circle cx="32" cy="47" r="3.6" fill="#0b0b0b"/></svg>
+    </div>
+    <div class="wip-text">
+      <div class="wip-title">WORK IN PROGRESS</div>
+      <div class="wip-sub">Erster Stand: Die Zeitkonten werden aus dem Blatt „Lehre“ gerechnet. Wie sie künftig je Semester fortgeschrieben werden, legt das neue Datenmodell fest.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <label class="ctl">Cluster <select id="ktCluster" data-inhalt></select></label>
+      <label class="ctl" data-ebene="labor"><span data-wort="labor">Bereich</span> <select id="ktLab" data-inhalt></select></label>
+        <label class="ctl hidden" id="ktElabCtl" data-ebene="elab"><span data-wort="elab">Labor</span> <select id="ktElab" data-inhalt></select></label>
+      <label class="ctl" data-ebene="oe">SAP-OE <select id="ktOE" data-inhalt></select></label>
+      <label class="ctl hidden" id="ktProfCtl" data-ebene="prof">Professur <select id="ktProf" data-inhalt></select></label>
+    </div>
+    <p class="sub" id="ktSub" style="margin:0" data-inhalt></p>
+    <p class="note sev-W hidden" id="ktFehlt" style="margin:8px 0 0" data-inhalt></p>
+  </div>
+  <div id="ktDaten">
+  <div class="card">
+    <h2>Zeitkonten im Überblick</h2>
+    <p class="sub">Kontostand in LVS am Ende jedes Semesters für Professuren und LfbA (§ 11 Abs. 3). ⚠ = Fehlbetrag über der Regellehrverpflichtung, * = Guthaben über dem Zweifachen der Regellehrverpflichtung verfallen, – = kein Eintrag. Klick auf den Namen zeigt das Zeitkonto mit allen Werten.</p>
+    <div class="scroll" id="ktVerlauf" style="max-height:620px" data-inhalt></div>
+  </div>
   <div class="card">
     <div class="row" style="justify-content:space-between">
-      <h2 style="margin:0">Gehaltene Lehre und Zeitkonto</h2>
+      <h2 style="margin:0">Gehaltene Lehre und Zeitkonto im Semester</h2>
       <div class="row"><label class="ctl">Semester <select id="lvSem" data-inhalt></select></label><button id="lvCsv" title="Zeitkonto aller Personen und Semester als CSV speichern (Grundlage für die Dokumentation nach § 18)">⤓ CSV</button></div>
     </div>
     <p class="sub">Blatt „Lehre“: angerechnete LVS je Semester (§ 13 Abs. 5, § 14 mit Anlage, Betreuung höchstens 2 LVS nach § 15). Zeitkonto nach § 11 Abs. 3 für Professuren und LfbA: Saldo = gehaltene Lehre − Soll; Guthaben über dem Zweifachen der Regellehrverpflichtung verfällt am Semesterende, ein Fehlbetrag soll die Regellehrverpflichtung nicht übersteigen. Soll am Semesterbeginn, immer nach Abzug der Ermäßigungen.</p>
     <div class="kpis" id="lvLehreKpis" data-inhalt></div>
     <div class="scroll" id="lvKonto" style="max-height:620px" data-inhalt></div>
+  </div>
   </div>
   <div class="card">
     <h2>Dokumentation nach § 18</h2>
@@ -669,7 +739,6 @@
     </div>
     <p class="note" id="dkInfo" style="margin:8px 0 0" data-inhalt></p>
   </div>
-  <div class="card"><h2>Regelwerk</h2><div id="lvRules" data-inhalt></div></div>
 </section>
 </main>
 <div id="plOverlay" class="pd-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="plFormTitle">

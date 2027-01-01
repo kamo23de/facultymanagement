@@ -1,5 +1,5 @@
 // Bedienung: Laden, Reiterwechsel, Ereignisse, Start
-import {$, $$, datum, download, heuteNr, semesterEnde, semesterNr} from './kern/util.js';
+import {$, $$, datum, download, esc, heuteNr, semesterEnde, semesterNr} from './kern/util.js';
 import {S} from './kern/state.js';
 import {leseDateien} from './kern/parse.js';
 import {ausgeblendeteEbenen, EBENEN, ladeEbenen, schalteEbene, zeigt} from './kern/ebenen.js';
@@ -36,7 +36,7 @@ const DEMO_PERSONAL = '/*DEMO_PERSONAL_B64*/';
 /** Bereichsleiste: nur Bereiche, für die Daten geladen sind */
 export function zeichneBereiche(aktiv = bereichVon(S.tab).id) {
   const fehler = [...(reiterFuer(bereichVon('check'), S.raw).includes('check') ? S.issues : []), ...PS.issues].filter(i => i.sev === 'E').length;
-  $('#bereiche').innerHTML = bereicheFuer(S.raw).map(b => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ''}>${b.name}${b.id === 'daten' && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ''}</button>`).join('');
+  $('#bereiche').innerHTML = bereicheFuer(S.raw).map(b => `<button data-bereich="${b.id}"${b.id === aktiv ? ' class="on" aria-current="true"' : ''}>${esc(b.name)}${b.id === 'daten' && fehler ? `<span class="badge" title="Fehler in den Daten">${fehler}</span>` : ''}</button>`).join('');
 }
 export function showTab(t) {
   const b = bereichVon(t), reiter = reiterFuer(b, S.raw);
@@ -44,7 +44,7 @@ export function showTab(t) {
   zeichneBereiche(b.id);
   $('#tabs').classList.toggle('hidden', reiter.length < 2);   // ein einzelner Reiter braucht keine zweite Leiste
   $$('#tabs button').forEach(x => { x.classList.toggle('on', x.dataset.t === t); x.classList.toggle('hidden', !reiter.includes(x.dataset.t)); });
-  $('#wipCtl').classList.toggle('hidden', b.id === 'lehre');   // dort ist alles in Arbeit und immer sichtbar
+  $('#wipCtl').classList.toggle('hidden', !!b.wip);   // dort ist alles in Arbeit und immer sichtbar
   $('#psLeiste').classList.toggle('hidden', !PERSONAL_REITER.includes(t));
   $$('section.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
   renderAll();

@@ -181,7 +181,7 @@ dialog ul{margin:0;padding-left:18px}
 #plBericht{display:none}
 
 /* Startseite */
-.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;max-width:1240px;margin:20px auto}
+.dkacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px;max-width:1240px;margin:20px auto}
 .dkachel{display:flex;flex-direction:column;margin:0;padding:22px 24px}
 .dkachel[data-bereich]{cursor:pointer}
 .dkachel[data-bereich]:hover{border-color:var(--accent)}
