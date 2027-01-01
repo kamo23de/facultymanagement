@@ -69,7 +69,7 @@ export function renderLvvo() {
     `<tr><td>Je Professur nach § 9</td><td>höchstens ${F.p9.profMax} LVS, für Forschung/Entwicklung/Transfer ${F.p9.profMaxForschung} LVS · ${F.p9.ref}</td></tr></table></div></div>` +
     `<p class="note">Annahmen dieser Auswertung: LfbA ab E13/A13 gehören zum zweiten Einstiegsamt (20 LVS), darunter 24 LVS. Befristete WiMi werden als „auch zur Weiterqualifikation beschäftigt“ gewertet (höchstens 4 LVS), unbefristete mit höchstens 8 LVS. ` +
     `Abweichungen lassen sich je Person in der Spalte „LVVO-Gruppe“ eintragen (Professur, LfbA 20, LfbA 24, WiMi, WiMi Qualifikation, keine). Ermäßigungen in Prozent beziehen sich auf die anteilige Lehrverpflichtung der Person. ` +
-    `Die LVVO nennt das Dekanat nicht; seine Freistellung stützt sich auf das Niedersächsische Hochschulgesetz (NHG) und die Grundordnung der Hochschule. Sie zählt nicht zur Quote nach § 9 und hat hier keine Höchstgrenze. Ein Prodekanat zählt als Aufgabe nach § 9.</p>`;
+    `Die LVVO nennt das Dekanat nicht; seine Freistellung stützt sich auf das Niedersächsische Hochschulgesetz (NHG) und die Grundordnung der Hochschule. Sie zählt nicht zur Quote nach § 9 und hat hier keine Höchstgrenze.</p>`;
 }
 
 /* ---------- Lehrverpflichtung je Person: sortierbare Tabelle ---------- */

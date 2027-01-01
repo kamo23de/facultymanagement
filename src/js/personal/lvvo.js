@@ -25,10 +25,10 @@ const GRUPPEN_FH = {
  *  kurz: Kurzform für Listen; muster: Erkennung des Grundes aus dem Freitext der Excel-Spalte „Grund“ (Kleinschreibung, ß → ss). */
 const GRUENDE_FH = [
   {key: 'vp', kurz: 'Vizepräsidentschaft', label: 'Nebenberufliche Vizepräsidentschaft', ref: '§ 7 Abs. 1', maxPct: 75, muster: /vizepr/},
-  // Nicht in der LVVO geregelt: Die Mitglieder des Dekanats (Dekan*in, Studiendekan*innen) werden nach § 43 Abs. 3 NHG und § 22 Abs. 1 der
+  // Nicht in der LVVO geregelt: Die Mitglieder des Dekanats werden nach § 43 Abs. 3 NHG und § 22 Abs. 1 der
   // Grundordnung der Hochschule Osnabrück entsprechend ihrer Beanspruchung freigestellt. Deshalb ohne Höchstgrenze und ohne Anrechnung auf die Quote
-  // nach § 9. Prodekanat (dort nicht genannt) und Beauftragte des Dekanats bleiben Aufgaben nach § 9.
-  {key: 'dekanat', kurz: 'Dekanat', label: 'Dekanat (Dekan*in, Studiendekan*in)', ref: '§ 43 Abs. 3 NHG, § 22 Abs. 1 Grundordnung', muster: /^(?!.*(pro|vize)[- ]?dekan)(?!.*beauftragt).*dekan/},
+  // nach § 9. Das gilt auch für das Prodekanat (Karsten, 1.1.2027: 4,5 LVS). Beauftragte des Dekanats bleiben Aufgaben nach § 9.
+  {key: 'dekanat', kurz: 'Dekanat', label: 'Dekanat (Dekan*in, Prodekan*in, Studiendekan*in)', ref: '§ 43 Abs. 3 NHG, § 22 Abs. 1 Grundordnung', muster: /^(?!.*beauftragt).*dekan/},
   {key: 'reform', kurz: 'Studienreform', label: 'Besondere Aufgaben der Studienreform', ref: '§ 7 Abs. 3 Nr. 1', muster: /studienreform/},
   {key: 'beratung', kurz: 'Studienfachberatung', label: 'Studienfachberatung', ref: '§ 7 Abs. 3 Nr. 2', maxPct: 25, hinweisLvs: 2, muster: /fachberat|studienberat/},
   {key: 'sb', kurz: 'Schwerbehinderung', label: 'Schwerbehinderung', ref: '§ 7 Abs. 4', maxPct: 25, muster: /schwerbehind|\bgdb\b/},
