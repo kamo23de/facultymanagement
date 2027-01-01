@@ -19,7 +19,7 @@ Die beiden bisherigen Anwendungen bleiben erreichbar, verweisen aber auf diese u
 ## Benutzung
 
 1. https://kamo23de.github.io/facultymanagement/ öffnen, oder `Fakultaetsmanagement.html` herunterladen und per Doppelklick im Browser öffnen. Auch online werden die Excel-Dateien nur im Browser verarbeitet und nicht hochgeladen.
-2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste**. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten. Dazu passt als dritte Datei der **Lehrbedarf** (Studiengänge, Studienordnungen und Aufnahme, ohne Personendaten).
+2. Zwei Excel-Dateien auswählen oder in das Fenster ziehen: die **Raumplanung** und die **Personalliste**. Das geht zusammen oder nacheinander über „Datei ergänzen“. Ein neuer Stand einer Tabelle ersetzt dabei den alten. Dazu passt als dritte Datei der **Lehrbedarf** (Studiengänge, Studienordnungen, Aufnahme und Curriculum, ohne Personendaten).
 3. Die **Startseite** zeigt die Bereiche Personal, Räume, Lehrkapazität und Freistellung & LVVO mit ihren wichtigsten Kennzahlen. Vor den Auswertungen die **Datenprüfung** ansehen.
 
 Jeder Bereich erscheint nur, wenn die passende Tabelle geladen ist: Räume (mit Raum-Forecast und Raumbelegung) braucht die Raumplanungstabelle, Personal (mit Stellenplanung), Lehrkapazität und Freistellung & LVVO brauchen die Personalliste.
@@ -47,7 +47,7 @@ Auf dem iPad lässt sich die Anwendung in Safari über Teilen und „Zum Home-Bi
 | Personal | Betreuung & WiMi | Studierende je Professur und je WiMi, WiMi je Professur; WiMi-Ausstattung wahlweise je Cluster, Bereich, Labor oder SAP-OE |
 | Personal | Detailansicht | Personen nach Cluster, Bereich, Labor und SAP-OE (Professur in der erweiterten Ansicht), mit Personenfenster; es nennt auch den Raum laut Raumtabelle und einen geplanten Umzug |
 | Personal | Stellenplanung | Prognose, Stellenplan mit Nachbesetzung, neuer Stelle und geändertem Vertragsende, Zielwerte (in Arbeit, einblendbar über „WIP-Bereiche“); gemeinsame Planung als JSON speichern und laden, auch Dateien der bisherigen Personalplanung |
-| Lehrkapazität | Kapazität | In Arbeit: Lehrangebot je Cluster und SAP-OE, erforderliche Kapazität je Studiengang (mit der Tabelle „Lehrbedarf“ je Studienordnung und im Verlauf der Studienjahre), Bilanz und Auslastung |
+| Lehrkapazität | Kapazität | In Arbeit: Lehrangebot je Cluster und SAP-OE, erforderliche Kapazität je Studiengang (mit der Tabelle „Lehrbedarf“ je Studienordnung und im Verlauf der Studienjahre, dazu der Bedarf aus dem Curriculum mit gemeinsamen Veranstaltungen), Bilanz und Auslastung |
 | Freistellung & LVVO | Freistellungen | In Arbeit: Freistellungen je Person mit Zeitraum und Stand, Umfang nach Grund, Quote nach § 9 |
 | Freistellung & LVVO | Lehrverpflichtung | In Arbeit: Regellehrverpflichtung, Ermäßigungen und Soll nach LVVO je Cluster und Person, Regelwerk |
 | Freistellung & LVVO | LVVO-Zeitkonten | In Arbeit: Kontostand aller Lehrenden je Semester, gehaltene Lehre, CSV, Dokumentation nach § 18 |
@@ -77,7 +77,7 @@ Im Blatt Personal stehen Cluster, Laborbereich und Labor als Abkürzung; ohne Ab
 Die Spalte „Typ“ bestimmt die Bezeichnungen in allen Ansichten (`src/js/kern/typ.js`): Eine einzelne Einheit heißt nach ihrem Typ, zum Beispiel „Team Studienbüro“ oder „Werkstatt Mechanik“. Die Ebene über den Laboren heißt in Spalten, Auswahlfeldern und Gliederungen immer „Bereich“, die Ebene darunter „Labor“ oder „Team“, bei beiden Typen „Labor/Team“. Eine Einheit ohne Angabe gilt als „Laborbereich“ bzw. „Labor“. Zuordnungen und Summen ändern sich durch den Typ nicht.
 
 Ausgeblendete Spalten werden in allen Blättern ignoriert; die Datenprüfung nennt sie. Spalten mit dem Zusatz „_alt“ dienen nur der Prüfung und werden dafür auch ausgeblendet gelesen: Mit „Laborbereich_alt“ wird geprüft, ob die Laborbereiche richtig übertragen wurden.
-| Studiengänge, Studienordnungen, Aufnahme (Tabelle „Lehrbedarf“, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
+| Studiengänge, Studienordnungen, Aufnahme, dazu für das Curriculum Module, Lehrformen, Gruppengrößen, Curriculum, Verbleib, Lehraufträge & Export (Tabelle „Lehrbedarf“, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 | Studierende, Ermäßigungen, Lehre (in derselben Datei, optional) | siehe [docs/Personal.md](docs/Personal.md) | |
 
 Das Blatt IuI_Flaechen liefert die Flächen der Büros und Nebenräume. Spalten zu Laborbereich und Labor bleiben unbeachtet; die Spalte „Professur“ dient nur dem Abgleich mit der Personalliste. Es kann auch als eigene Datei mitgeladen werden. Ohne dieses Blatt sind nur die Flächen der Vorlesungsräume bekannt.

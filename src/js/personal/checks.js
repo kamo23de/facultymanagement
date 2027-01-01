@@ -3,12 +3,13 @@ import {nf2, r2} from '../kern/util.js';
 import {inContract, inRestPeriod, isActive, pnrKey, restShare} from '../kern/vertrag.js';
 import {EINHEITEN_SPALTEN} from '../kern/labor.js';
 import {ausgeblendeteEbenen} from '../kern/ebenen.js';
-import {fmtD, fromDay, lev, semEnd, semLabel, semStart, sumR} from './util.js';
+import {fmtD, fromDay, lev, semEnd, semIdx, semLabel, semStart, sumR} from './util.js';
 import {PS} from './state.js';
 import {lvvoFassung} from './lvvo.js';
 import {clusterOf, kreisOf, nameMatches, OPTIONAL_COLS, str, STUD_FIELDS, tarifNum} from './parse.js';
 import {effVz, grpOf, restVz} from './model.js';
-import {pruefeBedarf} from './bedarf.js';
+import {pruefeBedarf, studienjahrVon} from './bedarf.js';
+import {pruefeCurriculum} from './curriculum.js';
 import {pruefeEinheiten} from './einheitenpruefung.js';
 import {lvvo, lvvoGruppe, lvvoStats, zeitkonto} from './teaching.js';
 
@@ -300,7 +301,7 @@ export function runChecks() {
   // Lehrbedarf und Studierende; mit der Tabelle „Lehrbedarf“ kommen CNW und Studienplätze von dort
   const staffCl = new Set(recs.map(clusterOf)), studCl = new Set();
   const sgSeen = {};
-  if (PS.bedarf) pruefeBedarf(PS.bedarf, add, staffCl);
+  if (PS.bedarf) { pruefeBedarf(PS.bedarf, add, staffCl); pruefeCurriculum(PS.bedarf, add, staffCl, studienjahrVon(semIdx(T))); }
   for (const s of PS.students) {
     const r = {row: s.row, pnr: '', name: s.sg, vorname: '', sg: s.sg};
     if (!s.sg) add('W', 'Studierende: Pflichtfeld leer', r, 'Studiengang', 'Studiengang fehlt.');

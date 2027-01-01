@@ -6,8 +6,9 @@ import {BEDARF_BLAETTER} from '../kern/bedarf.js';
 import {parseSemester, semIdx, semLabel, sumR} from './util.js';
 import {PS} from './state.js';
 import {abschlussArt} from './parse.js';
+import {baueCurriculum} from './curriculum.js';
 
-const key = v => text(v).toLowerCase();
+export const key = v => text(v).toLowerCase();
 /** Wintersemester, mit dem das Studienjahr eines Semesters beginnt */
 export const studienjahrVon = sem => sem % 2 ? sem : sem - 1;
 export const studienjahrName = ws => { const j = (ws - 1) / 2; return `${j}/${String((j + 1) % 100).padStart(2, '0')}`; };
@@ -24,7 +25,7 @@ export function baueBedarf(roh, einheiten) {
   const zahl = v => { const n = parseNum(v); return n.err || n.v != null && (n.v < 0 || !Number.isInteger(n.v)) ? {v: null, err: true} : {v: n.v, err: false}; };
   const au = zeilen('au').map(z => { const pl = zahl(z.pl), anf = zahl(z.anf), n = zahl(z.n);
     return {row: z.row, semRaw: text(z.sem), sem: sem(z.sem), sg: text(z.sg), so: text(z.so), pl: pl.v, plErr: pl.err, anf: anf.v, anfErr: anf.err, n: n.v, nErr: n.err}; });
-  return {...roh, sg, so, au};
+  return {...roh, sg, so, au, cur: baueCurriculum(roh, einheiten)};
 }
 
 const ordnungen = (B, sg) => B.so.filter(o => key(o.sg) === key(sg));
@@ -71,7 +72,7 @@ export function eingeschriebene(B, sg, sem) {
 export function bedarfAm(B, D) {
   return bedarfImJahr(B, studienjahrVon(semIdx(D))).map(z => {
     const cnw = [...new Set(z.posten.map(p => p.so?.cnw ?? null))];
-    return {sg: z.sg.name || z.sg.kz, art: z.sg.art, artRaw: z.sg.artRaw, cluster: z.sg.cluster, cnw: cnw.length === 1 ? cnw[0] : null, pl: z.aufnahme, plaetze: z.pl, anf: z.anf, fort: z.fort,
+    return {kz: z.sg.kz, sg: z.sg.name || z.sg.kz, art: z.sg.art, artRaw: z.sg.artRaw, cluster: z.sg.cluster, cnw: cnw.length === 1 ? cnw[0] : null, pl: z.aufnahme, plaetze: z.pl, anf: z.anf, fort: z.fort,
       req: z.posten.length ? z.req : 0, ordnungen: [...new Set(z.posten.map(p => p.so?.kz || 'ohne Ordnung'))], n: eingeschriebene(B, z.sg.kz, semIdx(D)), posten: z.posten};
   });
 }
@@ -82,15 +83,16 @@ export function pruefeBedarf(B, add, clusterDa) {
   const CHECK = 'Lehrbedarf: ';
   for (const [art, def] of Object.entries(BEDARF_BLAETTER)) {
     const b = B.blaetter[art];
+    if (!b && def.zusatz) continue;
     if (!b) { add('E', CHECK + 'Blatt fehlt', null, 'Blatt', `Blatt „${def.name}“ wurde nicht gefunden – der Bedarf nach CNW ist nicht berechenbar. Nötige Spalten: ${def.felder.filter(f => def.pflicht.includes(f[0]) || def.eins.includes(f[0])).map(f => `„${f[1]}“`).join(', ')}.`); continue; }
-    const fehlt = def.felder.filter(([f]) => !(f in b.map) && !['bem', 'name', 'rsz', 'n', 'so', 'bis'].includes(f));
+    const fehlt = def.felder.filter(([f]) => !(f in b.map) && !(def.frei || ['bem', 'name', 'rsz', 'n', 'so', 'bis']).includes(f));
     if (fehlt.length) add('W', CHECK + 'Spalte fehlt', ref(art), fehlt.map(f => f[1]).join(', '), `Im Blatt „${b.blatt}“ fehlen die Spalten ${fehlt.map(f => `„${f[1]}“`).join(', ')}.`);
     if (!b.zeilen.length) add('W', CHECK + 'Blatt leer', ref(art), 'Blatt', `Das Blatt „${b.blatt}“ enthält keine Datenzeilen.`);
     for (const f of b.fehlerwerte) add('E', CHECK + 'Formel ohne Ergebnis', ref(art), f.zelle, `Blatt „${b.blatt}“, Zelle ${f.zelle}: ${f.wert} – die Zelle zählt als leer.`);
     if (b.ausgeblendet.length) add('I', CHECK + 'Spalten ausgeblendet', ref(art), '', `Ausgeblendete Spalten im Blatt „${b.blatt}“ werden ignoriert: ${b.ausgeblendet.join(', ')}.`);
   }
   for (const d of B.doppelt) add('W', CHECK + 'Blatt doppelt', null, 'Blatt', `Blatt „${d.blatt}“ (${d.datei}) ist ein zweites Blatt der Art „${BEDARF_BLAETTER[d.art].name}“ und wird ignoriert.`);
-  if (B.weitere.length) add('I', CHECK + 'Blätter noch nicht ausgewertet', null, 'Blatt', `Die Anwendung rechnet bisher nur mit Studiengänge, Studienordnungen und Aufnahme. Noch nicht ausgewertet: ${B.weitere.join(', ')}.`);
+  if (B.weitere.length) add('I', CHECK + 'Blätter nicht ausgewertet', null, 'Blatt', `Diese Blätter werden für die Rechnung nicht gebraucht: ${B.weitere.join(', ')}.`);
 
   const gesehen = {}, doppelt = (art, k) => { const m = gesehen[art] ??= new Map(), z = m.get(k.id); if (z) return z; m.set(k.id, k.row); return null; };
   const bekannt = k => B.sg.some(s => s.kz && key(s.kz) === key(k)), hatSg = !!B.blaetter.sg, hatSo = !!B.blaetter.so;
