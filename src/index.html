@@ -597,6 +597,17 @@
     </div>
     <div class="scroll" id="capSgTable" style="margin-top:14px" data-inhalt></div>
   </div>
+  <div class="card hidden" id="capCurCard">
+    <h2>Bedarf aus dem Curriculum</h2>
+    <p class="sub" id="capCurSub"></p>
+    <p class="note hidden" id="capCurHinweis" style="margin:0 0 12px"></p>
+    <h3>Je Cluster, der die Module lehrt</h3>
+    <div class="scroll" id="capCurCl" data-inhalt></div>
+    <h3>Je Studiengang im Vergleich zum CNW</h3>
+    <div class="scroll" id="capCurSg" data-inhalt></div>
+    <h3>Veranstaltungen</h3>
+    <div id="capCurMod" data-inhalt></div>
+  </div>
   <div class="card hidden" id="capVerlaufCard">
     <h2>Aufnahme und Bedarf im Verlauf</h2>
     <p class="sub">Je Studienjahr (Wintersemester und folgendes Sommersemester) die Aufnahme, darunter der Bedarf in Deputatstunden. Das gewählte Studienjahr ist hinterlegt.</p>
@@ -605,7 +616,7 @@
   </div>
   <div class="card">
     <h2>Berechnungsgrundlage</h2>
-    <p class="note" style="margin:0 0 8px">Ist die Tabelle <b>Lehrbedarf</b> geladen, ergibt sich die erforderliche Kapazität je Studiengang aus der Aufnahme des Studienjahrs und dem CNW der Studienordnung, nach der dieser Jahrgang studiert (Spalten „Aufnahme ab“ und „Aufnahme bis“). CNW und Studienplätze des Blatts „Studierende“ bleiben dann unbeachtet. Veranstaltungen, die mehrere Studiengänge gemeinsam nutzen, kennt diese Rechnung noch nicht.</p>
+    <p class="note" style="margin:0 0 8px">Ist die Tabelle <b>Lehrbedarf</b> geladen, ergibt sich die erforderliche Kapazität je Studiengang aus der Aufnahme des Studienjahrs und dem CNW der Studienordnung, nach der dieser Jahrgang studiert (Spalten „Aufnahme ab“ und „Aufnahme bis“). CNW und Studienplätze des Blatts „Studierende“ bleiben dann unbeachtet. Veranstaltungen, die mehrere Studiengänge gemeinsam nutzen, kennt diese Rechnung nicht; sie berücksichtigt der Bedarf aus dem Curriculum (Blätter Module, Lehrformen und Curriculum). Bilanz und Auslastung oben beruhen auf dem CNW.</p>
     <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. Ist der Schalter <b>Genehmigte Freistellungen berücksichtigen</b> aus, entfällt dieser Abzug. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
     Wie in der Kapazitätsverordnung wird das Jahreslehrangebot als 2 × Lehrangebot je Semester angesetzt und der Summe aus CNW × Studienplätze gegenübergestellt.
     Es zählen nur aktive Verträge und nur nicht ruhende Stellenanteile: Ruhende Verträge (Spalte „ruht bis“) zählen bis zum Ende des Ruhens nicht mit, bei teilweise ruhenden Verträgen (Spalte „Ruheanteil“) nur der aktive Anteil.

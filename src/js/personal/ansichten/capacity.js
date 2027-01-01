@@ -10,6 +10,7 @@ import {elabOf, fillElabAuswahl, fillLabAuswahl, fillOEAuswahl, fillProfAuswahl,
 import {clusterLink, feinsteEinheit} from './oe-fenster.js';
 import {fillClusterSelect} from './semester.js';
 import {aufnahmejahre, bedarfAm, bedarfDatei, bedarfImJahr, studienjahrName, studienjahrVon} from '../bedarf.js';
+import {renderCurriculum} from './curriculum.js';
 import {axis, barDs, charts, endLabels, legendHtml, mkChart} from '../charts.js';
 import {capBeitrag, capStats} from '../teaching.js';
 
@@ -169,6 +170,7 @@ export function renderCapacity() {
   const sgRow = s => `<tr><td><span class="sw" style="background:${css(ART_COL[s.art || ''])}"></span>${esc(s.sg)}</td><td>${esc(s.art || s.artRaw || '–')}</td><td>${esc(s.cluster || '–')}</td><td class="n">${s.cnw == null ? '<span class="note">–</span>' : fmtS(s.cnw)}</td><td class="n">${s.pl == null ? '<span class="note">–</span>' : nf0.format(s.pl)}</td><td class="n"><b>${s.req == null ? '<span class="sev-E">nicht berechenbar</span>' : fmtS(s.req)}</b></td><td class="n">${s.req == null || !reqTot ? '' : nf1.format(pctR(s.req, reqTot)) + ' %'}</td><td class="n">${s.n == null ? '–' : nf0.format(s.n)}</td><td class="n">${s.pl ? nf1.format(r2((s.n || 0) / s.pl)) : '–'}</td></tr>`;
   $('#capVerlaufCard').classList.toggle('hidden', !LB);
   $('#capSgFormel').textContent = LB ? 'CNW der Studienordnung × Aufnahme des Studienjahrs (Deputatstunden je Jahr). Es zählen die Anfänger, solange sie fehlen die Studienplätze.' : 'CNW × Studienplätze (Deputatstunden je Jahr bei der gewählten Zahl an Aufnahmen).';
+  renderCurriculum(LB, ws, sg, c => c == null ? T.year : cs[c]?.year ?? 0);
   if (LB) { renderSgBedarf(sg, reqTot, ws, arts, artSum); renderVerlauf(LB, D, ws, Q); return; }
   $('#capSgTable').innerHTML = `<table><tr><th>Studiengang</th><th>Art</th><th>Cluster</th><th class="n">CNW</th><th class="n">Studienplätze</th><th class="n">Erforderliche Kapazität je Jahr</th><th class="n">Anteil</th><th class="n">Eingeschriebene Studierende</th><th class="n">Studierende je Studienplatz</th></tr>` +
     sgs.map(sgRow).join('') +

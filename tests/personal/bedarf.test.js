@@ -65,9 +65,9 @@ test('Blätter werden nicht mit denen der Personaldatei verwechselt, auch wenn s
   assert.deepEqual(Object.keys(plain(eine.PS.raw.einheiten)), Object.keys(plain(allein.PS.raw.einheiten)));
   assert.equal(eine.jahr(WS26)[0].req, 160);
   // übrige Blätter der eigenen Datei: ein Hinweis, kein Befund der Raumdaten
-  const mehr = lade(PERSONAL, bedarf({Module: [['Modulkennung', 'Modul', 'Cluster', 'Turnus'], ['M1', 'Mathe', 'CLA', 'WS']]}));
-  assert.deepEqual(mehr.befunde(), ['Blätter noch nicht ausgewertet -']);
-  assert.equal(plain(mehr.S.issues).filter(i => i.blatt === 'Module').length, 0);
+  const mehr = lade(PERSONAL, bedarf({Notizen: [['Frage', 'Antwort'], ['x', 'y']]}));
+  assert.deepEqual(mehr.befunde(), ['Blätter nicht ausgewertet -']);
+  assert.equal(plain(mehr.S.issues).filter(i => i.blatt === 'Notizen').length, 0);
 });
 
 test('Datei ergänzen: Ein neuer Lehrbedarf ersetzt den alten, die Personalliste bleibt; ohne sie gibt es eine klare Meldung', () => {

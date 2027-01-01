@@ -173,8 +173,26 @@ for (const [sem, kz, pl, anf, n] of [['WS 2024/25', 'MSN-BA', 45, 43], ['WS 2024
   ['WS 2026/27', 'MSN-BA', 40, 41, 130], ['WS 2026/27', 'MSS-BA', 60, 55, 190], ['WS 2026/27', 'MSW-MA', 12, 10, 35], ['SS 2027', 'MSW-MA', 8],
   ['WS 2027/28', 'MSN-BA', 40], ['WS 2027/28', 'MSS-BA', 65]]) L_AU.push([sem, kz, null, pl, anf ?? null, n ?? null, null]);
 L_AU.push(['WS 2026/27', 'MSX-BA', null, 20, null, null, 'absichtlicher Fehler: unbekannter Studiengang']);
+// Curriculum: Nord und Süd teilen sich die Grundlagen, Gruppengrößen stehen als Richtwert je Lehrform
+const L_MO = [['Modulkennung', 'Modul', 'Cluster', 'Turnus']], L_LF = [['Modulkennung', 'Lehrform', 'SWS', 'Gruppengröße', 'Gruppen fest', 'Faktor']], L_CU = [['Studienordnung', 'Modulkennung', 'Fachsemester', 'Art', 'Anteil', 'Zug']];
+const modulL = (kz, name, cl, turnus, formen) => { L_MO.push([kz, name, cl, turnus]); for (const [a, sws, gr] of formen) L_LF.push([kz, a, sws, gr ?? null, null, null]); return kz; };
+const VPL = [['Vorlesung', 2], ['Praktikum', 2]], THESIS = [['Betreuung', 0.2, 1]];
+const grund = Array.from({length: 10}, (_, i) => modulL(`G${i + 1}`, `Grundlagen ${i + 1}`, i < 5 ? 'CLA' : 'CLB', i < 5 ? 'WS' : 'SS', i === 0 ? [['Vorlesung', 4, 120], ['Übung', 2]] : VPL));
+const vertiefung = (p, name, cl) => Array.from({length: 18}, (_, i) => modulL(`${p}${i + 1}`, `${name} ${i + 1}`, cl, i >= 15 ? 'beide' : Math.floor(i / 5) % 2 ? 'SS' : 'WS', VPL));
+const nord = vertiefung('N', 'Vertiefung Nord', 'CLA'), sued = vertiefung('S', 'Vertiefung Süd', 'CLB'), west = Array.from({length: 9}, (_, i) => modulL(`W${i + 1}`, `Master West ${i + 1}`, 'CLB', 'beide', [['Seminar', 4]]));
+modulL('BA', 'Bachelorarbeit', 'CLB', 'beide', THESIS); modulL('MA', 'Masterarbeit', 'CLB', 'beide', [['Betreuung', 0.4, 1]]);
+for (const [so, eigene] of [['MSN-BA-2018', nord], ['MSN-BA-2025', nord], ['MSS-BA-2022', sued]]) {
+  grund.forEach((m, i) => L_CU.push([so, m, i < 5 ? 1 : 2, 'Pflicht', 1, so === 'MSS-BA-2022' && m === 'G2' ? 'Süd' : null]));
+  eigene.forEach((m, i) => L_CU.push([so, m, 3 + Math.floor(i / 5), i >= 15 ? 'Wahlpflicht' : 'Pflicht', i >= 15 ? 0.5 : 1, null]));
+  L_CU.push([so, 'BA', 6, 'Pflicht', 1, null]);
+}
+west.forEach((m, i) => L_CU.push(['MSW-MA-2021', m, 1 + Math.floor(i / 3), 'Pflicht', 1, null])); L_CU.push(['MSW-MA-2021', 'MA', 4, 'Pflicht', 1, null]);
+L_CU.push(['MSW-MA-2021', 'W99', 2, 'Pflicht', 1, null]);   // absichtlicher Fehler: unbekanntes Modul
+const L_GG = [['Lehrform', 'Gruppengröße'], ['Vorlesung', 60], ['Übung', 30], ['Seminar', 20], ['Praktikum', 15]];
+const L_VB = [['Studiengang', 'FS 1', 'FS 2', 'FS 3', 'FS 4', 'FS 5', 'FS 6'], ['MSN-BA', 1, 0.9, 0.8, 0.75, 0.72, 0.7], ['MSS-BA', 1, 0.9, 0.82, 0.78, 0.75, 0.72], ['MSW-MA', 1, 0.95, 0.92, 0.9]];
+const L_LE = [['Semester', 'Art', 'Cluster', 'Modulkennung', 'LVS', 'Bemerkung'], ['WS 2026/27', 'Lehrauftrag', 'CLA', 'G1', 6, null], ['SS 2027', 'Export', 'CLB', null, 4, 'für eine andere Fakultät']];
 const wbL = XLSX.utils.book_new();
-for (const [n, rows] of [['Studiengänge', L_SG], ['Studienordnungen', L_SO], ['Aufnahme', L_AU]]) XLSX.utils.book_append_sheet(wbL, XLSX.utils.aoa_to_sheet(rows), n);
+for (const [n, rows] of [['Studiengänge', L_SG], ['Studienordnungen', L_SO], ['Aufnahme', L_AU], ['Verbleib', L_VB], ['Module', L_MO], ['Lehrformen', L_LF], ['Gruppengrößen', L_GG], ['Curriculum', L_CU], ['Lehraufträge & Export', L_LE]]) XLSX.utils.book_append_sheet(wbL, XLSX.utils.aoa_to_sheet(rows), n);
 wbL.Props = wb.Props;
 XLSX.writeFile(wbL, path.join(__dirname, '..', 'testdaten', 'Testdaten_Lehrbedarf.xlsx'), {compression: true});
 console.log('Lehrbedarf geschrieben:', L_AU.length - 1, 'Aufnahmen');
