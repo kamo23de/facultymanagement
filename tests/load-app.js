@@ -41,7 +41,7 @@ function loadApp({heute = null, elemente = null} = {}) {
   const ctx = {
     console, Intl, Math, Date: heute ? festeUhr(...heute) : Date, JSON, Number, String, Array, Object, Set, Map, Promise, Error, RegExp, Symbol,
     isFinite, isNaN, parseFloat, parseInt, setTimeout, clearTimeout, structuredClone, TextEncoder, TextDecoder, Uint8Array, ArrayBuffer,
-    document, window: {innerWidth: 1400, addEventListener() {}, scrollTo() {}}, Chart: Object.assign(function Chart() { this.destroy = () => {}; }, {defaults: {font: {}, plugins: {legend: {}, tooltip: {}}}}), innerWidth: 1400, innerHeight: 900,
+    document, window: {innerWidth: 1400, addEventListener() {}, scrollTo() {}}, Chart: Object.assign(function Chart() { this.destroy = () => {}; this.chartArea = {top: 0, bottom: 0}; }, {defaults: {font: {}, plugins: {legend: {}, tooltip: {}}}}), innerWidth: 1400, innerHeight: 900,
     getComputedStyle: () => ({getPropertyValue: () => ''}),
     XLSX: require('xlsx'),
     alert() {}, atob: s => Buffer.from(s, 'base64').toString('binary'),

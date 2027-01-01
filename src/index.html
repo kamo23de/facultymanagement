@@ -78,7 +78,7 @@
 <div id="start">
   <div class="drop" id="drop">
     <h2>Raumplanung und Personalliste einlesen</h2>
-    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen. Die zweite Datei lässt sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
+    <p>Beide Excel-Dateien hierher ziehen oder zusammen auswählen, dazu wahlweise die Tabelle zum Lehrbedarf. Weitere Dateien lassen sich auch später über „Datei ergänzen“ hinzufügen. Ohne Personalliste fehlen die Bereiche Personal, Lehrkapazität und Freistellung &amp; LVVO, die Nutzung nach Organisationsebenen und der Raum-Forecast, ohne Raumplanungstabelle der Bereich Räume.</p>
     <input type="file" id="file" accept=".xlsx,.xls,.xlsm" multiple aria-label="Excel-Dateien auswählen">
     <p class="err" id="loadErr" role="alert"></p>
     <p><button id="demo">Demo mit fiktiven Daten starten</button></p>
@@ -557,7 +557,7 @@
       <label class="ctl">Stichtag <select id="capWhen" data-inhalt></select></label>
       <label class="ctl" title="LVVO-Soll: Professuren und LfbA mit Regellehrverpflichtung abzüglich Ermäßigungen, WiMi mit Deputat. Deputat: Spalte „Deputat“ für alle.">Lehrangebot aus <select id="capSource"><option value="lvvo">LVVO-Soll</option><option value="deputat">Deputat (Tabelle)</option></select></label>
       <label class="ctl" title="Freistellungen und Ermäßigungen der Lehrverpflichtung aus dem Blatt „Ermäßigungen“. An: Sie werden von der Regellehrverpflichtung der Professuren und LfbA abgezogen. Aus: Es zählt die volle Regellehrverpflichtung. Der Schalter gilt auch für Lehrverpflichtung (Bereich Freistellung &amp; LVVO) und die Startseite; mit der Quelle „Deputat (Tabelle)“ hat er keine Wirkung."><input type="checkbox" id="capErm" checked> Genehmigte Freistellungen berücksichtigen</label>
-      <label class="ctl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
+      <label class="ctl" id="capIntakesCtl" title="Wie oft im Jahr nimmt ein Studiengang eine neue Studierendengruppe auf?">Aufnahmen je Jahr <select id="capIntakes"><option value="1">1 (jährlich)</option><option value="2">2 (jedes Semester)</option></select></label>
     </div>
     <p class="sub" id="capSub" style="margin:0" data-inhalt></p>
     <p class="note sev-W hidden" id="capMissing" style="margin:8px 0 0" data-inhalt></p>
@@ -573,7 +573,7 @@
     </div>
     <div class="card">
       <h2>Verfügbar und erforderlich je Cluster <span class="pill sev-I">vorläufig</span></h2>
-      <p class="sub">Lehrangebot je Jahr (2 × LVS je Semester) gegenüber der erforderlichen Kapazität der Studiengänge, die im Studierendenblatt diesem Cluster zugeordnet sind. Lehrexport und -import zwischen Clustern sind noch nicht berücksichtigt.</p>
+      <p class="sub">Lehrangebot je Jahr (2 × LVS je Semester) gegenüber der erforderlichen Kapazität der Studiengänge, die diesem Cluster zugeordnet sind. Lehrexport und -import zwischen Clustern sind noch nicht berücksichtigt.</p>
       <div class="legend" id="lgCapBal" data-inhalt></div>
       <div class="chartbox" id="capBalBox" style="height:260px"><canvas id="cCapBal"></canvas></div>
     </div>
@@ -589,7 +589,7 @@
   </div>
   <div class="card">
     <h2>Erforderliche Kapazität je Studiengang</h2>
-    <p class="sub">Erforderliche Kapazität = CNW × Studienplätze (Deputatstunden je Jahr bei der gewählten Zahl an Aufnahmen). Rechts die aktuell eingeschriebenen Studierenden, in derselben Reihenfolge.</p>
+    <p class="sub">Erforderliche Kapazität = <span id="capSgFormel">CNW × Studienplätze (Deputatstunden je Jahr bei der gewählten Zahl an Aufnahmen).</span> Rechts die aktuell eingeschriebenen Studierenden, in derselben Reihenfolge.</p>
     <div class="legend" id="lgCapSg" data-inhalt></div>
     <div class="cap-pair">
       <div class="chartbox" id="capSgBox" style="height:300px"><canvas id="cCapSg"></canvas></div>
@@ -597,8 +597,15 @@
     </div>
     <div class="scroll" id="capSgTable" style="margin-top:14px" data-inhalt></div>
   </div>
+  <div class="card hidden" id="capVerlaufCard">
+    <h2>Aufnahme und Bedarf im Verlauf</h2>
+    <p class="sub">Je Studienjahr (Wintersemester und folgendes Sommersemester) die Aufnahme, darunter der Bedarf in Deputatstunden. Das gewählte Studienjahr ist hinterlegt.</p>
+    <div class="scroll" id="capVerlauf" data-inhalt></div>
+    <p class="note" style="margin:8px 0 0">* Studienplätze, soweit die Anfänger noch fehlen. ** Noch nicht eingetragen, es gelten die Studienplätze des letzten eingetragenen Jahres. Das Lehrangebot beginnt mit dem laufenden Studienjahr (Stand heute), spätere Jahre zeigen den Beginn des Wintersemesters, das gewählte Jahr den Stichtag.</p>
+  </div>
   <div class="card">
     <h2>Berechnungsgrundlage</h2>
+    <p class="note" style="margin:0 0 8px">Ist die Tabelle <b>Lehrbedarf</b> geladen, ergibt sich die erforderliche Kapazität je Studiengang aus der Aufnahme des Studienjahrs und dem CNW der Studienordnung, nach der dieser Jahrgang studiert (Spalten „Aufnahme ab“ und „Aufnahme bis“). CNW und Studienplätze des Blatts „Studierende“ bleiben dann unbeachtet. Veranstaltungen, die mehrere Studiengänge gemeinsam nutzen, kennt diese Rechnung noch nicht.</p>
     <p class="note" style="margin:0">Lehrangebot je Semester mit der Quelle <b>LVVO-Soll</b> (Standard): Professuren und LfbA zählen mit ihrer Regellehrverpflichtung nach LVVO (18, 20 bzw. 24 LVS, anteilig nach VZÄ) abzüglich der Ermäßigungen aus dem Blatt „Ermäßigungen“ – das entspricht dem um Verminderungen bereinigten Lehrdeputat der Kapazitätsverordnung. Ist der Schalter <b>Genehmigte Freistellungen berücksichtigen</b> aus, entfällt dieser Abzug. WiMi und sonstiges Personal zählen mit der Spalte „Deputat“, da die LVVO für sie nur eine Höchstlehrverpflichtung nennt; Deputat 0 bedeutet nur unterstützend. Mit der Quelle <b>Deputat</b> zählt für alle die Spalte „Deputat“ (bisherige Rechnung).
     Wie in der Kapazitätsverordnung wird das Jahreslehrangebot als 2 × Lehrangebot je Semester angesetzt und der Summe aus CNW × Studienplätze gegenübergestellt.
     Es zählen nur aktive Verträge und nur nicht ruhende Stellenanteile: Ruhende Verträge (Spalte „ruht bis“) zählen bis zum Ende des Ruhens nicht mit, bei teilweise ruhenden Verträgen (Spalte „Ruheanteil“) nur der aktive Anteil.

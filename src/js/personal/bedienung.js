@@ -16,6 +16,7 @@ import {closePerson} from './ansichten/person.js';
 import {renderRatio} from './ansichten/ratio.js';
 import {renderSemDetail, renderSemester} from './ansichten/semester.js';
 import {closeDoku, printDoku, renderKonto, saveDoku, showDoku, zeitkontoCsv} from './ansichten/zeitkonto.js';
+import {baueBedarf} from './bedarf.js';
 import {chartDefaults, charts} from './charts.js';
 import {runChecks} from './checks.js';
 import {loadPlan, savePlan} from './plan/file.js';
@@ -47,13 +48,13 @@ function leere() {
   closeDoku();   // Bericht mit personenbezogenen Daten schließen
   closePerson(); closeOE(); closePlanForm(); gsClear();
   Object.keys(charts).forEach(id => { charts[id].destroy(); delete charts[id]; });
-  Object.assign(PS, {raw: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
+  Object.assign(PS, {raw: null, bedarf: null, recs: [], students: [], reductions: [], teaching: [], issues: [], colMap: {}, missingCols: [], catMap: {}, kreisOrder: [], kreisCounts: {}, checkFilter: null, isDemo: false, applyPlan: true, mitErm: true});
   Object.assign(SPLAN, {name: 'Planung 1', items: [], seq: 1, cache: null, saved: null});
   setGSel(null); planTouch(); renderPlanBadge();
   $('#dtSearch').value = ''; setzeTypen(null);
 }
-/** Personaldatei übernehmen; datei = {name, data} oder null (keine Personalliste geladen). fremd: Blätter, die zur Raumplanung gehören. */
-export function uebernehmePersonal(datei, demo, fremd = []) {
+/** Personaldatei übernehmen; datei = {name, data} oder null (keine Personalliste geladen). fremd: Blätter, die zur Raumplanung gehören; bedarf: Blätter der Tabelle „Lehrbedarf“ (raw.bedarf). */
+export function uebernehmePersonal(datei, demo, fremd = [], bedarf = null) {
   if (!datei) { leere(); return; }
   const vorher = {...PS};
   try { readWorkbook(datei.data, datei.name); } catch (e) { Object.assign(PS, vorher); setzeTypen(PS.raw?.einheiten); throw e; }   // die geladenen Daten bleiben dann unverändert
@@ -61,6 +62,7 @@ export function uebernehmePersonal(datei, demo, fremd = []) {
   leere();
   Object.assign(PS, neu); setzeTypen(PS.raw.einheiten);
   PS.raw.sheetInfo = PS.raw.sheetInfo.filter(s => s.kind || !fremd.includes(s.sn));
+  PS.bedarf = baueBedarf(bedarf, PS.raw.einheiten);
   PS.isDemo = demo;
   PS.today ??= heuteNr();
   runChecks();

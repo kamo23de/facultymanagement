@@ -3,6 +3,7 @@ import {parseDate, parseNum, r2} from '../kern/util.js';
 import {angabe, mapHeaders, normH, pnrKey, VERTRAG_SPALTEN, vertragAus, VERTRAGSANGABEN} from '../kern/vertrag.js';
 import {blattZeilen, LESEN} from '../kern/blatt.js';
 import {einheitenHinweis, leseEinheitenblatt, setzeEinheiten} from '../kern/labor.js';
+import {erkenneBedarf} from '../kern/bedarf.js';
 import {setzeTypen} from '../kern/typ.js';
 import {css, parseSemester} from './util.js';
 import {CATS, PS} from './state.js';
@@ -143,10 +144,11 @@ export function readWorkbook(buf, fileName) {
   const sheets = wb.SheetNames.map(sn => ({sn, hint: sheetHint(sn), ...blattZeilen(wb.Sheets[sn], {raw: true, blankrows: false})}));
   // Personalblatt: mindestens sechs bekannte Spalten, darunter eine Vertragsspalte; Blätter, deren Name auf
   // Ermäßigungen, Lehre oder Studierende deutet, nur wenn kein anderes passt
+  for (const s of sheets) if (erkenneBedarf(s.rows)) s.kind = 'bedarf';   // Blätter der Tabelle „Lehrbedarf“ liest kern/parse.js
   const persOf = s => { const t = findTable(s.rows, FIELDS, 6); return t && VERTRAGSANGABEN.some(k => k in t.map) ? t : null; };
   let pers = null;
   for (const pass of [s => !['erm', 'lehre', 'stud'].includes(s.hint), () => true]) {
-    for (const s of sheets) { if (pers || !pass(s)) continue; const t = persOf(s); if (t) { pers = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'pers'; } }
+    for (const s of sheets) { if (pers || s.kind || !pass(s)) continue; const t = persOf(s); if (t) { pers = {sn: s.sn, rows: s.rows, ...t}; s.kind = 'pers'; } }
     if (pers) break;
   }
   // Blätter „Cluster“, „Laborbereiche“ und „Labore“ (optional), vor den übrigen: „Leitung (Personalnummer)“ sieht sonst wie eine Personalnummer aus
@@ -175,7 +177,7 @@ export function readWorkbook(buf, fileName) {
   const ausgeblendet = sheets.filter(s => s.ausgeblendet.length).map(s => ({sn: s.sn, spalten: s.ausgeblendet}));
   // Formeln mit Fehlerwert, nur in den gelesenen Spalten: je Blatt und Spalte die Zellen
   const fehlerwerte = [];
-  for (const s of sheets.filter(x => x.kind && x.fehlerwerte.length)) {
+  for (const s of sheets.filter(x => x.kind && x.kind !== 'bedarf' && x.fehlerwerte.length)) {
     const map = {pers, stud, erm, lehre, ...einheiten}[s.kind].map, erste = XLSX.utils.decode_range(wb.Sheets[s.sn]['!ref']).s.c;
     for (const [feld, nr] of Object.entries(map)) {
       const zellen = s.fehlerwerte.filter(f => XLSX.utils.decode_cell(f.zelle).c === nr + erste);
@@ -189,6 +191,13 @@ export function readWorkbook(buf, fileName) {
   buildRecords();
 }
 
+/** Abschluss aus Freitext: 'Bachelor', 'Master', 'Sonstige' oder '' (ohne Angabe) */
+export function abschlussArt(artRaw) {
+  const al = artRaw.toLowerCase();
+  if (al.includes('bachelor') || /^(b|ba|bsc|b\.\s?(sc|a|eng|ed)\.?)$/.test(al)) return 'Bachelor';
+  if (al.includes('master') || /^(m|ma|msc|m\.\s?(sc|a|eng|ed)\.?)$/.test(al)) return 'Master';
+  return artRaw ? 'Sonstige' : '';
+}
 export function buildRecords() {
   const {pers, stud, erm, lehre} = PS.raw, M = pers.map;
   PS.colMap = M;
@@ -215,10 +224,7 @@ export function buildRecords() {
       const row = stud.rows[i]; if (!row || row.every(c => c == null || String(c).trim() === '')) continue;
       const cell = k => stud.map[k] != null ? row[stud.map[k]] : null;
       const n = parseNum(cell('n')), cnw = parseNum(cell('cnw')), pl = parseNum(cell('pl'));
-      const artRaw = str(cell('art')), al = artRaw.toLowerCase();
-      const isB = al.includes('bachelor') || /^(b|ba|bsc|b\.\s?(sc|a|eng|ed)\.?)$/.test(al);
-      const isM = al.includes('master') || /^(m|ma|msc|m\.\s?(sc|a|eng|ed)\.?)$/.test(al);
-      const art = isB ? 'Bachelor' : isM ? 'Master' : (artRaw ? 'Sonstige' : '');
+      const artRaw = str(cell('art')), art = abschlussArt(artRaw);
       PS.students.push({row: i + 1, sg: str(cell('sg')), clusterRaw: cell('cl') ?? '', cluster: str(cell('cl')), n: n.v, nErr: n.err,
         artRaw, art, cnw: cnw.v == null ? null : r2(cnw.v), cnwErr: cnw.err, pl: pl.v, plErr: pl.err});
     }
